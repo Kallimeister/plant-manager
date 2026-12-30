@@ -124,10 +124,14 @@ blueprint:
                 - {value: none, label: "Never"}
         report_missing:
           name: "Report missing values"
-          description: "Lists plants whose sensor currently has no value, for example because of an empty battery."
-          default: true
+          description: "Lists plants whose sensor currently has no value, for example because of an empty battery. Checks by hand always list them, unless this is set to “Never”."
+          default: once
           selector:
-            boolean: {}
+            select:
+              options:
+                - {value: once, label: "Once per outage"}
+                - {value: daily, label: "Every day"}
+                - {value: never, label: "Never"}
         all_ok:
           name: "Send a message if everything is fine"
           default: manual
@@ -227,7 +231,7 @@ blueprint:
 
 # Tells the integration whether this file was changed by hand, only then it stays as it is after an update
 variables:
-  blueprint_checksum: "46ccb52baa7e3654"
+  blueprint_checksum: "3b72baa2cab1caf9"
 
 mode: parallel
 max: 10
@@ -253,7 +257,9 @@ actions:
         {{ warn_at | map('regex_replace', '_(low|high)$', '') | unique | list }}
       only_critical: !input only_critical
       show_values: !input show_values
-      report_missing: !input report_missing
+      missing: !input report_missing
+      # Up to 2.0.0 this was a switch
+      report_missing: "{{ {'True': 'once', 'False': 'never'}.get(missing | string, missing) }}"
       all_ok: !input all_ok
       per_area: !input per_area
       split_by: !input split_by
@@ -298,17 +304,17 @@ actions:
           {%- set lim = s.attributes.limits or {} -%}
           {%- set name = device_attr(s.entity_id, 'name_by_user') or device_attr(s.entity_id, 'name') or s.name -%}
           {%- if silent -%}
-            {#- All sensors of the plant are silent: one entry for the whole plant. That takes 24 hours, the daily
-                check only reports it the first time #}
-            {%- set known = not manual and as_datetime(s.attributes.no_data_since) + timedelta(hours=24) <= as_datetime(last_check) -%}
-            {%- set level = 0 if not report_missing or device_id(s.entity_id) in ns.silent else 8 if known else 9 -%}
+            {#- All sensors of the plant are silent: one entry for the whole plant. That takes 24 hours.
+                With "once" the daily check only reports it the first time #}
+            {%- set known = not manual and report_missing == 'once' and as_datetime(s.attributes.no_data_since) + timedelta(hours=24) <= as_datetime(last_check) -%}
+            {%- set level = 0 if report_missing == 'never' or device_id(s.entity_id) in ns.silent else 8 if known else 9 -%}
             {%- set ns.silent = ns.silent + [device_id(s.entity_id)] -%}
             {%- set metric = 'silent' -%}
           {%- elif level == 0 and not is_number(s.state) -%}
-            {#- The daily check waits until the whole plant is silent, or names a single sensor the first time #}
+            {#- With "once" the daily check waits until the whole plant is silent, or names a single sensor the first time #}
             {%- set others = device_entities(device_id(s.entity_id)) | map('states') | select('is_number') | list | length -%}
-            {%- set known = not manual and (others == 0 or s.last_changed <= as_datetime(last_check)) -%}
-            {%- set level = 0 if not report_missing or not s.attributes.source_entity else 8 if known else 9 -%}
+            {%- set known = not manual and report_missing == 'once' and (others == 0 or s.last_changed <= as_datetime(last_check)) -%}
+            {%- set level = 0 if report_missing == 'never' or not s.attributes.source_entity else 8 if known else 9 -%}
           {%- elif (level < 0 and metric ~ '_low' not in warn_at) or (level > 0 and metric ~ '_high' not in warn_at)
               or (only_critical and level in [-1, 1]) -%}
             {%- set level = 0 -%}

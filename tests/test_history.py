@@ -190,16 +190,18 @@ async def outage(hass, hub):
     await add_plant(hass, hub, src_light="sensor.lux", src_moisture="sensor.soil")
     variables = load_yaml_dict(shipped_file("en"))["actions"][0]["variables"]
 
-    def _outage(moisture, light="50", since=None, *, manual=False):
+    def _outage(moisture, light="50", since=None, *, manual=False, setting="once"):
         for metric, state in (("moisture", moisture), ("light", light)):
             entity = value(hass, metric)
             attributes = {**entity.attributes, "source_entity": "sensor.x", "chevron_level": 0}
+            attributes.pop("no_data_since", None)  # of the call before
             if since is not None:
                 attributes["no_data_since"] = (dt_util.utcnow() - timedelta(hours=since)).isoformat()
             hass.states.async_set(entity.entity_id, state, attributes)
+        report = Template(variables["report_missing"], hass).async_render({"missing": setting})
         found = Template(variables["values"], hass).async_render({
             "metrics": ["moisture", "illuminance"], "warn_at": ["moisture_low", "illuminance_low"],
-            "only_critical": False, "show_values": "all", "report_missing": True, "manual": manual,
+            "only_critical": False, "show_values": "all", "report_missing": report, "manual": manual,
             "date_format": "%d.%m.", "last_check": (dt_util.now() - timedelta(days=1)).isoformat(),
         })
         return sorted(entry["level"] for entry in found)
@@ -217,3 +219,13 @@ async def test_missing_value_before_the_plant_is_silent(outage):
     assert outage("unknown", "unknown") == [8, 8]  # not yet 24 hours, for example after a restart
     assert outage("unknown", "unknown", manual=True) == [9, 9]
     assert outage("unknown") == [0, 9]  # a single sensor is named right away
+
+
+@pytest.mark.parametrize(("setting", "daily", "by_hand"), [
+    ("once", 8, 9), ("daily", 9, 9), ("never", 0, 0),
+    (True, 8, 9), (False, 0, 0),  # the switch up to 2.0.0
+])
+async def test_how_often_an_outage_is_reported(outage, setting, daily, by_hand):
+    assert outage("unknown", "unknown", since=50, setting=setting) == [0, daily]
+    assert outage("unknown", "unknown", since=50, setting=setting, manual=True) == [0, by_hand]
+    assert outage("unknown", setting=setting) == [0, 0 if daily == 0 else 9]

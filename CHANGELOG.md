@@ -8,7 +8,7 @@ Every section only lists what is new: a beta compared to the version before it, 
 
 ### Changed
 
-- Notifications: the daily check reports a plant without values only once per outage instead of every day. Checks by hand still list it every time.
+- Notifications: **Report missing values** is now a choice instead of a switch: once per outage (default), every day or never. Until now the daily check repeated these plants every day. Existing automations: the switch on or untouched becomes "once per outage", off becomes "never". The form shows no choice there until you pick one. Checks by hand still list these plants every time, unless "never" is chosen.
 
 ## [2.0.0] - 2026-12-30
 
