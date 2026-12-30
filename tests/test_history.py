@@ -223,9 +223,14 @@ async def test_missing_value_before_the_plant_is_silent(outage):
 
 @pytest.mark.parametrize(("setting", "daily", "by_hand"), [
     ("once", 8, 9), ("daily", 9, 9), ("never", 0, 0),
-    (True, 8, 9), (False, 0, 0),  # the switch up to 2.0.0
+    (True, 9, 9), (False, 0, 0),  # the switch up to 2.0.0
 ])
 async def test_how_often_an_outage_is_reported(outage, setting, daily, by_hand):
     assert outage("unknown", "unknown", since=50, setting=setting) == [0, daily]
     assert outage("unknown", "unknown", since=50, setting=setting, manual=True) == [0, by_hand]
     assert outage("unknown", setting=setting) == [0, 0 if daily == 0 else 9]
+
+
+def test_missing_values_are_reported_daily_by_default():
+    content = load_yaml_dict(shipped_file("en"))["blueprint"]["input"]["content"]["input"]
+    assert content["report_missing"]["default"] == "daily"

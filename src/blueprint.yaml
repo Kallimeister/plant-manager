@@ -124,12 +124,12 @@ blueprint:
         report_missing:
           name: [[report_missing]]
           description: [[report_missing_hint]]
-          default: once
+          default: daily
           selector:
             select:
               options:
-                - {value: once, label: [[missing_once]]}
                 - {value: daily, label: [[missing_daily]]}
+                - {value: once, label: [[missing_once]]}
                 - {value: never, label: [[ok_never]]}
         all_ok:
           name: [[all_ok]]
@@ -258,7 +258,7 @@ actions:
       show_values: !input show_values
       missing: !input report_missing
       # Up to 2.0.0 this was a switch
-      report_missing: "{{ {'True': 'once', 'False': 'never'}.get(missing | string, missing) }}"
+      report_missing: "{{ {'True': 'daily', 'False': 'never'}.get(missing | string, missing) }}"
       all_ok: !input all_ok
       per_area: !input per_area
       split_by: !input split_by

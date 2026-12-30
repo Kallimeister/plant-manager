@@ -124,12 +124,12 @@ blueprint:
         report_missing:
           name: "Ontbrekende waarden melden"
           description: "Noemt planten waarvan de sensor nu geen waarde geeft, bijvoorbeeld door een lege batterij. Handmatige controles noemen ze altijd, behalve bij ‘Nooit’."
-          default: once
+          default: daily
           selector:
             select:
               options:
-                - {value: once, label: "Eén keer per uitval"}
                 - {value: daily, label: "Elke dag"}
+                - {value: once, label: "Eén keer per uitval"}
                 - {value: never, label: "Nooit"}
         all_ok:
           name: "Bericht sturen als alles in orde is"
@@ -230,7 +230,7 @@ blueprint:
 
 # Tells the integration whether this file was changed by hand, only then it stays as it is after an update
 variables:
-  blueprint_checksum: "753ff84e49215425"
+  blueprint_checksum: "6d89414035287414"
 
 mode: parallel
 max: 10
@@ -258,7 +258,7 @@ actions:
       show_values: !input show_values
       missing: !input report_missing
       # Up to 2.0.0 this was a switch
-      report_missing: "{{ {'True': 'once', 'False': 'never'}.get(missing | string, missing) }}"
+      report_missing: "{{ {'True': 'daily', 'False': 'never'}.get(missing | string, missing) }}"
       all_ok: !input all_ok
       per_area: !input per_area
       split_by: !input split_by

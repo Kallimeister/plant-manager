@@ -124,12 +124,12 @@ blueprint:
         report_missing:
           name: "Signaler les valeurs manquantes"
           description: "Liste les plantes dont le capteur ne fournit actuellement aucune valeur, par exemple à cause d’une batterie vide. Les vérifications manuelles les citent toujours, sauf avec « Jamais »."
-          default: once
+          default: daily
           selector:
             select:
               options:
-                - {value: once, label: "Une fois par panne"}
                 - {value: daily, label: "Chaque jour"}
+                - {value: once, label: "Une fois par panne"}
                 - {value: never, label: "Jamais"}
         all_ok:
           name: "Envoyer un message si tout va bien"
@@ -230,7 +230,7 @@ blueprint:
 
 # Tells the integration whether this file was changed by hand, only then it stays as it is after an update
 variables:
-  blueprint_checksum: "b8166b8e62b07392"
+  blueprint_checksum: "c35f08fcae263840"
 
 mode: parallel
 max: 10
@@ -258,7 +258,7 @@ actions:
       show_values: !input show_values
       missing: !input report_missing
       # Up to 2.0.0 this was a switch
-      report_missing: "{{ {'True': 'once', 'False': 'never'}.get(missing | string, missing) }}"
+      report_missing: "{{ {'True': 'daily', 'False': 'never'}.get(missing | string, missing) }}"
       all_ok: !input all_ok
       per_area: !input per_area
       split_by: !input split_by

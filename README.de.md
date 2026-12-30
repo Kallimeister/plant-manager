@@ -434,7 +434,7 @@ Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue P
 | **Gewarnt wird bei** | Messwert und Richtung, einzeln wählbar: Feuchtigkeit, Leitfähigkeit, Temperatur und Licht jeweils zu niedrig oder zu hoch, die Batterie nur zu niedrig. Voreingestellt sind Feuchtigkeit und Leitfähigkeit zu niedrig. |
 | **Nur kritische Werte melden** | lässt Werte im Warnbereich weg |
 | **Messwert und Grenzwert nennen** | bei kritischen Werten, bei allen Meldungen oder nie, zum Beispiel „Monstera: 12 < 15 %“ |
-| **Fehlende Messwerte melden** | nennt Pflanzen ohne Wert, zum Beispiel wegen leerer Batterie. Meldet seit 24 Stunden kein Sensor der Pflanze etwas, steht sie mit dem Datum des letzten Werts da. Die tägliche Prüfung macht das einmal je Ausfall (voreingestellt), täglich oder nie. Prüfungen von Hand nennen diese Pflanzen immer, außer bei „Nie“. |
+| **Fehlende Messwerte melden** | nennt Pflanzen ohne Wert, zum Beispiel wegen leerer Batterie. Meldet seit 24 Stunden kein Sensor der Pflanze etwas, steht sie mit dem Datum des letzten Werts da. Die tägliche Prüfung macht das täglich zusammen mit den anderen Warnungen (voreingestellt), einmal je Ausfall oder nie. Prüfungen von Hand nennen diese Pflanzen immer, außer bei „Nie“. |
 | **Nachricht senden, wenn alles in Ordnung ist** | nur bei Prüfungen von Hand, immer oder nie |
 | **Nachrichten trennen** | sonst kommt alles in einer gemeinsamen Nachricht |
 | **Getrennt nach** | eine Nachricht je Raum oder je Hub |
