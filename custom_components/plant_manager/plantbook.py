@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import CONF_PLANTBOOK_ID, CONF_PLANTBOOK_SECRET, DOMAIN
+from .database import DEFAULT_MARGINS, limits
 
 BASE_URL = "https://open.plantbook.io/api/v1"
 SOURCE_NAME = "Open Plantbook"
@@ -80,7 +81,10 @@ async def async_search(hass: HomeAssistant, text: str) -> dict[str, str]:
 
 
 async def async_profile(hass: HomeAssistant, pid: str) -> tuple[str, dict[str, Any]]:
-    """Lateinischer Name und Grenzwerte einer Art, mit Quellenangabe."""
+    """Lateinischer Name und Grenzwerte einer Art, mit Quellenangabe.
+
+    Wie beim Datenbank-Import gelten die Werte als kritische Grenzen, gewarnt wird davor.
+    """
     data = await _get(hass, f"/plant/detail/{quote(pid, safe='')}/")
     profile: dict[str, Any] = {
         kind: {
@@ -90,5 +94,10 @@ async def async_profile(hass: HomeAssistant, pid: str) -> tuple[str, dict[str, A
         }
         for kind, field in FIELDS.items()
     }
+    for kind, margin in DEFAULT_MARGINS.items():
+        # Ohne beide Grenzen lässt sich kein Abstand nach innen legen, dann gilt min oder max
+        low, high = profile[kind].get("min"), profile[kind].get("max")
+        if low is not None and high is not None and low < high:
+            profile[kind] = limits(kind, low, high, margin)
     profile["source"] = {"name": SOURCE_NAME, "url": "https://open.plantbook.io", "id": pid}
     return data.get("display_pid") or pid, profile

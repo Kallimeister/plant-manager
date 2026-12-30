@@ -95,7 +95,7 @@ Species are listed by their Latin name. Type to filter the list.
 
 If a species is missing, you have three options:
 
-- **Open Plantbook:** register for free at [open.plantbook.io](https://open.plantbook.io), then enter client ID and client secret in Plant Manager with the gear icon of a hub under **Settings**. In the plant dialog, type the Latin name or a part of it, choose **Add custom item** and then pick one of the matches. The limits are saved in your own species file together with their source.
+- **Open Plantbook:** register for free at [open.plantbook.io](https://open.plantbook.io), then enter client ID and client secret in Plant Manager with the gear icon of a hub under **Settings**. In the plant dialog, type the Latin name or a part of it, choose **Add custom item** and then pick one of the matches. The values become the critical limits and the warning starts earlier, with the same [default margins as for the database import](#import-a-plant-database). The limits are saved in your own species file together with their source and can be changed there.
 - **Import a database:** about 5,500 species at once, see [Import a plant database](#import-a-plant-database).
 - **Add your own:** with the gear icon of a hub under **Add or change a species**.
 

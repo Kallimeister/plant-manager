@@ -21,7 +21,7 @@ First release as a complete package. Everything in it was generated with AI.
 - Suggestions for plant sensors that are already in Home Assistant and do not belong to a plant yet.
 - Upload of pictures in the plant dialog. They are scaled down, saved without metadata in the image storage of Home Assistant and removed when they are no longer used.
 - 22 built-in species with a searchable list of Latin names. Own species take precedence.
-- Search for further species at [Open Plantbook](https://open.plantbook.io) with your own free access, the source is saved along with the values.
+- Search for further species at [Open Plantbook](https://open.plantbook.io) with your own free access. The values become the critical limits, the warning starts earlier. The source is saved along with the values.
 - Import of a plant database you download yourself ([MiFloraDB](https://github.com/khronimo/MiFloraDB), about 5,500 species). Its values become the critical limits, the warning starts earlier by adjustable margins. The data is not part of this repository.
 - Long-term statistics for all readings.
 - Plants follow when a source sensor is renamed.

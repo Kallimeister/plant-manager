@@ -93,7 +93,7 @@ Die Arten stehen mit ihrem lateinischen Namen in der Liste. Tippen filtert sie.
 
 Fehlt eine Art, gibt es drei Möglichkeiten:
 
-- **Open Plantbook:** Auf [open.plantbook.io](https://open.plantbook.io) kostenlos registrieren und Client-ID und Client-Secret im Plant Manager über das Zahnrad eines Hubs unter **Einstellungen** eintragen. Danach gibst du im Pflanzendialog den lateinischen Namen oder einen Teil davon ein, wählst **Benutzerdefiniertes Element hinzufügen** und danach einen der Treffer. Die Grenzwerte landen mit Quellenangabe in deiner eigenen Artendatei.
+- **Open Plantbook:** Auf [open.plantbook.io](https://open.plantbook.io) kostenlos registrieren und Client-ID und Client-Secret im Plant Manager über das Zahnrad eines Hubs unter **Einstellungen** eintragen. Danach gibst du im Pflanzendialog den lateinischen Namen oder einen Teil davon ein, wählst **Benutzerdefiniertes Element hinzufügen** und danach einen der Treffer. Die Werte gelten als kritische Grenzen, gewarnt wird schon davor, mit denselben [Standardabständen wie beim Datenbank-Import](#pflanzendatenbank-importieren). Die Grenzwerte landen mit Quellenangabe in deiner eigenen Artendatei und lassen sich dort ändern.
 - **Datenbank importieren:** Rund 5.500 Arten auf einmal, siehe [Pflanzendatenbank importieren](#pflanzendatenbank-importieren).
 - **Selbst anlegen:** Über das Zahnrad eines Hubs unter **Art anlegen oder ändern**.
 
