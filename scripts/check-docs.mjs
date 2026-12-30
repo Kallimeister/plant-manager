@@ -7,7 +7,7 @@ const read = (p) => readFileSync(url(p), "utf8");
 const languages = JSON.parse(read("languages.json"));
 
 // Texts that are no settings of their own
-const CARD_SKIP = /^(hdr_|color_)|^(pic_(help|hint|uploading|failed|no_preview)|title|plant|base_entity_hint|icon_colors|hub_help|no_plants)$/;
+const CARD_SKIP = /^(hdr_|color_)|^(pic_(help|hint|uploading|failed|no_preview)|title|plant|base_entity_hint|hub_help|no_plants|all_hidden)$/;
 // The limits of "add_species" are 16 similar fields, the READMEs describe them together
 const STEP_SKIP = new Set(["add_species"]);
 

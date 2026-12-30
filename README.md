@@ -123,7 +123,7 @@ Files in `/config/www/plant-pictures/` can still be selected as **Existing pictu
 
 Edit your dashboard, select **Add card** and look for **Plant Manager Card**. Under **Plants on the card** you have two options:
 
-- **All plants of a hub:** the card shows everything in this **hub**, sorted by name. New, renamed, moved and deleted plants change along automatically. New cards start this way.
+- **All plants of a hub:** the card shows everything in this **hub**. New, renamed, moved and deleted plants change along automatically. New cards start this way. In the list below you arrange the plants with **Move up** and **Move down**, the eye switches between **Hide plant** and **Show plant**. Both only apply to this card. Without an order of your own the plants are sorted by name, new ones appear at the end.
 - **Select one by one:** you choose plants and order yourself, also from different hubs. After you pick a device, the card fills in sensors, name and location.
 
 Switching between them does not discard the plants you selected one by one.
@@ -140,7 +140,8 @@ Switching between them does not discard the plants you selected one by one.
 | **Show location** | `show_location` | location to the right of the name |
 | **Show species** | `show_species` | Latin name below the plant name, switched on for new cards |
 | **Plants on the card**, **Hub** | `hub` | ID of the hub, easiest to choose in the editor. Without `hub` the list `plants` applies. |
-| YAML only | `icon_colors` | color per icon: `moisture`, `temp`, `light`, `conduct`, `battery` |
+| in the list of the hub | `order`, `hidden` | device IDs of the plants in the order you chose, and of the hidden ones. They stay valid when you rename a plant. |
+| **Customize colors** | `icon_colors` | one color per icon: `moisture`, `temp`, `light`, `conduct`, `battery`. Switched off, the standard color of your theme applies. |
 
 For plants selected one by one, **Add plant** adds another one. Each plant has:
 

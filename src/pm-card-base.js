@@ -68,7 +68,9 @@ function chevronInfo(hass, eid) {
 }
 
 // All plants of a hub (config entry of the integration), so new plants show up on their own.
-function plantsOfHub(hass, hub) {
+// "order" holds device IDs, they stay the same when a plant is renamed. All others follow by name.
+export function plantsOfHub(hass, hub, order = []) {
+  const place = (id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
   const devices = new Map(
     Object.values(hass.devices || {}).filter((d) => d.config_entry_id === hub).map((d) => [d.id, { ids: {}, device: d }])
   );
@@ -83,10 +85,11 @@ function plantsOfHub(hass, hub) {
     .filter(({ ids }) => Object.keys(ids).length)
     .map(({ ids, device }) => ({
       ...ids,
+      id: device.id,
       name: device.name_by_user || device.name,
       area: hass.areas?.[device.area_id]?.name,
     }))
-    .sort((a, b) => a.name.localeCompare(b.name, hass.locale?.language, { numeric: true }));
+    .sort((a, b) => place(a.id) - place(b.id) || a.name.localeCompare(b.name, hass.locale?.language, { numeric: true }));
 }
 
 const HTML_CHARS = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -132,6 +135,8 @@ export class PMPlantCard extends HTMLElement {
       show_species: !!cfg?.show_species,
       icon_colors: cfg?.icon_colors || {},
       hub: cfg?.hub || "",
+      order: cfg?.order || [],
+      hidden: cfg?.hidden || [],
       plants: Array.isArray(cfg?.plants) ? cfg.plants : [],
     };
     this._hubCache = undefined;
@@ -142,12 +147,13 @@ export class PMPlantCard extends HTMLElement {
 
   // Plants to show: those of the hub, or the ones selected one by one
   _plants() {
-    const { hub, plants } = this._config || {};
+    const { hub, plants, order, hidden } = this._config || {};
     if (!hub || !this._hass) return plants || [];
     const { entities, devices, areas } = this._hass;
     const c = this._hubCache;
     if (!c || c.entities !== entities || c.devices !== devices || c.areas !== areas) {
-      this._hubCache = { entities, devices, areas, plants: plantsOfHub(this._hass, hub) };
+      const all = plantsOfHub(this._hass, hub, order);
+      this._hubCache = { entities, devices, areas, any: all.length > 0, plants: all.filter((p) => !hidden.includes(p.id)) };
     }
     return this._hubCache.plants;
   }
@@ -294,7 +300,7 @@ export class PMPlantCard extends HTMLElement {
       <ha-card ${headerAttr}>
         <div class="wrap" id="wrap">
           ${headerBlock}
-          ${rows.join("") || (this._config.hub ? `<div class="empty">${esc(t("no_plants"))}</div>` : "")}
+          ${rows.join("") || (this._config.hub ? `<div class="empty">${esc(t(this._hubCache?.any ? "all_hidden" : "no_plants"))}</div>` : "")}
         </div>
       </ha-card>`;
 

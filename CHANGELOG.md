@@ -8,6 +8,8 @@ Every section only lists what is new: a beta compared to the version before it, 
 
 ### Added
 
+- Card editor: with all plants of a hub, you can arrange them and hide single ones. This only applies to the card, new plants still appear on their own at the end.
+- Card editor: colors of the icons, behind the switch "Customize colors". Before, they could only be set in YAML.
 - The whole picture is kept. When you edit a plant, you can choose a different part of it. Pictures cropped with 2.0.0b3 only contain the part chosen back then.
 
 ### Changed
@@ -17,6 +19,7 @@ Every section only lists what is new: a beta compared to the version before it, 
 
 ### Fixed
 
+- Card editor: a change discarded settings of Home Assistant such as layout and visibility of the card.
 - The card and the picture field were missing on pages opened while there was no hub or while the only hub was reloading.
 
 ## [2.0.0b3] - 2026-12-30

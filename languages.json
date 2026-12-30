@@ -28,7 +28,7 @@
       "hdr_light": "Licht",
       "hdr_conduct": "Leitfähigkeit",
       "hdr_battery": "Batterie",
-      "icon_colors": "Icon-Farben",
+      "icon_colors": "Farben anpassen",
       "color_moisture": "Farbe Feuchtigkeits-Icon",
       "color_temp": "Farbe Temperatur-Icon",
       "color_light": "Farbe Licht-Icon",
@@ -44,7 +44,7 @@
       "source_plants": "Einzeln auswählen",
       "source_hub": "Alle Pflanzen eines Hubs",
       "lbl_hub": "Hub",
-      "hub_help": "Neue Pflanzen des Hubs erscheinen automatisch.",
+      "hub_help": "Neue Pflanzen des Hubs erscheinen automatisch am Ende. Reihenfolge und Ausblenden gelten nur für diese Karte.",
       "no_plants": "In diesem Hub ist noch keine Pflanze.",
       "pic_upload": "Bild hochladen",
       "pic_other": "Anderes Bild hochladen",
@@ -53,7 +53,10 @@
       "pic_hint": "So zeigt die Karte das Bild. Zum Zuschneiden verschieben und mit dem Regler vergrößern.",
       "pic_uploading": "Wird hochgeladen …",
       "pic_failed": "Das Hochladen hat nicht geklappt. Bitte versuche es noch einmal.",
-      "pic_no_preview": "Der Browser kann diese Datei nicht anzeigen, zuschneiden geht daher nicht."
+      "pic_no_preview": "Der Browser kann diese Datei nicht anzeigen, zuschneiden geht daher nicht.",
+      "hide_plant": "Pflanze ausblenden",
+      "show_plant": "Pflanze einblenden",
+      "all_hidden": "Alle Pflanzen dieses Hubs sind in der Karte ausgeblendet."
     },
     "integration": {
       "title": "Plant Manager",
@@ -429,7 +432,7 @@
       "hdr_light": "Light",
       "hdr_conduct": "Conductivity",
       "hdr_battery": "Battery",
-      "icon_colors": "Icon colors",
+      "icon_colors": "Customize colors",
       "color_moisture": "Moisture icon color",
       "color_temp": "Temperature icon color",
       "color_light": "Light icon color",
@@ -445,7 +448,7 @@
       "source_plants": "Select one by one",
       "source_hub": "All plants of a hub",
       "lbl_hub": "Hub",
-      "hub_help": "New plants of the hub appear automatically.",
+      "hub_help": "New plants of the hub appear at the end on their own. Order and hiding only apply to this card.",
       "no_plants": "There is no plant in this hub yet.",
       "pic_upload": "Upload picture",
       "pic_other": "Upload another picture",
@@ -454,7 +457,10 @@
       "pic_hint": "This is how the card shows the picture. To crop it, move it and enlarge it with the slider.",
       "pic_uploading": "Uploading …",
       "pic_failed": "The upload failed. Please try again.",
-      "pic_no_preview": "The browser cannot show this file, so it cannot be cropped."
+      "pic_no_preview": "The browser cannot show this file, so it cannot be cropped.",
+      "hide_plant": "Hide plant",
+      "show_plant": "Show plant",
+      "all_hidden": "All plants of this hub are hidden on the card."
     },
     "integration": {
       "title": "Plant Manager",

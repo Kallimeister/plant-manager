@@ -1,5 +1,8 @@
 // pm-card-editor.js – Debounce für name/location/image; Show-title/Collapse/Reorder bleiben
 import { t } from "./pm-i18n.js";
+import { plantsOfHub } from "./pm-card-base.js";
+
+const COLOR_KEYS = ["moisture", "temp", "light", "conduct", "battery"];
 
 const DEFAULT_CFG = {
   title: "Plants",
@@ -44,6 +47,7 @@ export class PMPlantCardEditor extends HTMLElement {
 
   setConfig(config) {
     this._config = {
+      ...config, // also what Home Assistant keeps in the card, such as layout and visibility
       title: config?.title ?? "Plants",
       show_title: config?.show_title !== false,
       show_header: config?.show_header !== false,
@@ -53,9 +57,12 @@ export class PMPlantCardEditor extends HTMLElement {
       show_species: !!config?.show_species,
       icon_colors: config?.icon_colors || {},
       hub: config?.hub || "",
+      order: config?.order || [],
+      hidden: config?.hidden || [],
       plants: Array.isArray(config?.plants) ? config.plants.map((p) => ({ ...p })) : [],
     };
     if (this._config.hub) this._source = "hub";
+    if (Object.keys(this._config.icon_colors).length) this._colors = true;
     const len = this._config.plants.length;
     const prev = this._collapsedA || [];
     // On editor open: existing plants start collapsed (true); preserve state across re-renders.
@@ -65,11 +72,18 @@ export class PMPlantCardEditor extends HTMLElement {
     this._render();
   }
 
-  set hass(hass) { this._hass = hass; }
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first && this.shadowRoot) this._render(); // the plants of a hub need hass
+  }
 
   _emit() {
-    const { hub, ...rest } = this._config;
-    const cfg = { type: "custom:pm-plant-card", ...rest, ...(hub && { hub }) };
+    const { hub, order, hidden, ...rest } = this._config;
+    const cfg = {
+      type: "custom:pm-plant-card", ...rest,
+      ...(hub && { hub }), ...(order.length && { order }), ...(hidden.length && { hidden }),
+    };
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg } }));
   }
 
@@ -191,6 +205,87 @@ export class PMPlantCardEditor extends HTMLElement {
   }
   _movePlantUp(idx)   { this._movePlant(idx, -1); }
   _movePlantDown(idx) { this._movePlant(idx, +1); }
+
+  // Plants of the hub: order and visibility only apply to this card
+  _hubPlants() {
+    const { hub, order } = this._config;
+    return hub && this._hass ? plantsOfHub(this._hass, hub, order) : [];
+  }
+  _change(values) {
+    this._config = { ...this._config, ...values };
+    this._emit();
+    this._render();
+  }
+  _moveHubPlant(idx, delta) {
+    const order = this._hubPlants().map((p) => p.id);
+    [order[idx], order[idx + delta]] = [order[idx + delta], order[idx]];
+    this._change({ order });
+  }
+  _toggleHubPlant(id) {
+    const { hidden } = this._config;
+    this._change({ hidden: hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id] });
+  }
+  _hubList() {
+    const plants = this._hubPlants();
+    return plants.map((plant, idx) => {
+      const hidden = this._config.hidden.includes(plant.id);
+      const row = document.createElement("div");
+      row.className = `hub-row${hidden ? " is-hidden" : ""}`;
+      const name = document.createElement("span");
+      name.textContent = plant.name;
+      const button = (icon, label, disabled, action) => {
+        const btn = iconButton();
+        btn.title = label;
+        btn.setAttribute("aria-label", `${label}: ${plant.name}`);
+        btn.disabled = disabled;
+        const i = document.createElement("ha-icon"); i.icon = icon; btn.append(i);
+        btn.addEventListener("click", action);
+        return btn;
+      };
+      row.append(
+        name,
+        button(hidden ? "mdi:eye-off-outline" : "mdi:eye-outline", t(hidden ? "show_plant" : "hide_plant"), false, () => this._toggleHubPlant(plant.id)),
+        button("mdi:arrow-up", t("move_up"), idx === 0, () => this._moveHubPlant(idx, -1)),
+        button("mdi:arrow-down", t("move_down"), idx === plants.length - 1, () => this._moveHubPlant(idx, 1)),
+      );
+      return row;
+    });
+  }
+
+  /* ---------- Colors ---------- */
+  _switchColors(on) {
+    // Off means standard colors. The own ones come back when switched on again in the open editor.
+    if (!on) this._keptColors = this._config.icon_colors;
+    this._colors = on;
+    this._change({ icon_colors: on ? this._keptColors || {} : {} });
+  }
+  // Any CSS color as #rrggbb, which the color input needs
+  _hex(color) {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--primary-color)";
+    if (color) probe.style.color = color;
+    this.shadowRoot.append(probe);
+    const canvas = document.createElement("canvas").getContext("2d");
+    canvas.fillStyle = getComputedStyle(probe).color;
+    probe.remove();
+    canvas.fillRect(0, 0, 1, 1);
+    return `#${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  }
+  _colorRows() {
+    return COLOR_KEYS.map((key) => {
+      const row = document.createElement("label");
+      row.className = "tog-row";
+      const span = document.createElement("span");
+      span.textContent = t(`color_${key}`);
+      const input = document.createElement("input");
+      input.type = "color";
+      input.value = this._hex(this._config.icon_colors[key]);
+      // Not "input": every change renders the editor again and would close the color picker
+      input.addEventListener("change", () => this._change({ icon_colors: { ...this._config.icon_colors, [key]: input.value } }));
+      row.append(span, input);
+      return row;
+    });
+  }
 
   /* ---------- Editor UI ---------- */
   _addPlant() {
@@ -385,6 +480,7 @@ export class PMPlantCardEditor extends HTMLElement {
       ["hide_empty",    t("hide_empty"),    !!cfg.hide_empty           ],
       ["show_location", t("show_location"), cfg.show_location !== false],
       ["show_species",  t("show_species"),  !!cfg.show_species         ],
+      ["icon_colors",   t("icon_colors"),   !!this._colors             ],
     ];
 
     this.shadowRoot.innerHTML = `
@@ -418,6 +514,13 @@ export class PMPlantCardEditor extends HTMLElement {
         }
         .tog-row span { flex: 1; }
 
+        input[type=color] { width: 48px; height: 28px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: none; cursor: pointer; }
+        #colors:not(:empty) { padding-left: 16px; border-left: 2px solid var(--divider-color); }
+        #hubList:not(:empty) { border: 1px solid var(--divider-color); border-radius: 6px; padding: 4px 4px 4px 12px; }
+        .hub-row { display: flex; align-items: center; gap: 4px; min-height: 40px; }
+        .hub-row span { flex: 1; overflow-wrap: anywhere; }
+        .hub-row.is-hidden span { color: var(--secondary-text-color); text-decoration: line-through; }
+
         .plant-block { border:1px dashed var(--divider-color,#ddd); border-radius:6px; padding:6px; display:flex; flex-direction:column; gap:6px; }
         .plant-head  { display:flex; align-items:center; justify-content:space-between; }
         .plant-title { font-weight:600; }
@@ -426,7 +529,9 @@ export class PMPlantCardEditor extends HTMLElement {
       <div class="wrap">
         <div id="titleHost"></div>
         <div id="toggleGrid"></div>
+        <div id="colors"></div>
         <div id="sourceHost"></div>
+        <div id="hubList"></div>
         <div id="single">
         <div class="btns btns--top">
           <button type="button" class="btn" id="toggleAllTop"></button>
@@ -453,6 +558,7 @@ export class PMPlantCardEditor extends HTMLElement {
 
       const sw = document.createElement("ha-switch");
       sw.addEventListener("change", () => {
+        if (key === "icon_colors") { this._switchColors(sw.checked); return; }
         this._config = { ...this._config, [key]: sw.checked };
         this._emit();
       });
@@ -464,6 +570,8 @@ export class PMPlantCardEditor extends HTMLElement {
       // custom element upgrade has run and the property setter exists.
       requestAnimationFrame(() => { sw.checked = val; });
     }
+
+    if (this._colors) this.shadowRoot.getElementById("colors").append(...this._colorRows());
 
     // Title field – committed on blur/Enter
     const titleForm = document.createElement("ha-form");
@@ -513,6 +621,7 @@ export class PMPlantCardEditor extends HTMLElement {
       this._render();
     });
     this.shadowRoot.getElementById("sourceHost").append(sourceForm);
+    if (hubMode) this.shadowRoot.getElementById("hubList").append(...this._hubList());
     // The list stays in the configuration, so switching back loses nothing
     this.shadowRoot.getElementById("single").hidden = hubMode;
 

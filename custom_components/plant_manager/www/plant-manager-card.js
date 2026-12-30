@@ -39,7 +39,7 @@ var languages_default = {
       hdr_light: "Licht",
       hdr_conduct: "Leitfähigkeit",
       hdr_battery: "Batterie",
-      icon_colors: "Icon-Farben",
+      icon_colors: "Farben anpassen",
       color_moisture: "Farbe Feuchtigkeits-Icon",
       color_temp: "Farbe Temperatur-Icon",
       color_light: "Farbe Licht-Icon",
@@ -55,7 +55,7 @@ var languages_default = {
       source_plants: "Einzeln auswählen",
       source_hub: "Alle Pflanzen eines Hubs",
       lbl_hub: "Hub",
-      hub_help: "Neue Pflanzen des Hubs erscheinen automatisch.",
+      hub_help: "Neue Pflanzen des Hubs erscheinen automatisch am Ende. Reihenfolge und Ausblenden gelten nur für diese Karte.",
       no_plants: "In diesem Hub ist noch keine Pflanze.",
       pic_upload: "Bild hochladen",
       pic_other: "Anderes Bild hochladen",
@@ -64,7 +64,10 @@ var languages_default = {
       pic_hint: "So zeigt die Karte das Bild. Zum Zuschneiden verschieben und mit dem Regler vergrößern.",
       pic_uploading: "Wird hochgeladen …",
       pic_failed: "Das Hochladen hat nicht geklappt. Bitte versuche es noch einmal.",
-      pic_no_preview: "Der Browser kann diese Datei nicht anzeigen, zuschneiden geht daher nicht."
+      pic_no_preview: "Der Browser kann diese Datei nicht anzeigen, zuschneiden geht daher nicht.",
+      hide_plant: "Pflanze ausblenden",
+      show_plant: "Pflanze einblenden",
+      all_hidden: "Alle Pflanzen dieses Hubs sind in der Karte ausgeblendet."
     },
     integration: {
       title: "Plant Manager",
@@ -440,7 +443,7 @@ var languages_default = {
       hdr_light: "Light",
       hdr_conduct: "Conductivity",
       hdr_battery: "Battery",
-      icon_colors: "Icon colors",
+      icon_colors: "Customize colors",
       color_moisture: "Moisture icon color",
       color_temp: "Temperature icon color",
       color_light: "Light icon color",
@@ -456,7 +459,7 @@ var languages_default = {
       source_plants: "Select one by one",
       source_hub: "All plants of a hub",
       lbl_hub: "Hub",
-      hub_help: "New plants of the hub appear automatically.",
+      hub_help: "New plants of the hub appear at the end on their own. Order and hiding only apply to this card.",
       no_plants: "There is no plant in this hub yet.",
       pic_upload: "Upload picture",
       pic_other: "Upload another picture",
@@ -465,7 +468,10 @@ var languages_default = {
       pic_hint: "This is how the card shows the picture. To crop it, move it and enlarge it with the slider.",
       pic_uploading: "Uploading …",
       pic_failed: "The upload failed. Please try again.",
-      pic_no_preview: "The browser cannot show this file, so it cannot be cropped."
+      pic_no_preview: "The browser cannot show this file, so it cannot be cropped.",
+      hide_plant: "Hide plant",
+      show_plant: "Show plant",
+      all_hidden: "All plants of this hub are hidden on the card."
     },
     integration: {
       title: "Plant Manager",
@@ -907,7 +913,11 @@ function chevronInfo(hass, eid) {
   const icon = abs === 2 ? dir === "up" ? "mdi:chevron-double-up" : "mdi:chevron-double-down" : dir === "up" ? "mdi:chevron-up" : "mdi:chevron-down";
   return { dir, level: abs, icon };
 }
-function plantsOfHub(hass, hub) {
+function plantsOfHub(hass, hub, order = []) {
+  const place = (id) => {
+    const i = order.indexOf(id);
+    return i < 0 ? order.length : i;
+  };
   const devices = new Map(
     Object.values(hass.devices || {}).filter((d) => d.config_entry_id === hub).map((d) => [d.id, { ids: {}, device: d }])
   );
@@ -919,9 +929,10 @@ function plantsOfHub(hass, hub) {
   }
   return [...devices.values()].filter(({ ids }) => Object.keys(ids).length).map(({ ids, device }) => ({
     ...ids,
+    id: device.id,
     name: device.name_by_user || device.name,
     area: hass.areas?.[device.area_id]?.name
-  })).sort((a, b) => a.name.localeCompare(b.name, hass.locale?.language, { numeric: true }));
+  })).sort((a, b) => place(a.id) - place(b.id) || a.name.localeCompare(b.name, hass.locale?.language, { numeric: true }));
 }
 var HTML_CHARS = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 var esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => HTML_CHARS[c]);
@@ -965,6 +976,8 @@ var PMPlantCard = class extends HTMLElement {
       show_species: !!cfg?.show_species,
       icon_colors: cfg?.icon_colors || {},
       hub: cfg?.hub || "",
+      order: cfg?.order || [],
+      hidden: cfg?.hidden || [],
       plants: Array.isArray(cfg?.plants) ? cfg.plants : []
     };
     this._hubCache = void 0;
@@ -979,12 +992,13 @@ var PMPlantCard = class extends HTMLElement {
   }
   // Plants to show: those of the hub, or the ones selected one by one
   _plants() {
-    const { hub, plants } = this._config || {};
+    const { hub, plants, order, hidden } = this._config || {};
     if (!hub || !this._hass) return plants || [];
     const { entities, devices, areas } = this._hass;
     const c = this._hubCache;
     if (!c || c.entities !== entities || c.devices !== devices || c.areas !== areas) {
-      this._hubCache = { entities, devices, areas, plants: plantsOfHub(this._hass, hub) };
+      const all = plantsOfHub(this._hass, hub, order);
+      this._hubCache = { entities, devices, areas, any: all.length > 0, plants: all.filter((p) => !hidden.includes(p.id)) };
     }
     return this._hubCache.plants;
   }
@@ -1119,7 +1133,7 @@ var PMPlantCard = class extends HTMLElement {
       <ha-card ${headerAttr}>
         <div class="wrap" id="wrap">
           ${headerBlock}
-          ${rows.join("") || (this._config.hub ? `<div class="empty">${esc(t("no_plants"))}</div>` : "")}
+          ${rows.join("") || (this._config.hub ? `<div class="empty">${esc(t(this._hubCache?.any ? "all_hidden" : "no_plants"))}</div>` : "")}
         </div>
       </ha-card>`;
     this.shadowRoot.getElementById("wrap")?.addEventListener("click", (ev) => {
@@ -1133,6 +1147,7 @@ var PMPlantCard = class extends HTMLElement {
 };
 
 // src/pm-card-editor.js
+var COLOR_KEYS = ["moisture", "temp", "light", "conduct", "battery"];
 var DEFAULT_CFG = {
   title: "Plants",
   show_title: true,
@@ -1168,6 +1183,8 @@ var PMPlantCardEditor = class extends HTMLElement {
   }
   setConfig(config) {
     this._config = {
+      ...config,
+      // also what Home Assistant keeps in the card, such as layout and visibility
       title: config?.title ?? "Plants",
       show_title: config?.show_title !== false,
       show_header: config?.show_header !== false,
@@ -1177,9 +1194,12 @@ var PMPlantCardEditor = class extends HTMLElement {
       show_species: !!config?.show_species,
       icon_colors: config?.icon_colors || {},
       hub: config?.hub || "",
+      order: config?.order || [],
+      hidden: config?.hidden || [],
       plants: Array.isArray(config?.plants) ? config.plants.map((p) => ({ ...p })) : []
     };
     if (this._config.hub) this._source = "hub";
+    if (Object.keys(this._config.icon_colors).length) this._colors = true;
     const len = this._config.plants.length;
     const prev = this._collapsedA || [];
     this._collapsedA = Array.from(
@@ -1189,11 +1209,19 @@ var PMPlantCardEditor = class extends HTMLElement {
     this._render();
   }
   set hass(hass) {
+    const first = !this._hass;
     this._hass = hass;
+    if (first && this.shadowRoot) this._render();
   }
   _emit() {
-    const { hub, ...rest } = this._config;
-    const cfg = { type: "custom:pm-plant-card", ...rest, ...hub && { hub } };
+    const { hub, order, hidden, ...rest } = this._config;
+    const cfg = {
+      type: "custom:pm-plant-card",
+      ...rest,
+      ...hub && { hub },
+      ...order.length && { order },
+      ...hidden.length && { hidden }
+    };
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg } }));
   }
   /* ---------- Helpers ---------- */
@@ -1302,6 +1330,85 @@ var PMPlantCardEditor = class extends HTMLElement {
   }
   _movePlantDown(idx) {
     this._movePlant(idx, 1);
+  }
+  // Plants of the hub: order and visibility only apply to this card
+  _hubPlants() {
+    const { hub, order } = this._config;
+    return hub && this._hass ? plantsOfHub(this._hass, hub, order) : [];
+  }
+  _change(values) {
+    this._config = { ...this._config, ...values };
+    this._emit();
+    this._render();
+  }
+  _moveHubPlant(idx, delta) {
+    const order = this._hubPlants().map((p) => p.id);
+    [order[idx], order[idx + delta]] = [order[idx + delta], order[idx]];
+    this._change({ order });
+  }
+  _toggleHubPlant(id) {
+    const { hidden } = this._config;
+    this._change({ hidden: hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id] });
+  }
+  _hubList() {
+    const plants = this._hubPlants();
+    return plants.map((plant, idx) => {
+      const hidden = this._config.hidden.includes(plant.id);
+      const row = document.createElement("div");
+      row.className = `hub-row${hidden ? " is-hidden" : ""}`;
+      const name = document.createElement("span");
+      name.textContent = plant.name;
+      const button = (icon, label, disabled, action) => {
+        const btn = iconButton();
+        btn.title = label;
+        btn.setAttribute("aria-label", `${label}: ${plant.name}`);
+        btn.disabled = disabled;
+        const i = document.createElement("ha-icon");
+        i.icon = icon;
+        btn.append(i);
+        btn.addEventListener("click", action);
+        return btn;
+      };
+      row.append(
+        name,
+        button(hidden ? "mdi:eye-off-outline" : "mdi:eye-outline", t(hidden ? "show_plant" : "hide_plant"), false, () => this._toggleHubPlant(plant.id)),
+        button("mdi:arrow-up", t("move_up"), idx === 0, () => this._moveHubPlant(idx, -1)),
+        button("mdi:arrow-down", t("move_down"), idx === plants.length - 1, () => this._moveHubPlant(idx, 1))
+      );
+      return row;
+    });
+  }
+  /* ---------- Colors ---------- */
+  _switchColors(on) {
+    if (!on) this._keptColors = this._config.icon_colors;
+    this._colors = on;
+    this._change({ icon_colors: on ? this._keptColors || {} : {} });
+  }
+  // Any CSS color as #rrggbb, which the color input needs
+  _hex(color) {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--primary-color)";
+    if (color) probe.style.color = color;
+    this.shadowRoot.append(probe);
+    const canvas = document.createElement("canvas").getContext("2d");
+    canvas.fillStyle = getComputedStyle(probe).color;
+    probe.remove();
+    canvas.fillRect(0, 0, 1, 1);
+    return `#${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  }
+  _colorRows() {
+    return COLOR_KEYS.map((key) => {
+      const row = document.createElement("label");
+      row.className = "tog-row";
+      const span = document.createElement("span");
+      span.textContent = t(`color_${key}`);
+      const input = document.createElement("input");
+      input.type = "color";
+      input.value = this._hex(this._config.icon_colors[key]);
+      input.addEventListener("change", () => this._change({ icon_colors: { ...this._config.icon_colors, [key]: input.value } }));
+      row.append(span, input);
+      return row;
+    });
   }
   /* ---------- Editor UI ---------- */
   _addPlant() {
@@ -1476,7 +1583,8 @@ var PMPlantCardEditor = class extends HTMLElement {
       ["show_images", t("show_images"), cfg.show_images !== false],
       ["hide_empty", t("hide_empty"), !!cfg.hide_empty],
       ["show_location", t("show_location"), cfg.show_location !== false],
-      ["show_species", t("show_species"), !!cfg.show_species]
+      ["show_species", t("show_species"), !!cfg.show_species],
+      ["icon_colors", t("icon_colors"), !!this._colors]
     ];
     this.shadowRoot.innerHTML = `
       <style>
@@ -1509,6 +1617,13 @@ var PMPlantCardEditor = class extends HTMLElement {
         }
         .tog-row span { flex: 1; }
 
+        input[type=color] { width: 48px; height: 28px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: none; cursor: pointer; }
+        #colors:not(:empty) { padding-left: 16px; border-left: 2px solid var(--divider-color); }
+        #hubList:not(:empty) { border: 1px solid var(--divider-color); border-radius: 6px; padding: 4px 4px 4px 12px; }
+        .hub-row { display: flex; align-items: center; gap: 4px; min-height: 40px; }
+        .hub-row span { flex: 1; overflow-wrap: anywhere; }
+        .hub-row.is-hidden span { color: var(--secondary-text-color); text-decoration: line-through; }
+
         .plant-block { border:1px dashed var(--divider-color,#ddd); border-radius:6px; padding:6px; display:flex; flex-direction:column; gap:6px; }
         .plant-head  { display:flex; align-items:center; justify-content:space-between; }
         .plant-title { font-weight:600; }
@@ -1517,7 +1632,9 @@ var PMPlantCardEditor = class extends HTMLElement {
       <div class="wrap">
         <div id="titleHost"></div>
         <div id="toggleGrid"></div>
+        <div id="colors"></div>
         <div id="sourceHost"></div>
+        <div id="hubList"></div>
         <div id="single">
         <div class="btns btns--top">
           <button type="button" class="btn" id="toggleAllTop"></button>
@@ -1537,6 +1654,10 @@ var PMPlantCardEditor = class extends HTMLElement {
       span.textContent = label;
       const sw = document.createElement("ha-switch");
       sw.addEventListener("change", () => {
+        if (key === "icon_colors") {
+          this._switchColors(sw.checked);
+          return;
+        }
         this._config = { ...this._config, [key]: sw.checked };
         this._emit();
       });
@@ -1546,6 +1667,7 @@ var PMPlantCardEditor = class extends HTMLElement {
         sw.checked = val;
       });
     }
+    if (this._colors) this.shadowRoot.getElementById("colors").append(...this._colorRows());
     const titleForm = document.createElement("ha-form");
     titleForm.hass = this._makeHassProxy();
     titleForm.schema = [{ name: "title", selector: { text: {} } }];
@@ -1596,6 +1718,7 @@ var PMPlantCardEditor = class extends HTMLElement {
       this._render();
     });
     this.shadowRoot.getElementById("sourceHost").append(sourceForm);
+    if (hubMode) this.shadowRoot.getElementById("hubList").append(...this._hubList());
     this.shadowRoot.getElementById("single").hidden = hubMode;
     const host = this.shadowRoot.getElementById("plants");
     host.innerHTML = "";

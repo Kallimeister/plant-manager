@@ -121,7 +121,7 @@ Dateien unter `/config/www/plant-pictures/` lassen sich weiterhin als **Vorhande
 
 Dashboard bearbeiten, **Karte hinzufügen** wählen und nach **Plant Manager Card** suchen. Unter **Pflanzen der Karte** hast du zwei Möglichkeiten:
 
-- **Alle Pflanzen eines Hubs:** Die Karte zeigt alles, was in diesem **Hub** ist, nach Namen sortiert. Neue, umbenannte, verschobene und gelöschte Pflanzen ändern sich automatisch mit. Neue Karten starten so.
+- **Alle Pflanzen eines Hubs:** Die Karte zeigt alles, was in diesem **Hub** ist. Neue, umbenannte, verschobene und gelöschte Pflanzen ändern sich automatisch mit. Neue Karten starten so. In der Liste darunter ordnest du die Pflanzen mit **Nach oben** und **Nach unten**, das Auge wechselt zwischen **Pflanze ausblenden** und **Pflanze einblenden**. Beides gilt nur für diese Karte. Ohne eigene Reihenfolge sind die Pflanzen nach Namen sortiert, neue erscheinen am Ende.
 - **Einzeln auswählen:** Du bestimmst Pflanzen und Reihenfolge selbst, auch aus verschiedenen Hubs. Nach der Auswahl eines Geräts füllt die Karte Sensoren, Name und Standort aus.
 
 Das Umschalten verwirft die einzeln ausgewählten Pflanzen nicht.
@@ -138,7 +138,8 @@ Das Umschalten verwirft die einzeln ausgewählten Pflanzen nicht.
 | **Standort anzeigen** | `show_location` | Standort rechts neben dem Namen |
 | **Art anzeigen** | `show_species` | lateinischer Name unter dem Pflanzennamen, bei neuen Karten eingeschaltet |
 | **Pflanzen der Karte**, **Hub** | `hub` | Kennung des Hubs, am einfachsten im Editor wählen. Ohne `hub` gilt die Liste `plants`. |
-| nur in YAML | `icon_colors` | Farbe je Symbol: `moisture`, `temp`, `light`, `conduct`, `battery` |
+| in der Liste des Hubs | `order`, `hidden` | Geräte-IDs der Pflanzen in deiner Reihenfolge und die der ausgeblendeten. Sie bleiben gültig, wenn du eine Pflanze umbenennst. |
+| **Farben anpassen** | `icon_colors` | eine Farbe je Symbol: `moisture`, `temp`, `light`, `conduct`, `battery`. Ausgeschaltet gilt die Standardfarbe deines Designs. |
 
 Bei einzeln ausgewählten Pflanzen fügt **Pflanze hinzufügen** eine weitere hinzu. Je Pflanze gibt es:
 
