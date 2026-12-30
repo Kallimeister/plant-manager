@@ -1,15 +1,16 @@
-// pm-i18n.js – Deutsch/Englisch, Sprache aus dem HA-Profil
+// pm-i18n.js – language from the Home Assistant profile
 import LANGUAGES from "../languages.json";
 
 // All texts live in /languages.json (one block per language).
-const STR = Object.fromEntries(Object.entries(LANGUAGES).map(([lang, block]) => [lang, block.card || {}]));
+const STR = Object.fromEntries(Object.entries(LANGUAGES).flatMap(([lang, block]) =>
+  [lang, ...(block.also || [])].map((code) => [code.toLowerCase(), block.card || {}])));
 
 // Language order: current HA profile language → HA's localStorage key → browser → "en".
 // Resolved on every call, because "hass" may not exist yet when the module loads.
 function _supported(raw) {
   // HA stores the value JSON-encoded ("\"de\""), so quotes are removed.
-  const lang = String(raw || "").replace(/"/g, "").toLowerCase().split("-")[0];
-  return STR[lang] ? lang : null;
+  const lang = String(raw || "").replace(/"/g, "").toLowerCase();
+  return [lang, lang.split("-")[0]].find((code) => STR[code]) || null;
 }
 
 function _resolveLanguage() {
@@ -29,6 +30,8 @@ function _resolveLanguage() {
   return "en";
 }
 
-export function t(key) {
-  return STR[_resolveLanguage()]?.[key] ?? STR.en[key] ?? key;
+// "values" replaces placeholders such as {when}
+export function t(key, values = {}) {
+  const text = STR[_resolveLanguage()]?.[key] ?? STR.en[key] ?? key;
+  return Object.entries(values).reduce((s, [name, value]) => s.replace(`{${name}}`, value), text);
 }

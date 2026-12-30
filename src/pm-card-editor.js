@@ -1,8 +1,6 @@
 // pm-card-editor.js – Debounce für name/location/image; Show-title/Collapse/Reorder bleiben
 import { t } from "./pm-i18n.js";
-import { plantsOfHub } from "./pm-card-base.js";
-
-const COLOR_KEYS = ["moisture", "temp", "light", "conduct", "battery"];
+import { plantsOf, VALUES } from "./pm-card-base.js";
 
 const DEFAULT_CFG = {
   title: "Plants",
@@ -12,6 +10,8 @@ const DEFAULT_CFG = {
   hide_empty: true,
   show_location: true,
   show_species: false,
+  show_watered: false,
+  sort_urgent: false,
   icon_colors: {},
   plants: [],
 };
@@ -22,12 +22,35 @@ if (!window.__PM_PLANT_EDITOR_LOGGED) {
   console.info("%cpm-plant-card editor " + __VERSION__, "color:#0b93ff;font-weight:700");
 }
 
+// Filled in when "customize colors" is switched on. The battery keeps the color of the theme.
+const SUGGESTED_COLORS = { moisture: "#4a5cff", temp: "#fb0000", light: "#e3bd37", conduct: "#10b618" };
+
 // Native buttons: mwc-button, mwc-icon-button and ha-textfield are gone in current Home Assistant
-function iconButton() {
+function actionButton(icon, label, name, disabled, action) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "icon-btn";
+  btn.dataset.tip = label;
+  btn.setAttribute("aria-label", `${label}: ${name}`);
+  btn.disabled = disabled;
+  const i = document.createElement("ha-icon"); i.icon = icon; btn.append(i);
+  btn.addEventListener("click", action);
   return btn;
+}
+// Both lists: to the top, up, down, to the bottom
+function moveButtons(idx, total, name, move) {
+  const last = total - 1;
+  return [
+    actionButton("mdi:chevron-double-up", t("move_top"), name, idx === 0, () => move(idx, 0)),
+    actionButton("mdi:chevron-up", t("move_up"), name, idx === 0, () => move(idx, idx - 1)),
+    actionButton("mdi:chevron-down", t("move_down"), name, idx === last, () => move(idx, idx + 1)),
+    actionButton("mdi:chevron-double-down", t("move_bottom"), name, idx === last, () => move(idx, last)),
+  ];
+}
+function moved(list, from, to) {
+  const result = [...list];
+  result.splice(to, 0, ...result.splice(from, 1));
+  return result;
 }
 
 export class PMPlantCardEditor extends HTMLElement {
@@ -46,6 +69,8 @@ export class PMPlantCardEditor extends HTMLElement {
   }
 
   setConfig(config) {
+    // Home Assistant hands every change back. Rendering again would swallow the click that ended typing
+    if (this._emitted && JSON.stringify(config) === this._emitted) return;
     this._config = {
       ...config, // also what Home Assistant keeps in the card, such as layout and visibility
       title: config?.title ?? "Plants",
@@ -55,13 +80,18 @@ export class PMPlantCardEditor extends HTMLElement {
       hide_empty: !!config?.hide_empty,
       show_location: config?.show_location !== false,
       show_species: !!config?.show_species,
+      show_watered: !!config?.show_watered,
+      sort_urgent: !!config?.sort_urgent,
+      hide_values: config?.hide_values || [],
       icon_colors: config?.icon_colors || {},
       hub: config?.hub || "",
+      area: config?.area || "",
       order: config?.order || [],
       hidden: config?.hidden || [],
+      names: config?.names || {},
       plants: Array.isArray(config?.plants) ? config.plants.map((p) => ({ ...p })) : [],
     };
-    if (this._config.hub) this._source = "hub";
+    if (this._config.hub || this._config.area) this._source = this._config.hub ? "hub" : "area";
     if (Object.keys(this._config.icon_colors).length) this._colors = true;
     const len = this._config.plants.length;
     const prev = this._collapsedA || [];
@@ -75,15 +105,18 @@ export class PMPlantCardEditor extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
-    if (first && this.shadowRoot) this._render(); // the plants of a hub need hass
+    if (first && this.shadowRoot) this._render(); // the plants of a hub or room need hass
   }
 
   _emit() {
-    const { hub, order, hidden, ...rest } = this._config;
+    const { hub, area, order, hidden, names, hide_values, ...rest } = this._config;
     const cfg = {
       type: "custom:pm-plant-card", ...rest,
-      ...(hub && { hub }), ...(order.length && { order }), ...(hidden.length && { hidden }),
+      ...(hub && { hub }), ...(area && { area }), ...(order.length && { order }), ...(hidden.length && { hidden }),
+      ...(hide_values.length && { hide_values }),
+      ...(Object.keys(names).length && { names }),
     };
+    this._emitted = JSON.stringify(cfg);
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg } }));
   }
 
@@ -191,39 +224,35 @@ export class PMPlantCardEditor extends HTMLElement {
   }
 
   /* ---------- Reorder ---------- */
-  _movePlant(idx, delta) {
-    const arr = [...(this._config.plants || [])];
-    const col = [...(this._collapsedA || [])];
-    const j = idx + delta;
-    if (j < 0 || j >= arr.length) return;
-    [arr[idx], arr[j]] = [arr[j], arr[idx]];
-    [col[idx], col[j]] = [col[j], col[idx]];
-    this._config = { ...this._config, plants: arr };
-    this._collapsedA = col;
+  _movePlant(from, to) {
+    this._config = { ...this._config, plants: moved(this._config.plants, from, to) };
+    this._collapsedA = moved(this._collapsedA, from, to);
     this._emit();
     this._render();
   }
-  _movePlantUp(idx)   { this._movePlant(idx, -1); }
-  _movePlantDown(idx) { this._movePlant(idx, +1); }
 
-  // Plants of the hub: order and visibility only apply to this card
+  // Plants of the hub or room: order and visibility only apply to this card
   _hubPlants() {
-    const { hub, order } = this._config;
-    return hub && this._hass ? plantsOfHub(this._hass, hub, order) : [];
+    const { hub, area } = this._config;
+    return (hub || area) && this._hass ? plantsOf(this._hass, this._config) : [];
   }
   _change(values) {
     this._config = { ...this._config, ...values };
     this._emit();
     this._render();
   }
-  _moveHubPlant(idx, delta) {
-    const order = this._hubPlants().map((p) => p.id);
-    [order[idx], order[idx + delta]] = [order[idx + delta], order[idx]];
-    this._change({ order });
+  _moveHubPlant(from, to) {
+    this._change({ order: moved(this._hubPlants().map((p) => p.id), from, to) });
   }
   _toggleHubPlant(id) {
     const { hidden } = this._config;
     this._change({ hidden: hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id] });
+  }
+  // Only for this card. Without rendering, otherwise a click on a button of the list gets lost
+  _renameHubPlant(id, name) {
+    const { [id]: _, ...names } = this._config.names;
+    this._config = { ...this._config, names: name ? { ...names, [id]: name } : names };
+    this._emit();
   }
   _hubList() {
     const plants = this._hubPlants();
@@ -231,22 +260,16 @@ export class PMPlantCardEditor extends HTMLElement {
       const hidden = this._config.hidden.includes(plant.id);
       const row = document.createElement("div");
       row.className = `hub-row${hidden ? " is-hidden" : ""}`;
-      const name = document.createElement("span");
-      name.textContent = plant.name;
-      const button = (icon, label, disabled, action) => {
-        const btn = iconButton();
-        btn.title = label;
-        btn.setAttribute("aria-label", `${label}: ${plant.name}`);
-        btn.disabled = disabled;
-        const i = document.createElement("ha-icon"); i.icon = icon; btn.append(i);
-        btn.addEventListener("click", action);
-        return btn;
-      };
+      const name = document.createElement("input");
+      name.value = this._config.names[plant.id] || "";
+      name.placeholder = plant.name;
+      name.dataset.tip = t("own_name");
+      name.setAttribute("aria-label", `${t("own_name")}: ${plant.name}`);
+      name.addEventListener("change", () => this._renameHubPlant(plant.id, name.value.trim()));
       row.append(
         name,
-        button(hidden ? "mdi:eye-off-outline" : "mdi:eye-outline", t(hidden ? "show_plant" : "hide_plant"), false, () => this._toggleHubPlant(plant.id)),
-        button("mdi:arrow-up", t("move_up"), idx === 0, () => this._moveHubPlant(idx, -1)),
-        button("mdi:arrow-down", t("move_down"), idx === plants.length - 1, () => this._moveHubPlant(idx, 1)),
+        actionButton(hidden ? "mdi:eye-off-outline" : "mdi:eye-outline", t(hidden ? "show_plant" : "hide_plant"), plant.name, false, () => this._toggleHubPlant(plant.id)),
+        ...moveButtons(idx, plants.length, plant.name, (from, to) => this._moveHubPlant(from, to)),
       );
       return row;
     });
@@ -254,10 +277,10 @@ export class PMPlantCardEditor extends HTMLElement {
 
   /* ---------- Colors ---------- */
   _switchColors(on) {
-    // Off means standard colors. The own ones come back when switched on again in the open editor.
+    // Off means the color of the theme. Switched on for the first time the suggestions apply, later the own colors return.
     if (!on) this._keptColors = this._config.icon_colors;
     this._colors = on;
-    this._change({ icon_colors: on ? this._keptColors || {} : {} });
+    this._change({ icon_colors: on ? this._keptColors || { ...SUGGESTED_COLORS } : {} });
   }
   // Any CSS color as #rrggbb, which the color input needs
   _hex(color) {
@@ -272,7 +295,7 @@ export class PMPlantCardEditor extends HTMLElement {
     return `#${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("")}`;
   }
   _colorRows() {
-    return COLOR_KEYS.map((key) => {
+    return VALUES.map((key) => {
       const row = document.createElement("label");
       row.className = "tog-row";
       const span = document.createElement("span");
@@ -313,6 +336,19 @@ export class PMPlantCardEditor extends HTMLElement {
     const anyExpanded = this._collapsedA.some((c) => !c);
     this._collapsedA = this._collapsedA.map(() => anyExpanded);
     this._render();
+  }
+
+  // Explains the icons when the pointer rests on them, with the tooltip of Home Assistant if it is loaded
+  _addTooltips() {
+    const own = customElements.get("ha-tooltip");
+    this.shadowRoot.querySelectorAll("[data-tip]").forEach((el, i) => {
+      if (!own) { el.title = el.dataset.tip; return; }
+      el.id = `tip${i}`;
+      const tip = document.createElement("ha-tooltip");
+      tip.setAttribute("for", el.id);
+      tip.textContent = el.dataset.tip;
+      this.shadowRoot.append(tip);
+    });
   }
 
   _plantSchema(collapsed = false) {
@@ -370,29 +406,12 @@ export class PMPlantCardEditor extends HTMLElement {
     const ctrls = document.createElement("div");
     ctrls.className = "plant-ctrls";
 
-    const collapseBtn = iconButton();
-    collapseBtn.title = collapsed ? t("show_details") : t("hide_details");
-    const collI = document.createElement("ha-icon"); collI.icon = collapsed ? "mdi:eye-outline" : "mdi:eye-off-outline"; collapseBtn.append(collI);
-    collapseBtn.addEventListener("click", () => this._toggleCollapsed(idx));
-
-    const up = iconButton();
-    up.title = t("move_up");
-    const upI = document.createElement("ha-icon"); upI.icon = "mdi:arrow-up"; up.append(upI);
-    up.disabled = idx === 0;
-    up.addEventListener("click", () => this._movePlantUp(idx));
-
-    const down = iconButton();
-    down.title = t("move_down");
-    const downI = document.createElement("ha-icon"); downI.icon = "mdi:arrow-down"; down.append(downI);
-    down.disabled = idx >= (total - 1);
-    down.addEventListener("click", () => this._movePlantDown(idx));
-
-    const del = iconButton();
-    del.title = t("remove");
-    const delI = document.createElement("ha-icon"); delI.icon = "mdi:trash-can-outline"; del.append(delI);
-    del.addEventListener("click", () => this._removePlant(idx));
-
-    ctrls.append(collapseBtn, up, down, del);
+    const name = plant.name || title.textContent;
+    ctrls.append(
+      actionButton(collapsed ? "mdi:eye-outline" : "mdi:eye-off-outline", t(collapsed ? "show_details" : "hide_details"), name, false, () => this._toggleCollapsed(idx)),
+      ...moveButtons(idx, total, name, (from, to) => this._movePlant(from, to)),
+      actionButton("mdi:trash-can-outline", t("remove"), name, false, () => this._removePlant(idx)),
+    );
     head.append(title, ctrls);
     wrap.append(head);
 
@@ -480,6 +499,11 @@ export class PMPlantCardEditor extends HTMLElement {
       ["hide_empty",    t("hide_empty"),    !!cfg.hide_empty           ],
       ["show_location", t("show_location"), cfg.show_location !== false],
       ["show_species",  t("show_species"),  !!cfg.show_species         ],
+      ["show_watered",  t("show_watered"),  !!cfg.show_watered         ],
+      ["sort_urgent",   t("sort_urgent"),   !!cfg.sort_urgent          ],
+      null,
+      ...VALUES.map((k) => [k, t(`hdr_${k}`), !cfg.hide_values.includes(k)]),
+      null,
       ["icon_colors",   t("icon_colors"),   !!this._colors             ],
     ];
 
@@ -513,18 +537,25 @@ export class PMPlantCardEditor extends HTMLElement {
           color: var(--primary-text-color);
         }
         .tog-row span { flex: 1; }
+        .tog-head { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--divider-color, #e0e0e0); font-weight: 500; }
+        .tog-head:empty { padding-top: 0; }
 
         input[type=color] { width: 48px; height: 28px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: none; cursor: pointer; }
         #colors:not(:empty) { padding-left: 16px; border-left: 2px solid var(--divider-color); }
         #hubList:not(:empty) { border: 1px solid var(--divider-color); border-radius: 6px; padding: 4px 4px 4px 12px; }
-        .hub-row { display: flex; align-items: center; gap: 4px; min-height: 40px; }
-        .hub-row span { flex: 1; overflow-wrap: anywhere; }
-        .hub-row.is-hidden span { color: var(--secondary-text-color); text-decoration: line-through; }
+        .hub-row { display: flex; align-items: center; min-height: 40px; }
+        .hub-row input { flex: 1; min-width: 0; box-sizing: border-box; padding: 6px 4px; font: inherit; color: var(--primary-text-color); background: none; border: 0; border-bottom: 1px solid var(--divider-color); text-overflow: ellipsis; }
+        .hub-row input::placeholder { color: inherit; opacity: 1; }
+        .hub-row input:focus { outline: 0; border-bottom-color: var(--primary-color); }
+        .hub-row input:focus::placeholder { opacity: 0.5; }
+        .hub-row.is-hidden input { color: var(--secondary-text-color); text-decoration: line-through; }
 
         .plant-block { border:1px dashed var(--divider-color,#ddd); border-radius:6px; padding:6px; display:flex; flex-direction:column; gap:6px; }
         .plant-head  { display:flex; align-items:center; justify-content:space-between; }
         .plant-title { font-weight:600; }
-        .plant-ctrls { display:flex; align-items:center; gap:4px; }
+        .plant-ctrls { display:flex; align-items:center; }
+        :host { display: block; container-type: inline-size; }
+        @container (max-width: 400px) { .icon-btn { padding: 6px 3px; } } /* phone: names keep their place */
       </style>
       <div class="wrap">
         <div id="titleHost"></div>
@@ -549,7 +580,16 @@ export class PMPlantCardEditor extends HTMLElement {
     // connectedCallback fires. checked is set after appending to DOM so the
     // element is fully upgraded before we touch its property.
     const grid = this.shadowRoot.getElementById("toggleGrid");
-    for (const [key, label, val] of toggleDefs) {
+    let part = 0;
+    for (const def of toggleDefs) {
+      if (!def) { // the switches of the values stand under their own heading
+        const line = document.createElement("div");
+        line.className = "tog-head";
+        line.textContent = part++ ? "" : t("values_shown");
+        grid.appendChild(line);
+        continue;
+      }
+      const [key, label, val] = def;
       const row = document.createElement("div");
       row.className = "tog-row";
 
@@ -559,7 +599,12 @@ export class PMPlantCardEditor extends HTMLElement {
       const sw = document.createElement("ha-switch");
       sw.addEventListener("change", () => {
         if (key === "icon_colors") { this._switchColors(sw.checked); return; }
-        this._config = { ...this._config, [key]: sw.checked };
+        if (VALUES.includes(key)) {
+          const off = this._config.hide_values.filter((k) => k !== key);
+          this._config = { ...this._config, hide_values: sw.checked ? off : [...off, key] };
+        } else {
+          this._config = { ...this._config, [key]: sw.checked };
+        }
         this._emit();
       });
 
@@ -593,8 +638,9 @@ export class PMPlantCardEditor extends HTMLElement {
     titleForm.addEventListener("focusout", commitTitle);
     this.shadowRoot.getElementById("titleHost").append(titleForm);
 
-    // Source: all plants of a hub, or plants selected one by one
-    const hubMode = this._source === "hub";
+    // Source: all plants of a hub or room, or plants selected one by one
+    const group = { hub: { config_entry: { integration: "plant_manager" } }, area: { area: { device: { integration: "plant_manager" } } } };
+    const mode = group[this._source] && this._source;
     const sourceForm = document.createElement("ha-form");
     sourceForm.hass = this._makeHassProxy();
     sourceForm.schema = [
@@ -604,26 +650,27 @@ export class PMPlantCardEditor extends HTMLElement {
         selector: { select: { mode: "dropdown", options: [
           { value: "plants", label: t("source_plants") },
           { value: "hub", label: t("source_hub") },
+          { value: "area", label: t("source_area") },
         ] } },
       },
-      ...(hubMode ? [{ name: "hub", required: true, selector: { config_entry: { integration: "plant_manager" } } }] : []),
+      ...(mode ? [{ name: mode, required: true, selector: group[mode] }] : []),
     ];
-    sourceForm.data = { source: hubMode ? "hub" : "plants", hub: cfg.hub };
+    sourceForm.data = { source: mode || "plants", hub: cfg.hub, area: cfg.area };
     sourceForm.computeLabel = (s) => t(`lbl_${s.name}`);
-    sourceForm.computeHelper = (s) => (s.name === "hub" ? t("hub_help") : undefined);
+    sourceForm.computeHelper = (s) => (s.name === "source" ? undefined : t(`${s.name}_help`));
     sourceForm.addEventListener("value-changed", (e) => {
       e.stopPropagation();
-      const { source, hub } = e.detail?.value || {};
-      const before = this._config.hub;
+      const { source, hub, area } = e.detail?.value || {};
+      const before = this._config;
       this._source = source;
-      this._config = { ...this._config, hub: source === "hub" ? hub || "" : "" };
-      if (this._config.hub !== before) this._emit();
+      this._config = { ...this._config, hub: source === "hub" ? hub || "" : "", area: source === "area" ? area || "" : "" };
+      if (this._config.hub !== before.hub || this._config.area !== before.area) this._emit();
       this._render();
     });
     this.shadowRoot.getElementById("sourceHost").append(sourceForm);
-    if (hubMode) this.shadowRoot.getElementById("hubList").append(...this._hubList());
+    if (mode) this.shadowRoot.getElementById("hubList").append(...this._hubList());
     // The list stays in the configuration, so switching back loses nothing
-    this.shadowRoot.getElementById("single").hidden = hubMode;
+    this.shadowRoot.getElementById("single").hidden = !!mode;
 
     // Pflanzenliste
     const host = this.shadowRoot.getElementById("plants");
@@ -643,6 +690,8 @@ export class PMPlantCardEditor extends HTMLElement {
     };
     wireToggle("toggleAllTop");
     wireToggle("toggleAllBottom");
+
+    this._addTooltips();
 
     // Restore scroll position after DOM rebuild.
     if (scroller && scrollTop) {

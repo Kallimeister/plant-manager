@@ -11,6 +11,8 @@ const ICONS = {
   conduct: "mdi:leaf",
   battery: "mdi:battery",
 };
+export const VALUES = Object.keys(ICONS);
+const UNITS = { moisture: "%", temp: "°C", light: "lx", conduct: "µS/cm", battery: "%" };
 
 if (!window.__PM_PLANT_BASE_LOGGED) {
   window.__PM_PLANT_BASE_LOGGED = true;
@@ -67,12 +69,31 @@ function chevronInfo(hass, eid) {
   return { dir, level: abs, icon };
 }
 
-// All plants of a hub (config entry of the integration), so new plants show up on their own.
+// "today", "3 days ago": whole calendar days, that is what counts for watering
+function daysAgo(hass, iso) {
+  const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+  const days = day(new Date(iso)) - day(new Date());
+  return new Intl.RelativeTimeFormat(hass?.locale?.language || "en", { numeric: "auto" }).format(days, "day");
+}
+function shortDate(hass, iso) {
+  return new Date(iso).toLocaleString(hass?.locale?.language || "en", { day: "numeric", month: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+// Critical values first, then plants without data, then warnings. More problems count more.
+function urgency(states, silent) {
+  if (silent) return 50;
+  const levels = states.map((s) => Math.abs(Number(s?.attributes?.chevron_level) || 0));
+  return levels.filter((l) => l === 2).length * 100 + levels.filter((l) => l === 1).length;
+}
+
+// All plants of a hub (config entry of the integration) or of a room (area of the plant device, in any hub),
+// so new plants show up on their own.
 // "order" holds device IDs, they stay the same when a plant is renamed. All others follow by name.
-export function plantsOfHub(hass, hub, order = []) {
+export function plantsOf(hass, { hub, area, order = [] }) {
   const place = (id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+  const belongs = hub ? (d) => d.config_entry_id === hub : (d) => d.area_id === area;
   const devices = new Map(
-    Object.values(hass.devices || {}).filter((d) => d.config_entry_id === hub).map((d) => [d.id, { ids: {}, device: d }])
+    Object.values(hass.devices || {}).filter(belongs).map((d) => [d.id, { ids: {}, device: d }])
   );
   for (const e of Object.values(hass.entities || {})) {
     // The integration sets the translation key to the metric: moisture, temp, light, conduct, battery
@@ -133,29 +154,34 @@ export class PMPlantCard extends HTMLElement {
       hide_empty: !!cfg?.hide_empty,
       show_location: cfg?.show_location !== false,
       show_species: !!cfg?.show_species,
+      show_watered: !!cfg?.show_watered,
+      sort_urgent: !!cfg?.sort_urgent,
+      hide_values: cfg?.hide_values || [],
       icon_colors: cfg?.icon_colors || {},
       hub: cfg?.hub || "",
+      area: cfg?.area || "",
       order: cfg?.order || [],
       hidden: cfg?.hidden || [],
+      names: cfg?.names || {},
       plants: Array.isArray(cfg?.plants) ? cfg.plants : [],
     };
-    this._hubCache = undefined;
+    this._cache = undefined;
     this._render();
   }
   set hass(hass) { this._hass = hass; this._render(); }
   getCardSize() { return Math.max(1, (this._plants().length || 1)); }
 
-  // Plants to show: those of the hub, or the ones selected one by one
+  // Plants to show: those of the hub or room, or the ones selected one by one
   _plants() {
-    const { hub, plants, order, hidden } = this._config || {};
-    if (!hub || !this._hass) return plants || [];
+    const { hub, area, plants, order, hidden, names } = this._config || {};
+    if (!(hub || area) || !this._hass) return plants || [];
     const { entities, devices, areas } = this._hass;
-    const c = this._hubCache;
+    const c = this._cache;
     if (!c || c.entities !== entities || c.devices !== devices || c.areas !== areas) {
-      const all = plantsOfHub(this._hass, hub, order);
-      this._hubCache = { entities, devices, areas, any: all.length > 0, plants: all.filter((p) => !hidden.includes(p.id)) };
+      const all = plantsOf(this._hass, { hub, area, order });
+      this._cache = { entities, devices, areas, any: all.length > 0, plants: all.filter((p) => !hidden.includes(p.id)).map((p) => ({ ...p, name: names[p.id] || p.name })) };
     }
-    return this._hubCache.plants;
+    return this._cache.plants;
   }
 
   _iconColor(key) {
@@ -166,8 +192,10 @@ export class PMPlantCard extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
 
+    const shown = VALUES.filter((k) => !this._config.hide_values.includes(k));
+    const icons = shown.map((k) => `<div class="ico"><ha-icon style="color:${this._iconColor(k)}" icon="${ICONS[k]}"></ha-icon></div>`).join("");
     const rows = [];
-    for (const p of this._plants()) {
+    const plants = this._plants().map((p) => {
       const base = (p.entity || "").trim();
       const auto = deriveFromBase(this._hass, base);
       const ids = {
@@ -178,6 +206,12 @@ export class PMPlantCard extends HTMLElement {
         battery:  p.battery  || auto.battery,
       };
       const known = Object.values(ids).filter(Boolean);
+      const noData = known.map((id) => this._hass.states[id]?.attributes?.no_data_since).find(Boolean);
+      return { p, base, ids, known, noData, urgency: urgency(shown.map((k) => this._hass.states[ids[k]]), noData) };
+    });
+    // The sort is stable: equally urgent plants keep the order of the card
+    if (this._config.sort_urgent) plants.sort((a, b) => b.urgency - a.urgency);
+    for (const { p, base, ids, known, noData } of plants) {
       if (this._config.hide_empty && known.length === 0) continue;
 
       const firstE = known.find(e => !!e);
@@ -185,15 +219,29 @@ export class PMPlantCard extends HTMLElement {
 
       const name = p.name || (base ? base.split(".").pop() : t("plant"));
       const img  = pictureOf(p, known.map((e) => this._hass.states[e]?.attributes?.image_path).find(Boolean));
-      const loc  = p.location || (this._config.hub && (stFirst?.attributes?.location_note || p.area)) || "";
+      const loc  = p.location || (this._config.hub && (stFirst?.attributes?.location_note || p.area))
+        || (this._config.area && stFirst?.attributes?.location_note) || "";
       const species = p.species || stFirst?.attributes?.species || "";
 
       const mkCell = (eid, unitFallback, frac = 0) => {
         const st = eid && this._hass.states[eid];
-        const num = st ? fmt(this._hass, st.state, frac) : null;
-        const unit = eid ? unitOf(this._hass, eid, unitFallback) : unitFallback;
+        let num = st ? fmt(this._hass, st.state, frac) : null;
+        let unit = eid ? unitOf(this._hass, eid, unitFallback) : unitFallback;
+        let tip = "";
+        // Light is judged by the amount per day, so the number shown has to be the one the arrow belongs to
+        const { light_sum: sum, light_days: days, rated_value: value, limits, chevron_level: level } = st?.attributes || {};
+        if (sum != null) {
+          num = fmt(this._hass, value);
+          if (level > 0) {
+            tip = t("light_tip_high", { value: num, limit: fmt(this._hass, limits?.high1 ?? limits?.high2) });
+          } else {
+            unit = t("unit_light_day");
+            const limit = fmt(this._hass, limits?.low1 ?? limits?.low2 ?? NaN);
+            tip = t(limit ? "light_tip" : "light_tip_ok", { value: num, limit, days });
+          }
+        }
         return `
-          <div class="val" data-entity="${esc(eid)}">
+          <div class="val" data-entity="${esc(eid)}" ${tip ? `title="${esc(tip)}"` : ""}>
             <div class="num">${esc(num ?? "—")}</div>
             <div class="unit">${esc(unit)}</div>
           </div>`;
@@ -207,6 +255,12 @@ export class PMPlantCard extends HTMLElement {
         return `<div class="chev-cell"><ha-icon class="chev ${lvlCls} ${dirCls}" icon="${esc(info.icon)}"></ha-icon></div>`;
       };
 
+      const watered = this._config.show_watered && this._hass.states[ids.moisture]?.attributes?.last_watered;
+      const notes = [
+        noData && `<div class="note note--silent"><ha-icon icon="mdi:access-point-off"></ha-icon>${esc(t("no_data_since", { when: shortDate(this._hass, noData) }))}</div>`,
+        watered && `<div class="note" title="${esc(shortDate(this._hass, watered))}"><ha-icon icon="mdi:watering-can-outline"></ha-icon>${esc(t("watered", { when: daysAgo(this._hass, watered) }))}</div>`,
+      ].filter(Boolean).join("");
+
       rows.push(`
         <div class="plant">
           <div class="title-row">
@@ -219,38 +273,21 @@ export class PMPlantCard extends HTMLElement {
           <div class="row2 ${this._config.show_images !== false ? "with-thumb" : "no-thumb"}">
             ${this._config.show_images !== false ? `<div class="thumb ${img ? "" : "thumb--empty"}" ${img ? `style="background-image:url('${esc(cssUrl(img))}')" data-image="${esc(img)}"` : ""}></div>` : ``}
             <div class="metrics">
-              <div class="icons5">
-                <div class="ico"><ha-icon style="color:${this._iconColor("moisture")}" icon="${ICONS.moisture}"></ha-icon></div>
-                <div class="ico"><ha-icon style="color:${this._iconColor("temp")}"     icon="${ICONS.temp}"></ha-icon></div>
-                <div class="ico"><ha-icon style="color:${this._iconColor("light")}"    icon="${ICONS.light}"></ha-icon></div>
-                <div class="ico"><ha-icon style="color:${this._iconColor("conduct")}"  icon="${ICONS.conduct}"></ha-icon></div>
-                <div class="ico"><ha-icon style="color:${this._iconColor("battery")}"  icon="${ICONS.battery}"></ha-icon></div>
-              </div>
-              <div class="vals5">
-                ${mkCell(ids.moisture, "%")}
-                ${mkCell(ids.temp,     "°C", 1)}
-                ${mkCell(ids.light,    "lx")}
-                ${mkCell(ids.conduct,  "µS/cm")}
-                ${mkCell(ids.battery,  "%")}
-              </div>
-              <div class="chevs5">
-                ${mkChev(ids.moisture)}
-                ${mkChev(ids.temp)}
-                ${mkChev(ids.light)}
-                ${mkChev(ids.conduct)}
-                ${mkChev(ids.battery)}
-              </div>
+              <div class="icons5">${icons}</div>
+              <div class="vals5">${shown.map((k) => mkCell(ids[k], UNITS[k], k === "temp" ? 1 : 0)).join("")}</div>
+              <div class="chevs5">${shown.map((k) => mkChev(ids[k])).join("")}</div>
             </div>
           </div>
+          ${notes ? `<div class="notes">${notes}</div>` : ""}
         </div>`);
     }
 
     const style = `
       <style>
-        :host { --thumb-size: 84px; }
+        :host { --thumb-size: 84px; --values: ${shown.length || 1}; }
         .wrap { padding: 6px 10px 10px; color: var(--primary-text-color); }
-        .hdr5 { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:0 8px; text-align:center; font-weight:600; opacity:.85; margin-bottom:2px; }
-        .icons5 { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:2px 8px; text-align:center; }
+        .hdr5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:0 8px; text-align:center; font-weight:600; opacity:.85; margin-bottom:2px; }
+        .icons5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:2px 8px; text-align:center; }
         .icons5 ha-icon { --mdc-icon-size:22px; } /* Farbe pro Icon inline */
         .empty { padding:8px 0; color: var(--secondary-text-color); }
         .plant { padding:8px 0; border-bottom:1px solid var(--divider-color,#e0e0e0); }
@@ -264,34 +301,25 @@ export class PMPlantCard extends HTMLElement {
         .row2.no-thumb { display:block; }
         .thumb { width: var(--thumb-size); height: var(--thumb-size); border-radius: 8px; background-size: cover; background-position: center; background-color: transparent; }
         .thumb.thumb--empty { background: none; }
-        .vals5 { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:2px 8px; text-align:center; }
+        .vals5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:2px 8px; text-align:center; }
         .val { display:flex; flex-direction:column; align-items:center; gap:2px; cursor: pointer; }
         .val .num { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .val .unit { font-size:.85em; color: var(--secondary-text-color); opacity:.9; line-height:1; }
 
         /* Chevron-Zeile */
-        .chevs5 { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:0 8px; text-align:center; margin-top:1px; }
+        .chevs5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:0 8px; text-align:center; margin-top:1px; }
         .chev-cell { min-height: 18px; display:flex; align-items:center; justify-content:center; }
         .chev { --mdc-icon-size:18px; }
+        .notes { display:flex; flex-wrap:wrap; gap:2px 16px; margin-top:4px; font-size:.9em; color: var(--secondary-text-color); }
+        .note { display:flex; align-items:center; gap:4px; --mdc-icon-size:16px; }
+        .note--silent { color: var(--error-color, #ff5252); }
         .chev--lvl1 { color: var(--warning-color, #ffa000); }
         .chev--lvl2 { color: var(--error-color, #ff5252); }
       </style>`;
 
     const headerBlock = this._config.show_header !== false ? `
-      <div class="hdr5">
-        <div>${t("hdr_moisture")}</div>
-        <div>${t("hdr_temp")}</div>
-        <div>${t("hdr_light")}</div>
-        <div>${t("hdr_conduct")}</div>
-        <div>${t("hdr_battery")}</div>
-      </div>
-      <div class="icons5" style="margin-bottom:4px;">
-        <div class="ico"><ha-icon style="color:${this._iconColor("moisture")}" icon="${ICONS.moisture}"></ha-icon></div>
-        <div class="ico"><ha-icon style="color:${this._iconColor("temp")}"     icon="${ICONS.temp}"></ha-icon></div>
-        <div class="ico"><ha-icon style="color:${this._iconColor("light")}"    icon="${ICONS.light}"></ha-icon></div>
-        <div class="ico"><ha-icon style="color:${this._iconColor("conduct")}"  icon="${ICONS.conduct}"></ha-icon></div>
-        <div class="ico"><ha-icon style="color:${this._iconColor("battery")}"  icon="${ICONS.battery}"></ha-icon></div>
-      </div>` : ``;
+      <div class="hdr5">${shown.map((k) => `<div>${esc(t(`hdr_${k}`))}</div>`).join("")}</div>
+      <div class="icons5" style="margin-bottom:4px;">${icons}</div>` : ``;
 
     const headerAttr = (this._config.show_title !== false) ? `header="${esc(this._config.title || "Plants")}"` : ``;
 
@@ -300,7 +328,7 @@ export class PMPlantCard extends HTMLElement {
       <ha-card ${headerAttr}>
         <div class="wrap" id="wrap">
           ${headerBlock}
-          ${rows.join("") || (this._config.hub ? `<div class="empty">${esc(t(this._hubCache?.any ? "all_hidden" : "no_plants"))}</div>` : "")}
+          ${rows.join("") || (this._config.hub || this._config.area ? `<div class="empty">${esc(t(this._cache?.any ? "all_hidden" : "no_plants"))}</div>` : "")}
         </div>
       </ha-card>`;
 

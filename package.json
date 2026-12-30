@@ -9,6 +9,7 @@
     "check": "node scripts/check-release.mjs && node scripts/check-docs.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "yaml": "^2.8.0"
   }
 }

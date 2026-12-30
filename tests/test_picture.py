@@ -14,8 +14,7 @@ FILE_ID = "0123456789abcdef0123456789abcdef"
 
 
 @pytest.fixture
-async def hub(hass, tmp_path):
-    hass.config.config_dir = str(tmp_path)  # pictures go to a folder of this test
+async def hub(hass, species):  # pictures go to the folder of this test, too
     assert await async_setup_component(hass, "http", {})
     return await add_hub(hass, "Office")
 

@@ -18,9 +18,14 @@ from homeassistant.util.file import write_utf8_file_atomic
 
 from .const import DOMAIN
 
+DOWNLOAD_URL = "https://github.com/khronimo/MiFloraDB/blob/HEAD/PlantDB_5335_U0.csv"
 ACCEPT = ".csv,text/csv"
 MAX_BYTES = 30 * 1024 * 1024
 NAME_COLUMN = "display_pid"
+# Kleinste Lichtmenge am Tag. Die Datenbank nennt nur die Einheit mmol. Dass sie je m² und Tag gilt, passt
+# zu den Lux-Werten (siehe evaluate.HOURS_AT_MINIMUM) und zu den Tagessummen der Hersteller-App, siehe
+# https://github.com/Olen/homeassistant-plant/issues/52
+LIGHT_SUM_COLUMN = "min_light_mmol"
 COLUMNS = {"moisture": "soil_moist", "conduct": "soil_ec", "temp": "temp", "light": "light_lux"}
 
 # Abstand der Warnung zur kritischen Grenze: Licht in Prozent der Grenze, sonst in der Einheit
@@ -42,6 +47,15 @@ def _range(row: dict[str, Any], column: str) -> list[float]:
     return [low, high]
 
 
+def _light_sum(row: dict[str, Any]) -> float | None:
+    """Freiwilliger Wert, ohne ihn wird aus dem kleinsten Lux-Wert umgerechnet."""
+    try:
+        value = float(row.get(LIGHT_SUM_COLUMN) or 0)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) and value > 0 else None
+
+
 def _parse(path: Path) -> tuple[dict[str, Any], list[str]]:
     """Arten und ausgelassene Einträge aus der CSV-Datei lesen."""
     if path.stat().st_size > MAX_BYTES:
@@ -59,7 +73,10 @@ def _parse(path: Path) -> tuple[dict[str, Any], list[str]]:
                 try:
                     if not name:
                         raise ValueError("name")
-                    species[name] = {kind: _range(row, column) for kind, column in COLUMNS.items()}
+                    values = {kind: _range(row, column) for kind, column in COLUMNS.items()}
+                    if light_sum := _light_sum(row):
+                        values["light_sum"] = light_sum
+                    species[name] = values
                 except (TypeError, ValueError):
                     skipped.append(name or f"#{reader.line_num}")
     except csv.Error as err:
@@ -117,6 +134,11 @@ def limits(kind: str, low: float, high: float, margin: float) -> dict[str, float
     return {"low2": low, "low1": low1, "high1": high1, "high2": high, "min": low1, "max": high1}
 
 
+def light_sum_limits(low: float, margin: float = DEFAULT_MARGINS["light"]) -> dict[str, float]:
+    """Kleinste Lichtmenge am Tag als kritische Grenze, die Warnung beginnt um den Abstand darüber."""
+    return {"low2": low, "low1": round(low * (1 + margin / 100))}
+
+
 def load_database(path: Path) -> tuple[dict[str, Any], dict[str, float]] | None:
     """Importierte Arten mit berechneten Grenzen, None ohne Import (blockierend)."""
     if not path.exists():
@@ -125,7 +147,11 @@ def load_database(path: Path) -> tuple[dict[str, Any], dict[str, float]] | None:
     margins = data["margins"]
     try:
         profiles = {
-            name: {kind: limits(kind, *values[kind], margins[kind]) for kind in COLUMNS}
+            name: {
+                **{kind: limits(kind, *values[kind], margins[kind]) for kind in COLUMNS},
+                **({"light_sum": light_sum_limits(values["light_sum"], margins["light"])}
+                   if values.get("light_sum") else {}),
+            }
             for name, values in data["species"].items()
         }
     except (KeyError, TypeError) as err:

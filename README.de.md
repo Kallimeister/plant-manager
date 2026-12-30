@@ -5,23 +5,30 @@
 Aus Sensoren werden Pflanzen: Der Plant Manager fasst die Messwerte eines Pflanzensensors (zum Beispiel Xiaomi Flower Care / MiFlora) zu einem Gerät je Pflanze zusammen, vergleicht sie mit den Grenzwerten der Art und zeigt alles auf einer Dashboard-Karte.
 
 > [!IMPORTANT]
-> **Alles in diesem Repository wurde mit KI generiert**: Code, Anleitungen, Übersetzungen, Grenzwerte der Arten und die Pflanzenbilder. Es gibt keine Gewährleistung. Bitte prüfe die Grenzwerte an einer verlässlichen Quelle, bevor du dich darauf verlässt.
+> **Alles in diesem Repository wurde mit KI generiert**: Code, Anleitungen, Übersetzungen, Beispielwerte und die Pflanzenbilder. Es gibt keine Gewährleistung. Bitte prüfe Grenzwerte an einer verlässlichen Quelle, bevor du dich darauf verlässt.
 
 ![Karte mit vier Demo-Pflanzen](docs/images/card-de.png)
 
 > [!TIP]
-> **Importiere zuerst eine Pflanzendatenbank.** Eingebaut sind nur 22 Arten. Mit der kostenlosen Datei von MiFloraDB kommen rund 5.500 dazu, dann musst du kaum noch Grenzwerte selbst eintragen. Einmal herunterladen und nach dem Anlegen des ersten Hubs importieren: [Schritt für Schritt](#pflanzendatenbank-importieren).
+> **Hole dir zuerst Pflanzenarten.** Der Plant Manager bringt selbst keine Arten mit, die Liste ist am Anfang leer. Es gibt zwei Wege, die sich auch zusammen nutzen lassen:
+>
+> 1. **Datenbank importieren:** die kostenlose Datei von MiFloraDB mit rund 5.500 Arten einmal herunterladen und gleich bei der Einrichtung importieren, [Schritt für Schritt](#pflanzendatenbank-importieren).
+> 2. **Open Plantbook:** mit einem kostenlosen Zugang einzelne Arten [direkt im Pflanzendialog suchen](#2-art-wählen).
+>
+> Die Einrichtung fragt danach, bevor du den ersten Hub anlegst.
 
 ## Was dabei ist
 
 - **Integration `plant_manager`**: ein Gerät je Pflanze mit Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. Die Grenzwerte kommen aus der Art.
-- **Dashboard-Karte `custom:pm-plant-card`**: zeigt einzelne Pflanzen oder automatisch alle Pflanzen eines Hubs. Sie wird mit der Integration geliefert und automatisch geladen, mit grafischem Editor.
-- **Hubs** gruppieren Pflanzen, zum Beispiel nach Räumen. Pflanzen lassen sich zwischen ihnen verschieben.
-- **Blueprint**: Benachrichtigung über Pflanzen außerhalb ihrer Grenzwerte, täglich oder auf Wunsch von Hand.
+- **Dashboard-Karte `custom:pm-plant-card`**: zeigt einzelne Pflanzen oder automatisch alle Pflanzen eines Hubs oder Raums. Sie wird mit der Integration geliefert und automatisch geladen, mit grafischem Editor.
+- **Hubs** gruppieren Pflanzen, zum Beispiel nach Räumen. Pflanzen lassen sich zwischen ihnen verschieben, und jeder Hub zählt, wie viele Pflanzen Wasser brauchen.
+- **Licht** wird an der Menge eines ganzen Tages gemessen und nicht am augenblicklichen Wert.
+- **Gießen** erkennt die Integration am Anstieg der Bodenfeuchte. Sensoren, die nichts mehr melden, fallen auf.
+- **Blueprint**: Benachrichtigung über Pflanzen außerhalb ihrer Grenzwerte, täglich oder auf Wunsch von Hand. Die Integration legt ihn selbst in deiner Sprache ab.
 - **Sensor-Vorschläge**: Pflanzensensoren, die schon in Home Assistant sind, erscheinen unter „Entdeckt“, bis sie einer Pflanze gehören.
 - **Bilder** lädst du direkt im Dialog hoch.
-- **22 Arten** sind eingebaut, weitere holst du über [Open Plantbook](https://open.plantbook.io), importierst sie aus einer selbst geladenen Datenbank oder legst sie selbst an.
-- Deutsch und Englisch, weitere Sprachen lassen sich in [einer Datei](languages.json) ergänzen.
+- **Arten** holst du über [Open Plantbook](https://open.plantbook.io), importierst sie aus einer selbst geladenen Datenbank oder legst sie selbst an. Für einzelne Pflanzen gehen auch eigene Grenzwerte.
+- **Sprachen:** Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch (Brasilien) und Spanisch. Alle außer Deutsch und Englisch sind maschinell übersetzt und nicht von Muttersprachlern geprüft. Weitere lassen sich in [einer Datei](languages.json) ergänzen.
 
 ## Installation
 
@@ -39,6 +46,10 @@ Es sind zwei Schritte: Der erste Button lädt die Dateien herunter, der zweite r
 
 Falls der erste Button nicht geht: **Einstellungen → Marketplace → Über Link hinzufügen**, `https://github.com/Kallimeister/plant-manager` eintragen und den Typ **Integration** wählen.
 
+### Nach einem Update
+
+Home Assistant neu starten. Seiten und Apps, die dabei offen waren, laufen mit der alten Fassung der Karte weiter. Sie zeigen deshalb unten einen Hinweis mit **Neu laden**.
+
 ### Beta-Versionen testen
 
 Neue Versionen erscheinen zuerst als Beta, zum Beispiel `2.1.0b1`. Angeboten werden sie nur, wenn du sie einschaltest: Im Marketplace das Repository öffnen und im Menü mit den drei Punkten **Vorabversionen einschließen** wählen. Danach kommen Betas wie normale Updates. Mit **Vorabversionen ausschließen** im selben Menü bekommst du ab der nächsten stabilen Version wieder nur stabile. Lege vor einer Beta ein Backup an.
@@ -53,22 +64,38 @@ Die Integration braucht Home Assistant 2026.12 oder neuer. Getestet ist sie mit 
 
 ## Pflanzen einrichten
 
+### Pflanzendaten bei der Einrichtung
+
+Solange es noch keinen Hub und keine Arten gibt, fragt die Einrichtung zuerst nach den Pflanzendaten:
+
+- **Pflanzendatenbank importieren:** CSV-Datei wählen, siehe [Schritt für Schritt](#pflanzendatenbank-importieren).
+- **Open Plantbook verbinden:** Client-ID und Client-Secret eintragen, siehe [Art wählen](#2-art-wählen).
+- **Ohne Pflanzendaten weiter:** Das geht auch, die Pflanzen haben dann erst einmal keine Grenzwerte.
+
+![Einrichtung: Auswahl der Pflanzendaten](docs/images/setup-de.png)
+
+Danach benennst du den ersten Hub und legst Pflanzen an. Ohne Datei oder Zugang geht es zurück zur Auswahl. Beides steht später auch im [Zahnrad eines Hubs](#einstellungen-der-integration). Brichst du nach dem Import ab, bleiben die Arten erhalten, und die Frage entfällt beim nächsten Mal.
+
 ### Hubs
 
-Ein Hub ist eine Gruppe von Pflanzen in der Integration, zum Beispiel ein Raum. Beim Einrichten gibst du dem ersten einen Namen. Ein einziger Hub genügt, weitere sind freiwillig und praktisch, wenn eine Karte alle Pflanzen eines Raums zeigen soll.
+Ein Hub ist eine Gruppe von Pflanzen in der Integration, zum Beispiel ein Raum. Beim Einrichten gibst du dem ersten einen Namen. Mit mehreren Hubs ordnest du deine Pflanzen zum Beispiel nach Räumen. Ein einziger Hub genügt aber auch, denn Karten und Benachrichtigungen können ebenso nach dem Raum in Home Assistant gehen.
 
 - **Anlegen:** unter **Einstellungen → Geräte & Dienste → Plant Manager** mit **Hub hinzufügen** oder direkt beim Anlegen einer Pflanze mit **Neuen Hub anlegen**. Jeder Name geht nur einmal.
 - **Umbenennen oder löschen:** über das Menü mit den drei Punkten am Hub. Löschen entfernt auch alle Pflanzen darin.
 - **Pflanze verschieben:** siehe [Pflanze bearbeiten, verschieben und löschen](#5-pflanze-bearbeiten-verschieben-und-löschen).
 
-Der Hub ist unabhängig vom Bereich in Home Assistant. Benachrichtigungen richten sich nach dem Bereich des Pflanzengeräts.
+- **Raum und Labels für alle Pflanzen zuweisen:** steht im Zahnrad des Hubs. Der gewählte **Raum** ersetzt den bisherigen jeder Pflanze im Hub, leer bleibt er unverändert. **Labels** kommen dazu, vorhandene bleiben erhalten.
+
+Der Hub ist nicht der Bereich in Home Assistant: Eine Pflanze in den Hub „Küche“ zu legen, ändert ihren Bereich nicht. Den Raum wählst du im Pflanzendialog oder für den ganzen Hub auf einmal.
+
+Jeder Hub hat einen Sensor **Brauchen Wasser**, zum Beispiel `sensor.wohnzimmer_needs_water`. Er zählt die Pflanzen, deren Feuchtigkeit unter der Grenze liegt. Seine Attribute nennen sie beim Namen: `plants` (alle, die Wasser brauchen), `critical` (davon die kritischen), `other_problems` (Pflanzen, bei denen ein anderer Messwert außerhalb liegt) und `no_data` (Pflanzen ohne Daten). Damit lassen sich eigene Karten und Automationen bauen.
 
 ### 1. Pflanze anlegen
 
 **Einstellungen → Geräte & Dienste → Plant Manager** öffnen. Dort gibt es zwei Wege:
 
-- **Vorschlag annehmen:** Sensorgeräte, die Feuchtigkeit und Leitfähigkeit messen und noch zu keiner Pflanze gehören, stehen unter **Entdeckt**. Mit **Hinzufügen** wird daraus eine Pflanze. Vorausgewählt ist der Hub, der wie der Bereich des Sensors heißt. Gibt es noch keinen Hub, ist **Neuen Hub anlegen …** vorausgewählt, und der nächste Schritt fragt nach seinem Namen. Nach dem Anlegen des ersten Hubs erscheinen die Vorschläge nacheinander innerhalb weniger Sekunden. Willst du keine, blendest du den Vorschlag unter **Geräte & Dienste** mit **Ignorieren** dauerhaft aus.
-- **Pflanze hinzufügen:** Mit einem Sensorgerät werden Name, Standort und Sensoren vorgeschlagen. Ohne Gerät trägst du alles von Hand ein.
+- **Vorschlag annehmen:** Sensorgeräte, die Feuchtigkeit und Leitfähigkeit messen und noch zu keiner Pflanze gehören, stehen unter **Entdeckt**. Mit **Hinzufügen** wird daraus eine Pflanze. Vorausgewählt sind der Raum des Sensors und der Hub, der genauso heißt. Gibt es noch keinen Hub, ist **Neuen Hub anlegen …** vorausgewählt, und der nächste Schritt fragt nach seinem Namen. Nach dem Anlegen des ersten Hubs erscheinen die Vorschläge nacheinander innerhalb weniger Sekunden. Willst du keine, blendest du den Vorschlag unter **Geräte & Dienste** mit **Ignorieren** dauerhaft aus.
+- **Pflanze hinzufügen:** Mit einem Sensorgerät werden Name, Raum und Sensoren vorgeschlagen. Ohne Gerät trägst du alles von Hand ein.
 
 ![Übersicht mit einem Vorschlag und vier Pflanzen](docs/images/plants-de.png)
 
@@ -77,16 +104,32 @@ Diese Felder hat jede Pflanze:
 | Feld | Bedeutung |
 | --- | --- |
 | **Hub** | Hub der Pflanze. **Neuen Hub anlegen** fragt danach den **Name des Hubs** ab. |
-| **Sensorgerät** | nur beim Anlegen von Hand: füllt Name, Standort und Sensoren aus |
-| **Name** | Name des Geräts und der Entitäten. Nenne nur die Pflanze, zum Beispiel „Efeutute links“, und lege den Raum als Bereich des Geräts fest. Home Assistant [setzt Bereich und Name selbst zusammen](https://www.home-assistant.io/docs/configuration/customizing-devices/). Die Entitäts-IDs entstehen einmal aus diesem Namen, zum Beispiel `sensor.efeutute_links_moisture`, und bleiben beim Umbenennen gleich. |
-| **Art (lateinischer Name)** | bestimmt die Grenzwerte, siehe [Art wählen](#2-art-wählen) |
+| **Sensorgerät** | nur beim Anlegen von Hand: füllt Name, Raum und Sensoren aus |
+| **Name** | Name des Geräts und der Entitäten. Nenne nur die Pflanze, zum Beispiel „Efeutute links“, denn der Raum hat ein eigenes Feld. Home Assistant [setzt Bereich und Name selbst zusammen](https://www.home-assistant.io/docs/configuration/customizing-devices/). Die Entitäts-IDs entstehen einmal aus diesem Namen, zum Beispiel `sensor.efeutute_links_moisture`, und bleiben beim Umbenennen gleich. |
+| **Art (lateinischer Name)** | freiwillig, bestimmt die Grenzwerte, siehe [Art wählen](#2-art-wählen) |
 | **Bild** oder **Vorhandenes Bild** | freiwillig, siehe [Bild hochladen](#3-bild-hochladen-optional) |
-| **Standort** | genaue Stelle im Raum, zum Beispiel „Regal links“. Die Karte zeigt sie rechts neben dem Namen. |
+| **Raum** | Bereich in Home Assistant, dem das Gerät der Pflanze zugeordnet wird. Vorgeschlagen wird der des Sensors, sonst der gemeinsame Raum aller Pflanzen im Hub. |
+| **Labels** | Labels für das Gerät der Pflanze. Vorgeschlagen werden die, die alle Pflanzen des Hubs haben. |
+| **Standort** | freiwillig, genaue Stelle im Raum, zum Beispiel „Regal links“. Die Karte zeigt sie rechts neben dem Namen. |
 | **Sensor für Bodenfeuchtigkeit**, **Sensor für Leitfähigkeit**, **Sensor für Temperatur**, **Sensor für Licht**, **Sensor für Batterie** | die Entitäten mit den Messwerten. Alle sind freiwillig, es gehen auch Zahlen-Helfer. |
+| **Eigene Grenzwerte** | aufklappbar, Grenzen nur für diese Pflanze, siehe [Eigene Grenzwerte](#eigene-grenzwerte-für-eine-pflanze) |
+
+Raum und Labels werden nur beim Speichern des Dialogs gesetzt. Änderst du sie später direkt am Gerät, bleibt das so, und der Dialog zeigt beim nächsten Öffnen den aktuellen Stand.
 
 Wird eine Quelle in Home Assistant umbenannt, folgt die Pflanze automatisch.
 
-Jede Pflanze ist danach ein Gerät mit fünf Sensoren: Feuchtigkeit, Leitfähigkeit, Temperatur, Licht und Batterie. Home Assistant führt dafür Verlauf und Langzeitstatistik. Die Attribute `species`, `species_origin` (`own` = eigene, `imported` = importiert, `built_in` = mitgeliefert), `location_note`, `image_path`, `limits`, `chevron_level` und `source_entity` kannst du in Automationen nutzen.
+Jede Pflanze ist danach ein Gerät mit fünf Sensoren: Feuchtigkeit, Leitfähigkeit, Temperatur, Licht und Batterie. Home Assistant führt dafür Verlauf und Langzeitstatistik. Die Attribute `species`, `species_origin` (`own` = eigene, `imported` = importiert), `own_limits` (hat diese Pflanze eigene Grenzen), `location_note`, `image_path`, `limits`, `chevron_level` und `source_entity` kannst du in Automationen nutzen. Dazu kommen:
+
+| Attribut | Sensor | Bedeutung |
+| --- | --- | --- |
+| `last_watered` | Feuchtigkeit | wann zuletzt gegossen wurde, siehe [unten](#gegossen-und-keine-daten) |
+| `no_data_since` | alle | nur vorhanden, wenn die Pflanze keine Daten mehr bekommt: Zeitpunkt des letzten Werts |
+| `light_sum` | Licht | Lichtmenge am Tag in mmol/m², Schnitt der letzten Tage |
+| `light_days` | Licht | aus wie vielen Tagen der Schnitt stammt |
+| `light_base` | Licht | abgezogener Grundwert in lx |
+| `light_peak` | Licht | hellste Stunde der letzten 24 Stunden in lx |
+| `level_since` | Licht | seit wann die Bewertung gilt |
+| `rated_value`, `rated_unit` | Licht | der Wert, zu dem der Pfeil gehört, und seine Einheit |
 
 ### 2. Art wählen
 
@@ -94,11 +137,17 @@ Die Arten stehen mit ihrem lateinischen Namen in der Liste. Tippen filtert sie.
 
 ![Suche in der Artenliste](docs/images/search-de.png)
 
-Fehlt eine Art, gibt es drei Möglichkeiten:
+Am Anfang ist die Liste leer. So kommen Arten hinein:
 
 - **Open Plantbook:** Auf [open.plantbook.io](https://open.plantbook.io) kostenlos registrieren und Client-ID und Client-Secret im Plant Manager über das Zahnrad eines Hubs unter **Einstellungen** eintragen. Danach gibst du im Pflanzendialog den lateinischen Namen oder einen Teil davon ein, wählst **Benutzerdefiniertes Element hinzufügen** und danach einen der Treffer. Die Werte gelten als kritische Grenzen, gewarnt wird schon davor, mit denselben [Standardabständen wie beim Datenbank-Import](#pflanzendatenbank-importieren). Die Grenzwerte landen mit Quellenangabe in deiner eigenen Artendatei und lassen sich dort ändern.
 - **Datenbank importieren:** Rund 5.500 Arten auf einmal, siehe [Pflanzendatenbank importieren](#pflanzendatenbank-importieren).
 - **Selbst anlegen:** Über das Zahnrad eines Hubs unter **Art anlegen oder ändern**.
+
+Du kannst das Feld leer lassen und die Art später wählen. Die Pflanze zeigt dann ihre Messwerte, hat aber keine Grenzwerte und warnt nicht. Pflanzen, deren Art nicht mehr bekannt ist, zum Beispiel nach dem Entfernen der Datenbank, stehen unter **Einstellungen → Reparaturen**.
+
+#### Eigene Grenzwerte für eine Pflanze
+
+Steht eine Pflanze an einem besonderen Platz oder verträgt sie mehr als ihre Art, klappst du im Pflanzendialog **Eigene Grenzwerte** auf. Über den Feldern stehen die Grenzen der Art. Jedes ausgefüllte Feld ersetzt eine davon, leere Felder nehmen weiter den Wert der Art. Passt die zweite Grenze derselben Seite nicht mehr dazu, rückt sie mit: Liegt deine Warnung zum Beispiel unter der kritischen Grenze der Art, gilt beides ab deinem Wert. Eigene Grenzen gehen auch ganz ohne Art.
 
 ### 3. Bild hochladen (optional)
 
@@ -119,12 +168,21 @@ Dateien unter `/config/www/plant-pictures/` lassen sich weiterhin als **Vorhande
 
 ### 4. Karte hinzufügen
 
-Dashboard bearbeiten, **Karte hinzufügen** wählen und nach **Plant Manager Card** suchen. Unter **Pflanzen der Karte** hast du zwei Möglichkeiten:
+Dashboard bearbeiten, **Karte hinzufügen** wählen und nach **Plant Manager Card** suchen. Unter **Pflanzen der Karte** hast du drei Möglichkeiten:
 
-- **Alle Pflanzen eines Hubs:** Die Karte zeigt alles, was in diesem **Hub** ist. Neue, umbenannte, verschobene und gelöschte Pflanzen ändern sich automatisch mit. Neue Karten starten so. In der Liste darunter ordnest du die Pflanzen mit **Nach oben** und **Nach unten**, das Auge wechselt zwischen **Pflanze ausblenden** und **Pflanze einblenden**. Beides gilt nur für diese Karte. Ohne eigene Reihenfolge sind die Pflanzen nach Namen sortiert, neue erscheinen am Ende.
+- **Alle Pflanzen eines Hubs:** Die Karte zeigt alles, was in diesem **Hub** ist. Neue, umbenannte, verschobene und gelöschte Pflanzen ändern sich automatisch mit. Neue Karten starten so. Ohne eigene Reihenfolge sind die Pflanzen nach Namen sortiert, neue erscheinen am Ende.
+- **Alle Pflanzen eines Raums:** genauso, aber für einen **Raum**, also einen Bereich in Home Assistant, und über alle Hubs hinweg. Es zählt der Bereich des Pflanzengeräts. Ein abweichender Bereich an einer einzelnen Entität spielt keine Rolle. Neben dem Namen steht hier nur der Standort der Pflanze, denn der Raum ist bei allen gleich.
 - **Einzeln auswählen:** Du bestimmst Pflanzen und Reihenfolge selbst, auch aus verschiedenen Hubs. Nach der Auswahl eines Geräts füllt die Karte Sensoren, Name und Standort aus.
 
 Das Umschalten verwirft die einzeln ausgewählten Pflanzen nicht.
+
+Bei Hub und Raum steht darunter die Liste der Pflanzen. Alles darin gilt nur für diese Karte:
+
+- Die Pfeile ordnen die Pflanzen: **Nach oben**, **Nach unten**, mit Doppelpfeil **Nach ganz oben** und **Nach ganz unten**.
+- Das Auge wechselt zwischen **Pflanze ausblenden** und **Pflanze einblenden**.
+- In das Textfeld trägst du einen anderen Namen ein: **Name nur für diese Karte**. Leer gilt der Name der Pflanze, das Gerät wird nicht umbenannt.
+
+Die Symbole erklären sich, wenn du mit der Maus darauf zeigst.
 
 ![Karten-Editor](docs/images/editor-de.png)
 
@@ -137,9 +195,13 @@ Das Umschalten verwirft die einzeln ausgewählten Pflanzen nicht.
 | **Pflanzen ohne bekannte Entitäten ausblenden** | `hide_empty` | blendet einzeln ausgewählte Pflanzen aus, für die es keine Sensoren gibt |
 | **Standort anzeigen** | `show_location` | Standort rechts neben dem Namen |
 | **Art anzeigen** | `show_species` | lateinischer Name unter dem Pflanzennamen, bei neuen Karten eingeschaltet |
-| **Pflanzen der Karte**, **Hub** | `hub` | Kennung des Hubs, am einfachsten im Editor wählen. Ohne `hub` gilt die Liste `plants`. |
-| in der Liste des Hubs | `order`, `hidden` | Geräte-IDs der Pflanzen in deiner Reihenfolge und die der ausgeblendeten. Sie bleiben gültig, wenn du eine Pflanze umbenennst. |
-| **Farben anpassen** | `icon_colors` | eine Farbe je Symbol: `moisture`, `temp`, `light`, `conduct`, `battery`. Ausgeschaltet gilt die Standardfarbe deines Designs. |
+| **Anzeigen, wann zuletzt gegossen wurde** | `show_watered` | Zeile „Gegossen vor 3 Tagen“ unter den Werten, siehe [unten](#gegossen-und-keine-daten) |
+| **Nach Dringlichkeit sortieren** | `sort_urgent` | Pflanzen mit kritischen Werten zuerst, danach Pflanzen ohne Daten, dann die mit Warnungen. Bei mehreren Problemen weiter oben, bei Gleichstand gilt die Reihenfolge der Karte. |
+| **Messwerte in der Karte** | `hide_values` | je ein Schalter für Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. In YAML stehen die ausgeblendeten: `moisture`, `temp`, `light`, `conduct`, `battery`. Ausgeblendete Werte zählen nicht für die Dringlichkeit. Gemessen und gemeldet werden sie weiter. |
+| **Pflanzen der Karte**, **Hub** | `hub` | Kennung des Hubs, am einfachsten im Editor wählen |
+| **Pflanzen der Karte**, **Raum** | `area` | ID des Bereichs. Ohne `hub` und `area` gilt die Liste `plants`. |
+| in der Liste des Hubs oder Raums | `order`, `hidden`, `names` | Geräte-IDs der Pflanzen in deiner Reihenfolge, die der ausgeblendeten und je Geräte-ID ein eigener Name. Sie bleiben gültig, wenn du eine Pflanze umbenennst. |
+| **Farben anpassen** | `icon_colors` | eine Farbe je Symbol: `moisture`, `temp`, `light`, `conduct`, `battery`. Beim Einschalten sind Farben vorgeschlagen, die du je Symbol ändern kannst. Ausgeschaltet gilt die Standardfarbe deines Designs. |
 
 Bei einzeln ausgewählten Pflanzen fügt **Pflanze hinzufügen** eine weitere hinzu. Je Pflanze gibt es:
 
@@ -147,7 +209,7 @@ Bei einzeln ausgewählten Pflanzen fügt **Pflanze hinzufügen** eine weitere hi
 - **Feuchtigkeits-Entität**, **Temperatur-Entität**, **Licht-Entität**, **Leitfähigkeits-Entität**, **Batterie-Entität:** überschreiben einzelne Sensoren. Damit zeigt die Karte auch Sensoren, die nicht zum Plant Manager gehören.
 - **Name** und **Standort:** eigener Text nur für diese Karte.
 - **Eigenes Bild:** gilt nur, solange für die Pflanze keines hochgeladen ist. Leer gilt das Bild der Pflanze.
-- Die Symbole für **Nach oben**, **Nach unten** und **Entfernen** ordnen die Liste. **Details anzeigen** und **Details ausblenden** klappen eine Pflanze auf und zu, **Alle ausklappen** und **Alle einklappen** die ganze Liste.
+- Die Pfeile ordnen die Liste wie oben beschrieben, **Entfernen** nimmt eine Pflanze heraus. **Details anzeigen** und **Details ausblenden** klappen eine Pflanze auf und zu, **Alle ausklappen** und **Alle einklappen** die ganze Liste.
 
 Ein Klick auf einen Messwert öffnet dessen Verlauf. Die Sprache folgt deinem Profil in Home Assistant.
 
@@ -163,6 +225,19 @@ show_species: true
 hub: 01ABCDEFGHJKMNPQRSTVWXYZ00
 ```
 
+Alle Pflanzen eines Raums, dringende zuerst und ohne Licht und Batterie:
+
+```yaml
+type: custom:pm-plant-card
+title: Küche
+area: kuche
+show_watered: true
+sort_urgent: true
+hide_values:
+  - light
+  - battery
+```
+
 Einzelne Pflanzen:
 
 ```yaml
@@ -175,10 +250,10 @@ show_location: true
 show_species: true
 hide_empty: true
 icon_colors:
-  moisture: "#2196f3"
-  temp: "#f44336"
-  light: "#ffb300"
-  conduct: "#4caf50"
+  moisture: "#4a5cff"
+  temp: "#fb0000"
+  light: "#e3bd37"
+  conduct: "#10b618"
 plants:
   - name: Monstera
     location: Wohnzimmer
@@ -212,15 +287,35 @@ Unter **Einstellungen → Geräte & Dienste → Plant Manager** ist jede Pflanze
 
 Automationen können das Attribut `chevron_level` jedes Sensors nutzen: `-2`, `-1`, `0`, `1` oder `2`.
 
+### Licht
+
+Der augenblickliche Lichtwert sagt wenig: Nachts ist es immer dunkel, mittags fast immer hell. Bewertet wird deshalb so:
+
+- **Zu dunkel** richtet sich nach der **Lichtmenge am Tag** in mmol/m², gemittelt über die letzten 7 vollen Tage. Einzelne trübe Tage ändern die Bewertung kaum. Nach dem Anlegen einer Pflanze braucht es mindestens 3 volle Tage mit Messwerten, bis dahin gibt es keinen Pfeil und die Karte zeigt den aktuellen Wert in lx. Hatte der Sensor vorher schon eine Statistik in Home Assistant, zählt sie mit.
+- **Zu hell** richtet sich nach der **hellsten Stunde** der letzten 24 Stunden in lx.
+- **Grundwert:** Viele Sensoren melden auch im Dunkeln Licht. Die im Schnitt dunkelste Uhrzeit gilt als Grundwert und wird von der Lichtmenge abgezogen, so zählt die Nacht nicht mit. Brennt eine Lampe rund um die Uhr, wird ihr Licht deshalb auch nicht gezählt.
+- **Umrechnung:** 1 lx entspricht 0,0185 µmol/m² je Sekunde, das gilt für Sonnenlicht. Bei LED-Pflanzenlampen weicht es ab.
+- **Arten nur mit Lux-Werten:** Ihr kleinster Wert wird umgerechnet, als würde er 15 Stunden am Tag erreicht. 1 lx entspricht dann rund 1 mmol/m².
+
+Die Karte zeigt die Zahl, zu der der Pfeil gehört. Zeigst du mit der Maus darauf, stehen dort auch die Grenze und die Zahl der Tage. Im Winter sind viele Zimmerpflanzen nach diesen Werten zu dunkel, auch am Fenster.
+
+Die Rechnung nutzt die Langzeitstatistik von Home Assistant. Der **Recorder** muss dafür laufen, das ist die Voreinstellung.
+
+### Gegossen und keine Daten
+
+- **Gegossen:** Steigt die Bodenfeuchte um mindestens 5 Prozentpunkte über den höchsten Wert der letzten 24 Stunden und bleibt sie mindestens zwei Stunden dort, gilt die Pflanze als gegossen. Das steht deshalb erst nach ein bis zwei Stunden in der Karte und ist auf etwa eine Stunde genau. Kleine Mengen, die der Sensor kaum bemerkt, fehlen.
+- **Keine Daten seit …:** Meldet kein Sensor einer Pflanze seit 24 Stunden etwas, zeigt die Karte den Zeitpunkt des letzten Werts. Meist ist die Batterie leer oder der Sensor außer Reichweite.
+
 ## Einstellungen der Integration
 
 Das Zahnrad an einem Hub öffnet dieses Menü:
 
+- **Raum und Labels für alle Pflanzen zuweisen:** siehe [Hubs](#hubs). Als einziger Punkt gilt er nur für diesen Hub.
 - **Einstellungen**
   - **Datei mit eigenen Arten:** Speicherort der [Artenprofile](#artenprofile).
   - **Bilderordner:** Ordner für **Vorhandenes Bild**.
   - **Open Plantbook: Client-ID** und **Open Plantbook: Client-Secret:** dein Zugang für die [Artensuche](#2-art-wählen). Er wird beim Speichern geprüft.
-- **Art anlegen oder ändern:** Grenzwerte je Messwert eintragen, jeweils zu niedrig, kritisch niedrig, zu hoch und kritisch hoch. Leere Felder werden nicht geprüft.
+- **Art anlegen oder ändern:** Grenzwerte je Messwert eintragen, jeweils zu niedrig, kritisch niedrig, zu hoch und kritisch hoch. Beim Licht gelten die unteren Grenzen für die [Lichtmenge am Tag](#licht) in mmol/m², die oberen für die Helligkeit in lx. Leere Felder werden nicht geprüft.
 - **Pflanzendatenbank importieren:** siehe [unten](#pflanzendatenbank-importieren).
 - **Importierte Datenbank entfernen:** erscheint nach einem Import. Pflanzen mit einer importierten Art behalten ihre Messwerte, haben dann aber keine Grenzwerte mehr.
 
@@ -236,22 +331,25 @@ Arten und Einstellungen gelten für alle Hubs, egal bei welchem Hub du sie eintr
       "moisture": { "low2": 18, "low1": 25, "high1": 55, "high2": 65 },
       "conduct": { "low2": 300, "low1": 350, "high1": 1600, "high2": 1800 },
       "temp": { "low2": 13, "low1": 16, "high1": 29, "high2": 32 },
-      "light": { "low2": 300, "low1": 400, "high1": 10000, "high2": 12000 }
+      "light_sum": { "low2": 300, "low1": 400 },
+      "light": { "high1": 10000, "high2": 12000 }
     }
   }
 }
 ```
 
-Profile nur mit `min` und `max` funktionieren auch: Bis 20 % außerhalb gilt der Wert als zu niedrig oder zu hoch, darüber hinaus als kritisch. Für die Batterie gibt es mit `battery_warn` einen Warnwert für alle Pflanzen. Die eigene Datei hat Vorrang vor importierten und mitgelieferten Arten mit demselben Namen. Sollen nur die importierten gelten, trage unter **Datei mit eigenen Arten** eine andere, noch nicht vorhandene Datei ein, zum Beispiel `/config/plant_manager/meine_arten.json`. Die alte Datei bleibt liegen.
+`light_sum` ist die [Lichtmenge am Tag](#licht) in mmol/m², `light` die Helligkeit in lx. Fehlt `light_sum`, wird sie aus `low1` und `low2` oder `min` von `light` umgerechnet.
 
-Die eigene Datei liegt unter `/config/plant_manager/custom_profiles.json`, der Pfad ist in den Einstellungen änderbar. [`examples/custom_profiles.json`](examples/custom_profiles.json) zeigt den Aufbau. Ein fehlerhaftes Profil wird ausgelassen und unter **Einstellungen → Reparaturen** gemeldet, alle anderen funktionieren weiter. Ist die ganze Datei nicht lesbar, gelten bis zur Korrektur nur die eingebauten Arten.
+Profile nur mit `min` und `max` funktionieren auch: Bis 20 % außerhalb gilt der Wert als zu niedrig oder zu hoch, darüber hinaus als kritisch. Für die Batterie gibt es mit `battery_warn` einen Warnwert für alle Pflanzen, ohne Angabe 10 %. Die eigene Datei hat Vorrang vor importierten Arten mit demselben Namen. Sollen nur die importierten gelten, trage unter **Datei mit eigenen Arten** eine andere, noch nicht vorhandene Datei ein, zum Beispiel `/config/plant_manager/meine_arten.json`. Die alte Datei bleibt liegen.
+
+Die eigene Datei liegt unter `/config/plant_manager/custom_profiles.json`, der Pfad ist in den Einstellungen änderbar. [`examples/custom_profiles.json`](examples/custom_profiles.json) zeigt den Aufbau. Ein fehlerhaftes Profil wird ausgelassen und unter **Einstellungen → Reparaturen** gemeldet, alle anderen funktionieren weiter. Ist die ganze Datei nicht lesbar, gelten bis zur Korrektur nur die importierten Arten.
 
 ## Pflanzendatenbank importieren
 
 [MiFloraDB](https://github.com/khronimo/MiFloraDB) enthält Grenzwerte für rund 5.500 Arten. Die Daten sind **nicht Teil dieses Repositorys**, du lädst sie selbst:
 
 1. Die Datei [`PlantDB_5335_U0.csv`](https://github.com/khronimo/MiFloraDB/blob/HEAD/PlantDB_5335_U0.csv) auf GitHub öffnen und rechts oben über das Symbol **Download raw file** auf deinem Gerät speichern. Die Datei nicht mit Excel öffnen und neu speichern, das kann die Werte verändern.
-2. Unter **Einstellungen → Geräte & Dienste → Plant Manager** das Zahnrad eines Hubs öffnen, **Pflanzendatenbank importieren** wählen und die Datei auswählen.
+2. Bei der Einrichtung **Pflanzendatenbank importieren** wählen. Später geht es unter **Einstellungen → Geräte & Dienste → Plant Manager** über das Zahnrad eines Hubs. Dann die Datei auswählen.
 3. Mit **OK** starten. Danach steht dort, wie viele Arten übernommen und welche Zeilen ausgelassen wurden.
 4. Beim Anlegen oder Bearbeiten einer Pflanze die Art suchen, zum Beispiel `Monstera`.
 
@@ -262,18 +360,29 @@ Danach stehen die Arten mit ihren lateinischen Namen in der Suche. Die Werte der
 | Feuchtigkeit | 5 Prozentpunkte | 20 bis 60 % | unter 25 %, über 55 % |
 | Temperatur | 2 °C | 10 bis 32 °C | unter 12 °C, über 30 °C |
 | Leitfähigkeit | 150 µS/cm | 300 bis 2000 µS/cm | unter 450, über 1850 µS/cm |
-| Licht | 20 % der Grenze | 1000 bis 20000 lx | unter 1200, über 16000 lx |
+| Licht, zu dunkel | 20 % der Grenze | mindestens 3000 mmol/m² am Tag | unter 3600 mmol/m² |
+| Licht, zu hell | 20 % der Grenze | höchstens 20000 lx | über 16000 lx |
 
 **Abstand Feuchtigkeit**, **Abstand Leitfähigkeit**, **Abstand Temperatur** und **Abstand Licht** lassen sich beim Import einstellen. Um sie später zu ändern, öffnest du denselben Dialog und lässt das Feld **CSV-Datei** leer. Ist der Bereich einer Art zu schmal dafür, werden sie verkleinert. Fehlerhafte Zeilen werden ausgelassen und nach dem Import genannt. Eigene Arten haben immer Vorrang und werden nicht verändert. Der Import lässt sich im selben Menü wieder entfernen.
+
+Hast du die Datenbank mit 2.0.0b4 oder früher importiert, fehlen die Lichtmengen. Unter **Einstellungen → Reparaturen** steht dann ein Hinweis: Importiere dieselbe Datei noch einmal, Pflanzen und Einstellungen bleiben erhalten.
 
 > [!WARNING]
 > MiFloraDB nennt als Lizenz GPL-3.0, beschreibt die Daten aber selbst als Kopie aus der Xiaomi-App. Ob sie frei weitergegeben werden dürfen, ist deshalb unklar. Nutze sie nur für dich.
 
 ## Benachrichtigungen
 
-[![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_de.yaml)
+Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue Pflanzen sind automatisch dabei.
 
-Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue Pflanzen sind automatisch dabei. Es gibt ihn auch [auf Englisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_en.yaml), die Einstellungen sind dieselben.
+**Er ist schon da:** Beim Start legt die Integration ihn in der Systemsprache von Home Assistant ab, als „Pflanzen-Benachrichtigungen (Plant Manager)“. Wähle ihn in der Liste der Blueprints, um eine Automation daraus zu machen.
+
+[![Blueprints öffnen](https://my.home-assistant.io/badges/blueprints.svg)](https://my.home-assistant.io/redirect/blueprints/)
+
+- Bei einem Update der Integration wird er nach dem Neustart mit aktualisiert. Deine Automationen und ihre Einstellungen bleiben, sie nutzen dann die neue Fassung.
+- **Hast du ihn selbst angepasst, bleibt deine Fassung unverändert.** Die aktuelle liegt dann zusätzlich unter `plant_manager/plant_notifications.yaml`. Möchtest du selbst etwas ändern, tu das am besten in einer Kopie mit eigenem Namen.
+- Hast du ihn früher von Hand importiert, wird diese Datei an ihrem Platz und in ihrer Sprache aktualisiert. Ein zweites Exemplar entsteht nicht.
+- Löschst du ihn, kommt er beim nächsten Start wieder.
+- Es zählt die Sprache des Systems und nicht die deines Benutzers. Möchtest du eine andere, importierst du sie von Hand: [Deutsch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_de.yaml), [Englisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_en.yaml), [Französisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_fr.yaml), [Italienisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_it.yaml), [Niederländisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_nl.yaml), [Polnisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_pl.yaml), [Portugiesisch (Brasilien)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_pt-BR.yaml), [Spanisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_es.yaml).
 
 **Einfachster Fall:** einen Empfänger mit Namen und deinem Handy anlegen. Er bekommt täglich um 19 Uhr eine Nachricht mit allen auffälligen Pflanzen.
 
@@ -281,15 +390,15 @@ Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue P
 | --- | --- |
 | **Empfänger** | beliebig viele, mit den Feldern aus der nächsten Tabelle |
 | **Uhrzeit**, **Wochentage** | wann die tägliche Prüfung läuft |
-| **Messwerte** | Feuchtigkeit, Leitfähigkeit, Temperatur, Licht, Batterie. Voreingestellt sind die ersten beiden. |
-| **Grenzen** | zu niedrig, zu hoch oder beides. Voreingestellt ist zu niedrig. |
+| **Gewarnt wird bei** | Messwert und Richtung, einzeln wählbar: Feuchtigkeit, Leitfähigkeit, Temperatur und Licht jeweils zu niedrig oder zu hoch, die Batterie nur zu niedrig. Voreingestellt sind Feuchtigkeit und Leitfähigkeit zu niedrig. |
 | **Nur kritische Werte melden** | lässt Werte im Warnbereich weg |
 | **Messwert und Grenzwert nennen** | bei kritischen Werten, bei allen Meldungen oder nie, zum Beispiel „Monstera: 12 < 15 %“ |
-| **Fehlende Messwerte melden** | nennt Pflanzen ohne Wert, zum Beispiel wegen leerer Batterie |
+| **Fehlende Messwerte melden** | nennt Pflanzen ohne Wert, zum Beispiel wegen leerer Batterie. Meldet seit 24 Stunden kein Sensor der Pflanze etwas, steht sie einmal da, mit dem Datum des letzten Werts. |
 | **Nachricht senden, wenn alles in Ordnung ist** | nur bei Prüfungen von Hand, immer oder nie |
-| **Eine Nachricht je Raum** | sonst kommt alles in einer gemeinsamen Nachricht |
-| **Titel**, **Datumsformat** | `{area}` steht für den Raum, `{date}` für das Datum |
-| **Statt des Raums in einer gemeinsamen Nachricht**, **Pflanzen ohne Raum** | Bezeichnungen, wenn es keinen Raum gibt |
+| **Nachrichten trennen** | sonst kommt alles in einer gemeinsamen Nachricht |
+| **Getrennt nach** | eine Nachricht je Raum oder je Hub |
+| **Titel**, **Datumsformat** | `{area}` steht für den Raum oder Hub, `{date}` für das Datum |
+| **Statt Raum oder Hub in einer gemeinsamen Nachricht**, **Pflanzen ohne Raum** | Bezeichnungen, wenn es keinen Raum gibt |
 | **Kritisch zu niedrig**, **Niedrig**, **Kritisch zu hoch**, **Hoch**, **Kein Messwert**, **Alles in Ordnung** | Texte der Nachricht |
 
 | Feld je Empfänger | Bedeutung |
@@ -297,11 +406,14 @@ Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue P
 | **Name** | frei wählbar |
 | **Geräte (Benachrichtigungs-Entitäten)** | zum Beispiel ein Handy mit der Companion App |
 | **Oder eine Aktion** | zum Beispiel `notify.familie`. Die Aktion muss es geben, sonst bricht der Lauf dort ab. |
-| **Eigene Räume** | nach dem Bereich des Pflanzengeräts. Ohne Räume kommen alle Pflanzen, auch die ohne Bereich. |
-| **Täglich trotzdem alle Räume melden** | die eigenen Räume gelten dann nur für die Prüfung von Hand mit `scope: mine` |
+| **Nur Pflanzen aus diesem Hub**, **Weiterer Hub**, **Noch ein Hub** | bis zu drei Hubs |
+| **Nur Pflanzen aus diesen Räumen** | nach dem Bereich des Pflanzengeräts. Sind auch Hubs gewählt, zählt jede Pflanze, die in einem davon ist. Ohne Hub und Raum kommen alle Pflanzen. |
+| **Täglich trotzdem alle Pflanzen melden** | die Auswahl gilt dann nur für die Prüfung von Hand mit `scope: mine` |
 | **Person** | nur für Prüfungen von Hand mit `scope` nötig |
 
-**Prüfung von Hand:** Löse dieses Ereignis aus, zum Beispiel mit einem Skript auf dem Dashboard. Ohne `scope` geht die Meldung an alle wie bei der täglichen Prüfung. Mit `scope: mine` oder `scope: all` bekommt sie nur, wer das Skript startet: `mine` meldet die eigenen Räume, `all` alle. Dafür muss beim Empfänger die Person eingetragen sein.
+**Licht** meldet die tägliche Prüfung nur, wenn sich die Bewertung seit der letzten geändert hat, denn sie bleibt oft wochenlang gleich. Prüfungen von Hand nennen es immer.
+
+**Prüfung von Hand:** Löse dieses Ereignis aus, zum Beispiel mit einem Skript auf dem Dashboard. Ohne `scope` geht die Meldung an alle wie bei der täglichen Prüfung. Mit `scope: mine` oder `scope: all` bekommt sie nur, wer das Skript startet: `mine` meldet die eigenen Hubs und Räume, `all` alle Pflanzen. Dafür muss beim Empfänger die Person eingetragen sein.
 
 ```yaml
 actions:
@@ -329,21 +441,23 @@ Es ändern sich die Anzeigenamen der Sensoren (zum Beispiel „Feuchtigkeit“ s
 
 ## Sprache ergänzen
 
-1. In [`languages.json`](languages.json) den Block `en` kopieren, nach dem Sprachkürzel benennen (zum Beispiel `fr`) und die Texte übersetzen. Fehlende Texte erscheinen auf Englisch.
+1. In [`languages.json`](languages.json) den Block `en` kopieren, nach dem Sprachkürzel benennen (zum Beispiel `sv`) und die Texte übersetzen. Fehlende Texte erscheinen auf Englisch. Die Bezeichnungen der Grenzwerte stehen einmal im Block `limits`. Mit `also` gelten die Texte für weitere Kürzel, zum Beispiel `pt` bei `pt-BR`.
 2. `npm install` und `npm run build` ausführen. Das schreibt die Karte, den Blueprint der Sprache und die Dateien unter `translations/`, die Home Assistant verlangt.
 3. Einen Pull Request öffnen.
+
+Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch und Spanisch sind mit KI übersetzt. Korrekturen sind willkommen.
 
 ## Entwicklung
 
 | Pfad | Inhalt |
 | --- | --- |
-| `custom_components/plant_manager/` | Integration, mit der gebauten Karte in `www/` |
+| `custom_components/plant_manager/` | Integration, mit der gebauten Karte in `www/` und den gebauten Blueprints in `blueprints/` |
 | `src/` | Quellcode der Karte |
 | `src/blueprint.yaml` | Vorlage der Blueprints |
 | `languages.json` | alle Texte von Integration, Karte, Editor und Blueprint |
-| `blueprints/`, `examples/` | gebaute Blueprints und Beispiel für Artenprofile |
+| `blueprints/`, `examples/` | dieselben Blueprints zum Import von Hand und Beispiel für Artenprofile |
 
-`npm run build` erzeugt die generierten Dateien, `npm run check` prüft Version, Changelog, generierte Dateien und Anleitungen. `sh scripts/test.sh` testet die Dialoge, auch ganz ohne Hub. Dafür ist Python 3.14 nötig, installiert wird eine Testfassung von Home Assistant, am besten in einer virtuellen Umgebung. Zu jeder Änderung an einer Funktion gehören beide READMEs und das Changelog. Die Prüfung schlägt fehl, wenn eine Einstellung aus der Oberfläche in einem README fehlt, und GitHub weist auf Änderungen am Code ohne Änderung an README und Changelog hin. Die Versionsnummer steht nur in `manifest.json` und folgt [Semantic Versioning](https://semver.org/lang/de/).
+`npm run build` erzeugt die generierten Dateien, `npm run check` prüft Version, Changelog, generierte Dateien und Anleitungen. `sh scripts/test.sh` testet Dialoge, Bewertung und Blueprint. Dafür ist Python 3.14 nötig, installiert wird eine Testfassung von Home Assistant, am besten in einer virtuellen Umgebung. Jeder Blueprint enthält eine Prüfsumme über seinen Inhalt, daran erkennt die Integration von Hand geänderte Fassungen. Zu jeder Änderung an einer Funktion gehören beide READMEs und das Changelog. Die Prüfung schlägt fehl, wenn eine Einstellung aus der Oberfläche in einem README fehlt, und GitHub weist auf Änderungen am Code ohne Änderung an README und Changelog hin. Die Versionsnummer steht nur in `manifest.json` und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Releases
 
@@ -362,15 +476,9 @@ Der Ablauf prüft alles, nimmt den Abschnitt der Version aus dem Changelog als B
 
 **Dieses Repository** steht unter der [MIT-Lizenz](LICENSE). Pflanzenbilder und Icon wurden für dieses Projekt mit KI als Grafik erstellt und nicht aus dem Netz übernommen.
 
-**Eingebaute Arten:** Die Grenzwerte sind mit KI geschätzt und keine Messreihen. Belegt ist die Orientierung an folgenden Seiten:
+**Arten** sind nicht enthalten. Die Werte in den Beispielen sind mit KI geschätzt und keine Messreihen.
 
-| Art | Herangezogene Seiten |
-| --- | --- |
-| *Crassula ovata* | Harvest to Table, Gartenjournal, Plantura, Grüne Schule der Universität Wien, Soltech |
-| *Pilosocereus pachycladus* | British Cactus & Succulent Society, Royal Horticultural Society, Mountain Crest Gardens |
-| *Rhaphidophora tetrasperma* | leafyplace.com, epicgardening.com |
-
-Bei den übrigen Arten ist die Herkunft der einzelnen Werte nicht dokumentiert.
+**Licht:** Der Faktor zwischen Lux und Photonen stammt aus der Anleitung von [Olen/homeassistant-plant](https://github.com/Olen/homeassistant-plant/blob/main/DLI.md). Die Lichtmengen in MiFloraDB und Open Plantbook tragen nur die Einheit mmol. Dass sie je Quadratmeter und Tag gelten, ist nirgends offiziell beschrieben, passt aber zu den Größenordnungen ([Diskussion](https://github.com/Olen/homeassistant-plant/issues/52)).
 
 **Open Plantbook:** Werte von [Open Plantbook](https://open.plantbook.io) sind nicht Teil dieses Repositorys. Sie werden nur mit deinem eigenen Zugang abgefragt und in deiner eigenen Datei gespeichert, dort mit Quellenangabe. Eine Lizenz für die Daten haben wir auf der Seite nicht gefunden. Kläre deshalb die Bedingungen, bevor du übernommene Werte weitergibst.
 

@@ -10,7 +10,7 @@ blueprint:
   input:
     recipients:
       name: "Empfänger"
-      description: "Wer benachrichtigt wird, beliebig viele. Je Empfänger genügen ein Name und ein Gerät oder eine Aktion. Räume und Person sind freiwillig."
+      description: "Wer benachrichtigt wird, beliebig viele. Je Empfänger genügen ein Name und ein Gerät oder eine Aktion, dann kommen alle Pflanzen. Mit Hubs oder Räumen schränkst du die Pflanzen ein. Beides zusammen geht auch, dann zählt jede Pflanze, die in einem davon ist."
       selector:
         object:
           multiple: true
@@ -32,13 +32,28 @@ blueprint:
               label: "Oder eine Aktion, z. B. notify.familie"
               selector:
                 text: {}
+            hub:
+              label: "Nur Pflanzen aus diesem Hub (leer = alle Pflanzen)"
+              selector:
+                config_entry:
+                  integration: plant_manager
+            hub_2:
+              label: "Weiterer Hub"
+              selector:
+                config_entry:
+                  integration: plant_manager
+            hub_3:
+              label: "Noch ein Hub"
+              selector:
+                config_entry:
+                  integration: plant_manager
             areas:
-              label: "Eigene Räume (leer = alle Pflanzen)"
+              label: "Nur Pflanzen aus diesen Räumen (leer = alle Pflanzen)"
               selector:
                 area:
                   multiple: true
             daily_all:
-              label: "Täglich trotzdem alle Räume melden"
+              label: "Täglich trotzdem alle Pflanzen melden"
               selector:
                 boolean: {}
             person:
@@ -75,26 +90,22 @@ blueprint:
       icon: mdi:sprout
       input:
         metrics:
-          name: "Messwerte"
-          default: [moisture, conductivity]
+          name: "Gewarnt wird bei"
+          description: "Licht wird bei der täglichen Prüfung nur gemeldet, wenn sich die Bewertung geändert hat."
+          default: [moisture_low, conductivity_low]
           selector:
             select:
               multiple: true
               options:
-                - {value: moisture, label: "Feuchtigkeit"}
-                - {value: conductivity, label: "Leitfähigkeit (Dünger)"}
-                - {value: temperature, label: "Temperatur"}
-                - {value: illuminance, label: "Licht"}
-                - {value: battery, label: "Batterie des Sensors"}
-        limits:
-          name: "Grenzen"
-          default: [low]
-          selector:
-            select:
-              multiple: true
-              options:
-                - {value: low, label: "Zu niedrig"}
-                - {value: high, label: "Zu hoch"}
+                - {value: moisture_low, label: "Feuchtigkeit: zu niedrig"}
+                - {value: moisture_high, label: "Feuchtigkeit: zu hoch"}
+                - {value: conductivity_low, label: "Leitfähigkeit (Dünger): zu niedrig"}
+                - {value: conductivity_high, label: "Leitfähigkeit (Dünger): zu hoch"}
+                - {value: temperature_low, label: "Temperatur: zu niedrig"}
+                - {value: temperature_high, label: "Temperatur: zu hoch"}
+                - {value: illuminance_low, label: "Licht: zu niedrig"}
+                - {value: illuminance_high, label: "Licht: zu hoch"}
+                - {value: battery_low, label: "Batterie des Sensors: zu niedrig"}
         only_critical:
           name: "Nur kritische Werte melden"
           description: "Ausgeschaltet werden auch Werte im Warnbereich gemeldet."
@@ -127,11 +138,20 @@ blueprint:
                 - {value: always, label: "Immer"}
                 - {value: never, label: "Nie"}
         per_area:
-          name: "Eine Nachricht je Raum"
+          name: "Nachrichten trennen"
           description: "Ausgeschaltet kommt alles in einer gemeinsamen Nachricht."
           default: false
           selector:
             boolean: {}
+        split_by:
+          name: "Getrennt nach"
+          description: "Gilt nur, wenn „Nachrichten trennen“ eingeschaltet ist."
+          default: area
+          selector:
+            select:
+              options:
+                - {value: area, label: "Räumen"}
+                - {value: hub, label: "Hubs"}
     texts:
       name: "Texte"
       icon: mdi:message-text-outline
@@ -139,7 +159,7 @@ blueprint:
       input:
         title:
           name: "Titel"
-          description: "{area} wird durch den Raum ersetzt, {date} durch das Datum."
+          description: "{area} wird durch den Raum oder den Hub ersetzt, {date} durch das Datum."
           default: "🌱 {area} – {date}"
           selector:
             text: {}
@@ -150,7 +170,7 @@ blueprint:
           selector:
             text: {}
         text_all_areas:
-          name: "Statt des Raums in einer gemeinsamen Nachricht"
+          name: "Statt Raum oder Hub in einer gemeinsamen Nachricht"
           default: "Pflanzen"
           selector:
             text: {}
@@ -190,6 +210,10 @@ blueprint:
           selector:
             text: {}
 
+# Tells the integration whether this file was changed by hand, only then it stays as it is after an update
+variables:
+  blueprint_checksum: "fc10b07a9116c7d3"
+
 mode: parallel
 max: 10
 
@@ -205,13 +229,19 @@ conditions: []
 actions:
   - variables:
       recipients: !input recipients
-      metrics: !input metrics
-      limits: !input limits
+      weekdays: !input weekdays
+      selected: !input metrics
+      # Up to 2.0.0b4 a value had no direction and stood for "too low"
+      warn_at: >-
+        {{ selected | map('regex_replace', '^([a-z]+)$', '\\1_low') | list }}
+      metrics: >-
+        {{ warn_at | map('regex_replace', '_(low|high)$', '') | unique | list }}
       only_critical: !input only_critical
       show_values: !input show_values
       report_missing: !input report_missing
       all_ok: !input all_ok
       per_area: !input per_area
+      split_by: !input split_by
       title: !input title
       date_format: !input date_format
       text_all_areas: !input text_all_areas
@@ -227,53 +257,82 @@ actions:
       # Without a scope a manual check goes to everybody, like the daily one.
       scope: "{{ trigger.event.data.scope | default('') if manual else '' }}"
       user_id: "{{ trigger.event.context.user_id | default('', true) if manual else '' }}"
-      # One entry per value of a plant: area, plant name, metric, level (-2 to 2, 9 = no value), text
+      # Time of the daily check before this one
+      last_check: >-
+        {%- set ns = namespace(found='') -%}
+        {%- for days in range(1, 8) -%}
+          {%- set day = now() - timedelta(days=days) -%}
+          {%- if ns.found == '' and ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][day.weekday()] in weekdays -%}
+            {%- set ns.found = day.isoformat() -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.found }}
+      # One entry per value of a plant: area and hub with their names, plant name, metric, text and level:
+      # -2 to 2, 8 = light, already reported, 9 = no value
       values: >-
         {%- set kinds = {'humidity': 'moisture', 'conductivity': 'conductivity', 'temperature': 'temperature',
             'illuminance': 'illuminance', 'battery': 'battery'} -%}
-        {%- set ns = namespace(list=[]) -%}
+        {%- set ns = namespace(list=[], silent=[]) -%}
         {%- for s in expand(integration_entities('plant_manager'))
             if s.attributes.chevron_level is defined and kinds.get(s.attributes.device_class) in metrics -%}
           {%- set level = s.attributes.chevron_level | int(0) -%}
+          {%- set metric = kinds[s.attributes.device_class] -%}
+          {%- set silent = s.attributes.no_data_since is defined -%}
           {%- set lim = s.attributes.limits or {} -%}
           {%- set name = device_attr(s.entity_id, 'name_by_user') or device_attr(s.entity_id, 'name') or s.name -%}
-          {%- if not is_number(s.state) -%}
+          {%- if silent -%}
+            {#- All sensors of the plant are silent: one entry for the whole plant #}
+            {%- set level = 9 if report_missing and device_id(s.entity_id) not in ns.silent else 0 -%}
+            {%- set ns.silent = ns.silent + [device_id(s.entity_id)] -%}
+            {%- set metric = 'silent' -%}
+          {%- elif level == 0 and not is_number(s.state) -%}
             {%- set level = 9 if report_missing and s.attributes.source_entity else 0 -%}
-          {%- elif (level < 0 and 'low' not in limits) or (level > 0 and 'high' not in limits)
+          {%- elif (level < 0 and metric ~ '_low' not in warn_at) or (level > 0 and metric ~ '_high' not in warn_at)
               or (only_critical and level in [-1, 1]) -%}
             {%- set level = 0 -%}
+          {%- elif metric == 'illuminance' and level != 0 and not manual
+              and as_datetime(s.attributes.level_since) <= as_datetime(last_check) -%}
+            {#- Light changes slowly: the daily check only reports a new state #}
+            {%- set level = 8 -%}
           {%- endif -%}
           {%- set limit = {-2: lim.low2 | default(lim.min, true), -1: lim.low1 | default(lim.min, true),
               1: lim.high1 | default(lim.max, true), 2: lim.high2 | default(lim.max, true)}.get(level) -%}
-          {%- set text = name -%}
+          {%- set text = name ~ (' (' ~ (as_datetime(s.attributes.no_data_since) | as_local).strftime(date_format) ~ ')' if silent else '') -%}
+          {#- Light is judged by the amount of a day or the brightest hour, not by its current value #}
+          {%- set value = s.attributes.rated_value | default(s.state) -%}
           {%- if level in [-2, -1, 1, 2] and is_number(limit)
               and (show_values == 'all' or (show_values == 'critical' and level in [-2, 2])) -%}
-            {%- set text = name ~ ': ' ~ '%g' % (s.state | float | round(1)) ~ (' < ' if level < 0 else ' > ')
-                ~ '%g' % (limit | float | round(1)) ~ ' ' ~ (s.attributes.unit_of_measurement or '') -%}
+            {%- set text = name ~ ': ' ~ '%g' % (value | float | round(1)) ~ (' < ' if level < 0 else ' > ')
+                ~ '%g' % (limit | float | round(1)) ~ ' ' ~ (s.attributes.rated_unit | default(s.attributes.unit_of_measurement, true) or '') -%}
           {%- endif -%}
-          {%- set ns.list = ns.list + [{'area': area_id(s.entity_id) or '', 'plant': name,
-              'metric': kinds[s.attributes.device_class], 'level': level, 'text': text}] -%}
+          {%- set ns.list = ns.list + [{'area': area_id(device_id(s.entity_id)) or '',
+              'area_name': area_name(device_id(s.entity_id)) or '', 'hub': config_entry_id(s.entity_id) or '',
+              'hub_name': config_entry_attr(config_entry_id(s.entity_id), 'title') or '', 'plant': name,
+              'metric': metric, 'level': level, 'text': text}] -%}
         {%- endfor -%}
         {{ ns.list }}
       # One entry per message to send
       messages: >-
-        {%- set icons = {'moisture': '💧', 'conductivity': '⚡', 'temperature': '🌡️', 'illuminance': '☀️', 'battery': '🔋'} -%}
+        {%- set icons = {'moisture': '💧', 'conductivity': '⚡', 'temperature': '🌡️', 'illuminance': '☀️', 'battery': '🔋', 'silent': '📡'} -%}
         {%- set ns = namespace(list=[]) -%}
         {%- for r in recipients -%}
           {%- set mine = scope != '' and user_id != '' and r.person | default('', true) != ''
               and state_attr(r.person, 'user_id') == user_id -%}
           {%- if scope == '' or mine -%}
-            {%- set own = r.areas | default([], true) -%}
-            {%- set everything = own | length == 0 or scope == 'all' or (scope == '' and r.daily_all | default(false, true)) -%}
-            {%- set seen = values if everything else values | selectattr('area', 'in', own) | list -%}
-            {%- set groups = seen | map(attribute='area') | unique | list if per_area else ['*'] if seen else [] -%}
+            {%- set areas = r.areas | default([], true) -%}
+            {%- set hubs = [r.hub | default('', true), r.hub_2 | default('', true), r.hub_3 | default('', true)]
+                | reject('eq', '') | list -%}
+            {%- set everything = areas | length + hubs | length == 0 or scope == 'all' or (scope == '' and r.daily_all | default(false, true)) -%}
+            {%- set seen = values if everything else (values | selectattr('area', 'in', areas) | list
+                + values | rejectattr('area', 'in', areas) | selectattr('hub', 'in', hubs) | list) -%}
+            {%- set groups = seen | map(attribute=split_by) | unique | list if per_area else [''] if seen else [] -%}
             {%- for group in groups -%}
-              {%- set items = seen if group == '*' else seen | selectattr('area', 'eq', group) | list -%}
+              {%- set items = seen | selectattr(split_by, 'eq', group) | list if per_area else seen -%}
               {%- set blocks = namespace(list=[]) -%}
               {%- for levels in [[-2, 2], [-1, 1], [9]] -%}
                 {%- set lines = namespace(list=[]) -%}
                 {%- for level in levels -%}
-                  {%- for metric in metrics -%}
+                  {%- for metric in metrics + ['silent'] -%}
                     {%- set hits = items | selectattr('level', 'eq', level) | selectattr('metric', 'eq', metric)
                         | map(attribute='text') | sort | list -%}
                     {%- if hits -%}
@@ -285,9 +344,11 @@ actions:
                 {%- endfor -%}
                 {%- if lines.list -%}{%- set blocks.list = blocks.list + [lines.list | join('\n')] -%}{%- endif -%}
               {%- endfor -%}
-              {%- set ok = all_ok == 'always' or (all_ok == 'manual' and manual) -%}
+              {%- set ok = (all_ok == 'always' or (all_ok == 'manual' and manual))
+                  and items | selectattr('level', 'eq', 8) | list | length == 0 -%}
               {%- if blocks.list or ok -%}
-                {%- set area = text_all_areas if group == '*' else text_no_area if group == '' else area_name(group) -%}
+                {%- set area = text_all_areas if not per_area else text_no_area if group == ''
+                    else items | map(attribute=split_by ~ '_name') | first -%}
                 {%- set ns.list = ns.list + [{
                     'entities': r.entities | default([], true),
                     'action': r.action | default('', true) | trim,

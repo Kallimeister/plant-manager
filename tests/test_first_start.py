@@ -3,6 +3,7 @@ import pytest
 from homeassistant.config_entries import SOURCE_INTEGRATION_DISCOVERY, SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -11,7 +12,7 @@ SPECIES = "Epipremnum aureum"
 
 
 @pytest.fixture
-async def sensor(hass):
+async def sensor(hass, species):
     """A plant sensor of another integration that does not belong to a plant yet."""
     entry = MockConfigEntry(domain="test")
     entry.add_to_hass(hass)
@@ -125,7 +126,7 @@ async def test_rename_keeps_entity_ids(hass, sensor):
         return sorted(entry.entity_id for entry in entries)
 
     before = ids()
-    assert len(before) == 5
+    assert len(before) == 6  # five values and the summary of the hub
     assert "sensor.pothos_left_moisture" in before
 
     (subentry,) = hub.subentries.values()
@@ -141,3 +142,11 @@ async def test_rename_keeps_entity_ids(hass, sensor):
     await hass.async_block_till_done()
     assert plants(hub) == ["Pothos right"]
     assert ids() == before
+
+
+async def test_page_can_ask_for_the_version(hass, sensor, hass_ws_client):
+    await add_hub(hass, "Office")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "plant_manager/version"})
+    version = (await async_get_integration(hass, DOMAIN)).version
+    assert (await client.receive_json())["result"] == {"version": str(version)}

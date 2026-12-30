@@ -7,19 +7,20 @@ const read = (p) => readFileSync(url(p), "utf8");
 const languages = JSON.parse(read("languages.json"));
 
 // Texts that are no settings of their own
-const CARD_SKIP = /^(hdr_|color_)|^(pic_(help|hint|uploading|failed|no_preview)|title|plant|base_entity_hint|hub_help|no_plants|all_hidden)$/;
+const CARD_SKIP = /^(hdr_|color_)|^(pic_(help|hint|uploading|failed|no_preview)|title|plant|base_entity_hint|hub_help|area_help|no_plants|all_hidden|new_version|reload|watered|no_data_since|light_tip.*|unit_light_day)$/;
 // The limits of "add_species" are 16 similar fields, the READMEs describe them together
 const STEP_SKIP = new Set(["add_species"]);
 
-function labels({ card, integration, blueprint }) {
+function labels({ card, integration, blueprint, limits }) {
   const steps = [integration.config, integration.config_subentries.plant, integration.options]
     .flatMap((flow) => Object.entries(flow.step).filter(([name]) => !STEP_SKIP.has(name)).map(([, step]) => step));
   const inputs = [...read("src/blueprint.yaml").matchAll(/^\s+(?:name|label): \[\[(\w+)\]\]/gm)]
-    .map((m) => m[1]).filter((key) => key !== "name" && !key.startsWith("s_"));
+    .map((m) => m[1]).flatMap((key) => key in blueprint ? key : key.split("_")).filter((key) => key !== "name" && !key.startsWith("s_"));
   return [
     ...Object.entries(card).filter(([key]) => !CARD_SKIP.test(key)).map(([, text]) => text),
     ...steps.flatMap((step) => [...Object.values(step.data ?? {}), ...Object.values(step.menu_options ?? {})]),
     ...Object.values(integration.selector ?? {}).flatMap((s) => Object.values(s.options)),
+    limits.section,
     ...inputs.map((key) => blueprint[key]),
   ];
 }

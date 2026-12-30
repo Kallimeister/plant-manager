@@ -3,9 +3,37 @@
   "config": {
     "flow_title": "{name}",
     "step": {
+      "start": {
+        "title": "Plant data",
+        "description": "To warn you, Plant Manager needs the limits of the plant species. There are two sources:\n\n**Plant database:** about 5,500 species at once. You download the file yourself once, without an account.\n\n**Open Plantbook:** search single species, with a free account.\n\nThe gear icon of the hub offers both later on, too.",
+        "menu_options": {
+          "import_database": "Import plant database",
+          "plantbook_access": "Connect Open Plantbook",
+          "skip_data": "Continue without plant data"
+        }
+      },
+      "import_database": {
+        "title": "Import plant database",
+        "description": "Open [this file of MiFloraDB]({url}), save it with the “Download raw file” icon at the top right and choose it here. The values of the database are used as critical limits. The warning starts earlier by the margin you set. Without a file you get back to the selection.",
+        "data": {
+          "database_file": "CSV file",
+          "margin_moisture": "Margin for moisture",
+          "margin_conduct": "Margin for conductivity",
+          "margin_temp": "Margin for temperature",
+          "margin_light": "Margin for light (percent of the limit)"
+        }
+      },
+      "plantbook_access": {
+        "title": "Connect Open Plantbook",
+        "description": "Register for free at [Open Plantbook]({url}) and enter client ID and client secret. You can then search for species in the plant dialog. With empty fields you get back to the selection.",
+        "data": {
+          "plantbook_client_id": "Open Plantbook: client ID",
+          "plantbook_client_secret": "Open Plantbook: client secret"
+        }
+      },
       "user": {
         "title": "Create a hub",
-        "description": "A hub groups plants, for example all plants of one room. A single hub is fine, too.",
+        "description": "With hubs you can sort your plants by room, for example one hub \"Living room\" and one hub \"Kitchen\". A single hub for all plants is fine, too. The hub is not the area in Home Assistant, you choose that for each plant or for the whole hub at once.",
         "data": {
           "hub_name": "Name of the hub"
         }
@@ -19,6 +47,8 @@
           "species": "Species (Latin name)",
           "image_upload": "Picture",
           "image_path": "Existing picture",
+          "area": "Room",
+          "labels": "Labels",
           "location_note": "Location",
           "src_moisture": "Soil moisture sensor",
           "src_conduct": "Conductivity sensor",
@@ -27,12 +57,38 @@
           "src_battery": "Battery sensor"
         },
         "data_description": {
-          "hub": "Group inside the integration, for example a room. Cards can show all plants of a hub.",
-          "name": "Short and without the room, for example \"Pothos left\". Set the room afterwards as the area of the device. The entity IDs are made from the name and stay the same when you rename the plant later.",
-          "species": "Type to search. If a species is missing, you can import about 5,500 more: gear icon of the hub, then \"Import plant database\". With access set up in the settings, it is also looked up at Open Plantbook.",
-          "image_path": "Picture from the picture folder or your own path, for example /local/plant-pictures/monstera.png. Clear it to remove the picture.",
+          "hub": "Group inside the integration. You can use it to sort the plants by room, with one hub for each room. The hub does not change the area in Home Assistant.",
+          "name": "Short and without the room, for example \"Pothos left\". Choose the room further down. The entity IDs are made from the name and stay the same when you rename the plant later.",
+          "species": "Type to search. The list fills in two ways: import a plant database with about 5,500 species (gear icon of the hub, then \"Import plant database\") or set up access to Open Plantbook in the settings, then missing species are looked up there. You can leave the field empty and choose the species later. Until then the plant has no limits.",
+          "image_path": "If the field for uploading is missing above, reload the page (Ctrl+F5) or close the app completely and open it again. Picture from the picture folder or your own path, for example /local/plant-pictures/monstera.png. Clear it to remove the picture.",
+          "area": "Area in Home Assistant the device of the plant is assigned to. The room of the sensor is suggested, or the one all plants of the hub share.",
+          "labels": "Labels for the device of the plant. Those that all plants of the hub have are suggested.",
           "location_note": "Optional. Exact spot in the room, for example \"Shelf left\". The card shows it next to the name.",
           "src_moisture": "All five sensors are optional. They usually belong to the same device. If one is missing, that reading of the plant stays empty."
+        },
+        "sections": {
+          "own_limits": {
+            "name": "Own limits",
+            "description": "Only for this plant. Empty fields use the limits of the species. The species currently has: {species_limits}",
+            "data": {
+              "moisture_low1": "Moisture (%): low below",
+              "moisture_low2": "Moisture (%): critically low below",
+              "moisture_high1": "Moisture (%): high above",
+              "moisture_high2": "Moisture (%): critically high above",
+              "conduct_low1": "Conductivity (µS/cm): low below",
+              "conduct_low2": "Conductivity (µS/cm): critically low below",
+              "conduct_high1": "Conductivity (µS/cm): high above",
+              "conduct_high2": "Conductivity (µS/cm): critically high above",
+              "temp_low1": "Temperature (°C): low below",
+              "temp_low2": "Temperature (°C): critically low below",
+              "temp_high1": "Temperature (°C): high above",
+              "temp_high2": "Temperature (°C): critically high above",
+              "light_sum_low1": "Light per day (mmol/m²): low below",
+              "light_sum_low2": "Light per day (mmol/m²): critically low below",
+              "light_high1": "Brightness (lx): high above",
+              "light_high2": "Brightness (lx): critically high above"
+            }
+          }
         }
       },
       "plantbook": {
@@ -58,19 +114,25 @@
         "data": {
           "image_upload": "Upload picture"
         }
+      },
+      "import_done": {
+        "title": "Import finished",
+        "description": "Species in the database: {count}\n\nSkipped faulty entries: {skipped}\n\nYour own species: {own}. They take precedence over imported ones with the same name and are stored in {path}. To use only the imported ones, enter another file that does not exist yet in the settings."
       }
     },
     "error": {
       "name_required": "Please enter a name.",
       "species_required": "Please choose a species.",
-      "species_unknown": "This species is not known. Open the gear icon of the hub: there you can import a plant database with about 5,500 species, add the species yourself or set up access to Open Plantbook.",
+      "species_unknown": "This species is not known. Open the gear icon of the hub: there you can import a plant database with about 5,500 species, set up access to Open Plantbook or add the species yourself. You can also leave the field empty and choose the species later.",
       "species_not_found": "Open Plantbook has no match for this. Check the spelling, import a plant database with the gear icon of the hub, or add the species there yourself.",
       "custom_db_unreadable": "The file of custom species cannot be read and was not changed. Please check it for typos.",
       "plantbook_auth": "Open Plantbook rejected the access. Please check client ID and client secret.",
       "plantbook_rate_limit": "Open Plantbook does not accept more requests right now. Please try again later.",
       "plantbook_unreachable": "Open Plantbook cannot be reached right now.",
       "picture_invalid": "This file is not a readable picture. Please choose a JPEG, PNG, WebP or GIF.",
-      "hub_exists": "A hub with this name already exists."
+      "hub_exists": "A hub with this name already exists.",
+      "limits_order": "The limits do not fit together. From small to large they have to be: critically low, low, high, critically high. Empty fields use the value of the species.",
+      "database_invalid": "This file cannot be read. The CSV file of MiFloraDB is expected."
     },
     "abort": {
       "already_configured": "This sensor is already in use or ignored.",
@@ -89,7 +151,7 @@
       "step": {
         "user": {
           "title": "Add plant",
-          "description": "With a sensor device, name, location and sensors are suggested. Without one, you enter everything by hand.",
+          "description": "With a sensor device, name, room and sensors are suggested. Without one, you enter everything by hand.",
           "data": {
             "source_device": "Sensor device"
           }
@@ -102,6 +164,8 @@
             "species": "Species (Latin name)",
             "image_upload": "Picture",
             "image_path": "Existing picture",
+            "area": "Room",
+            "labels": "Labels",
             "location_note": "Location",
             "src_moisture": "Soil moisture sensor",
             "src_conduct": "Conductivity sensor",
@@ -110,12 +174,38 @@
             "src_battery": "Battery sensor"
           },
           "data_description": {
-            "hub": "Group inside the integration, for example a room. Choosing another hub for an existing plant moves it. Entities, history, area and picture are kept.",
-            "name": "Short and without the room, for example \"Pothos left\". Set the room afterwards as the area of the device. The entity IDs are made from the name and stay the same when you rename the plant later.",
-            "species": "Type to search. If a species is missing, you can import about 5,500 more: gear icon of the hub, then \"Import plant database\". With access set up in the settings, it is also looked up at Open Plantbook.",
-            "image_path": "Picture from the picture folder or your own path, for example /local/plant-pictures/monstera.png. Clear it to remove the picture.",
+            "hub": "Group inside the integration. You can use it to sort the plants by room, with one hub for each room. The hub does not change the area in Home Assistant. Choosing another hub for an existing plant moves it. Entities, history, area and picture are kept.",
+            "name": "Short and without the room, for example \"Pothos left\". Choose the room further down. The entity IDs are made from the name and stay the same when you rename the plant later.",
+            "species": "Type to search. The list fills in two ways: import a plant database with about 5,500 species (gear icon of the hub, then \"Import plant database\") or set up access to Open Plantbook in the settings, then missing species are looked up there. You can leave the field empty and choose the species later. Until then the plant has no limits.",
+            "image_path": "If the field for uploading is missing above, reload the page (Ctrl+F5) or close the app completely and open it again. Picture from the picture folder or your own path, for example /local/plant-pictures/monstera.png. Clear it to remove the picture.",
+            "area": "Area in Home Assistant the device of the plant is assigned to. The room of the sensor is suggested, or the one all plants of the hub share.",
+            "labels": "Labels for the device of the plant. Those that all plants of the hub have are suggested.",
             "location_note": "Optional. Exact spot in the room, for example \"Shelf left\". The card shows it next to the name.",
             "src_moisture": "All five sensors are optional. They usually belong to the same device. If one is missing, that reading of the plant stays empty."
+          },
+          "sections": {
+            "own_limits": {
+              "name": "Own limits",
+              "description": "Only for this plant. Empty fields use the limits of the species. The species currently has: {species_limits}",
+              "data": {
+                "moisture_low1": "Moisture (%): low below",
+                "moisture_low2": "Moisture (%): critically low below",
+                "moisture_high1": "Moisture (%): high above",
+                "moisture_high2": "Moisture (%): critically high above",
+                "conduct_low1": "Conductivity (µS/cm): low below",
+                "conduct_low2": "Conductivity (µS/cm): critically low below",
+                "conduct_high1": "Conductivity (µS/cm): high above",
+                "conduct_high2": "Conductivity (µS/cm): critically high above",
+                "temp_low1": "Temperature (°C): low below",
+                "temp_low2": "Temperature (°C): critically low below",
+                "temp_high1": "Temperature (°C): high above",
+                "temp_high2": "Temperature (°C): critically high above",
+                "light_sum_low1": "Light per day (mmol/m²): low below",
+                "light_sum_low2": "Light per day (mmol/m²): critically low below",
+                "light_high1": "Brightness (lx): high above",
+                "light_high2": "Brightness (lx): critically high above"
+              }
+            }
           }
         },
         "plantbook": {
@@ -146,14 +236,15 @@
       "error": {
         "name_required": "Please enter a name.",
         "species_required": "Please choose a species.",
-        "species_unknown": "This species is not known. Open the gear icon of the hub: there you can import a plant database with about 5,500 species, add the species yourself or set up access to Open Plantbook.",
+        "species_unknown": "This species is not known. Open the gear icon of the hub: there you can import a plant database with about 5,500 species, set up access to Open Plantbook or add the species yourself. You can also leave the field empty and choose the species later.",
         "species_not_found": "Open Plantbook has no match for this. Check the spelling, import a plant database with the gear icon of the hub, or add the species there yourself.",
         "custom_db_unreadable": "The file of custom species cannot be read and was not changed. Please check it for typos.",
         "plantbook_auth": "Open Plantbook rejected the access. Please check client ID and client secret.",
         "plantbook_rate_limit": "Open Plantbook does not accept more requests right now. Please try again later.",
         "plantbook_unreachable": "Open Plantbook cannot be reached right now.",
         "picture_invalid": "This file is not a readable picture. Please choose a JPEG, PNG, WebP or GIF.",
-        "hub_exists": "A hub with this name already exists."
+        "hub_exists": "A hub with this name already exists.",
+        "limits_order": "The limits do not fit together. From small to large they have to be: critically low, low, high, critically high. Empty fields use the value of the species."
       },
       "abort": {
         "reconfigure_successful": "The plant was saved.",
@@ -167,10 +258,19 @@
       "init": {
         "title": "Plant Manager",
         "menu_options": {
+          "assign": "Assign room and labels to all plants",
           "settings": "Settings",
           "add_species": "Add or change a species",
           "import_database": "Import plant database",
           "remove_database": "Remove imported database"
+        }
+      },
+      "assign": {
+        "title": "Assign room and labels",
+        "description": "Applies to all {count} plants in the hub \"{hub}\". The room replaces the current one of every plant. If you leave it empty, it stays as it is. Labels are added, existing ones are kept.",
+        "data": {
+          "area": "Room",
+          "labels": "Labels"
         }
       },
       "settings": {
@@ -183,13 +283,13 @@
           "plantbook_client_secret": "Open Plantbook: client secret"
         },
         "data_description": {
-          "custom_db_path": "Holds the species you add yourself or take over from Open Plantbook. They win over imported and built-in ones with the same name. The file is created with your first own species.",
+          "custom_db_path": "Holds the species you add yourself or take over from Open Plantbook. They win over imported ones with the same name. The file is created with your first own species.",
           "image_base_dir": "Pictures in this folder can be chosen in the plant dialog under \"Existing picture\". Uploaded pictures do not need it."
         }
       },
       "add_species": {
         "title": "Add or change species",
-        "description": "Limits per metric. Empty fields are not checked.",
+        "description": "Limits per metric. Empty fields are not checked. For light, “low” is about the amount of light per day and “high” about the brightest hour.",
         "data": {
           "species": "Name of the species (Latin)",
           "moisture_low1": "Moisture (%): low below",
@@ -204,10 +304,10 @@
           "temp_low2": "Temperature (°C): critically low below",
           "temp_high1": "Temperature (°C): high above",
           "temp_high2": "Temperature (°C): critically high above",
-          "light_low1": "Light (lx): low below",
-          "light_low2": "Light (lx): critically low below",
-          "light_high1": "Light (lx): high above",
-          "light_high2": "Light (lx): critically high above"
+          "light_sum_low1": "Light per day (mmol/m²): low below",
+          "light_sum_low2": "Light per day (mmol/m²): critically low below",
+          "light_high1": "Brightness (lx): high above",
+          "light_high2": "Brightness (lx): critically high above"
         }
       },
       "import_database": {
@@ -227,7 +327,7 @@
       },
       "remove_database": {
         "title": "Remove imported database",
-        "description": "All imported species are removed. Plants with one of these species keep their readings, but no longer have limits. Your own and the built-in species stay."
+        "description": "All imported species are removed. Plants with one of these species keep their readings, but no longer have limits. Your own species stay."
       }
     },
     "error": {
@@ -237,13 +337,23 @@
       "plantbook_rate_limit": "Open Plantbook does not accept more requests right now. Please try again later.",
       "plantbook_unreachable": "Open Plantbook cannot be reached right now.",
       "database_required": "Please choose a CSV file.",
-      "database_invalid": "This file cannot be read. The CSV file of MiFloraDB is expected."
+      "database_invalid": "This file cannot be read. The CSV file of MiFloraDB is expected.",
+      "limits_order": "The limits do not fit together. From small to large they have to be: critically low, low, high, critically high. Empty fields use the value of the species.",
+      "nothing_selected": "Please choose a room or at least one label."
     }
   },
   "issues": {
     "custom_profiles_invalid": {
       "title": "Errors in the file of custom plant species",
       "description": "Invalid entries in `{path}` were skipped: {problems}. All other species keep working. Correct the file and reload the integration."
+    },
+    "limits_missing": {
+      "title": "Plants without limits",
+      "description": "The species of these plants is not known, so they have no limits and do not warn: {plants}.\n\nThere are two ways to get species: Open the gear icon of a hub and import the plant database, or set up access to Open Plantbook in the settings. Then edit the plant and choose its species. You can also add the species there yourself."
+    },
+    "database_outdated": {
+      "title": "Import the plant database again",
+      "description": "Whether a plant gets enough light is now measured by the amount of light per day. Your import comes from an older version and does not contain these values. Until then they are converted from the lux values, which is less accurate.\n\nOpen the gear of a hub, choose “Import plant database” and select the same CSV file again. Plants and settings stay as they are."
     }
   },
   "entity": {
@@ -262,6 +372,10 @@
       },
       "light": {
         "name": "Light"
+      },
+      "needs_water": {
+        "name": "Need water",
+        "unit_of_measurement": "plants"
       }
     }
   },

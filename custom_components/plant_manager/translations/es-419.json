@@ -1,0 +1,389 @@
+{
+  "title": "Plant Manager",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "start": {
+        "title": "Datos de plantas",
+        "description": "Para avisarte, Plant Manager necesita los límites de las especies. Hay dos fuentes:\n\n**Base de datos de plantas:** unas 5500 especies de una vez. Descargas el archivo tú mismo una sola vez, sin cuenta.\n\n**Open Plantbook:** buscar especies una por una, con un acceso gratuito.\n\nEl engranaje del hub también ofrece ambas opciones más tarde.",
+        "menu_options": {
+          "import_database": "Importar base de datos de plantas",
+          "plantbook_access": "Conectar Open Plantbook",
+          "skip_data": "Continuar sin datos de plantas"
+        }
+      },
+      "import_database": {
+        "title": "Importar base de datos de plantas",
+        "description": "Abre [este archivo de MiFloraDB]({url}), guárdalo con el icono «Download raw file» de arriba a la derecha y elígelo aquí. Los valores de la base de datos se usan como límites críticos. El aviso empieza antes, según el margen que definas. Sin archivo vuelves a la selección.",
+        "data": {
+          "database_file": "Archivo CSV",
+          "margin_moisture": "Margen de humedad",
+          "margin_conduct": "Margen de conductividad",
+          "margin_temp": "Margen de temperatura",
+          "margin_light": "Margen de luz (porcentaje del límite)"
+        }
+      },
+      "plantbook_access": {
+        "title": "Conectar Open Plantbook",
+        "description": "Regístrate gratis en [Open Plantbook]({url}) e introduce el ID de cliente y el secreto de cliente. Después puedes buscar especies en el diálogo de la planta. Con los campos vacíos vuelves a la selección.",
+        "data": {
+          "plantbook_client_id": "Open Plantbook: ID de cliente",
+          "plantbook_client_secret": "Open Plantbook: secreto de cliente"
+        }
+      },
+      "user": {
+        "title": "Crear un hub",
+        "description": "Con los hubs puedes ordenar tus plantas por habitaciones, por ejemplo un hub «Salón» y un hub «Cocina». También basta con un solo hub para todas las plantas. El hub no es el área de Home Assistant, esa se elige en cada planta o para todo el hub a la vez.",
+        "data": {
+          "hub_name": "Nombre del hub"
+        }
+      },
+      "plant": {
+        "title": "Sensor de planta encontrado: {name}",
+        "description": "Este sensor todavía no pertenece a ninguna planta. Crea aquí la planta correspondiente.",
+        "data": {
+          "hub": "Hub",
+          "name": "Nombre",
+          "species": "Especie (nombre en latín)",
+          "image_upload": "Imagen",
+          "image_path": "Imagen existente",
+          "area": "Habitación",
+          "labels": "Etiquetas",
+          "location_note": "Ubicación",
+          "src_moisture": "Sensor de humedad del suelo",
+          "src_conduct": "Sensor de conductividad",
+          "src_temp": "Sensor de temperatura",
+          "src_light": "Sensor de luz",
+          "src_battery": "Sensor de batería"
+        },
+        "data_description": {
+          "hub": "Grupo dentro de la integración. Sirve para ordenar las plantas por habitaciones, con un hub por habitación. El hub no cambia el área de Home Assistant.",
+          "name": "Corto y sin la habitación, por ejemplo «Poto izquierda». La habitación se elige más abajo. Los ID de entidad se crean a partir del nombre y no cambian si renombras la planta más adelante.",
+          "species": "Escribe para buscar. La lista se llena de dos maneras: importa una base de datos con unas 5500 especies (icono de engranaje del hub y luego «Importar base de datos de plantas») o configura el acceso a Open Plantbook en los ajustes, así las especies que faltan se buscan allí. Puedes dejar el campo vacío y elegir la especie más tarde. Hasta entonces la planta no tiene límites.",
+          "image_path": "Si arriba falta el campo para subir la imagen, recarga la página (Ctrl+F5) o cierra por completo la aplicación y vuelve a abrirla. Imagen de la carpeta de imágenes o una ruta propia, por ejemplo /local/plant-pictures/monstera.png. Vacía el campo para quitar la imagen.",
+          "area": "Área de Home Assistant a la que se asigna el dispositivo de la planta. Se propone la del sensor o la que comparten todas las plantas del hub.",
+          "labels": "Etiquetas del dispositivo de la planta. Se proponen las que tienen todas las plantas del hub.",
+          "location_note": "Opcional. Lugar exacto en la habitación, por ejemplo «Estante izquierdo». La tarjeta lo muestra junto al nombre.",
+          "src_moisture": "Los cinco sensores son opcionales. Normalmente pertenecen al mismo dispositivo. Si falta uno, esa medición de la planta queda vacía."
+        },
+        "sections": {
+          "own_limits": {
+            "name": "Límites propios",
+            "description": "Solo para esta planta. Los campos vacíos usan los límites de la especie. La especie tiene ahora: {species_limits}",
+            "data": {
+              "moisture_low1": "Humedad (%): baja por debajo de",
+              "moisture_low2": "Humedad (%): críticamente baja por debajo de",
+              "moisture_high1": "Humedad (%): alta por encima de",
+              "moisture_high2": "Humedad (%): críticamente alta por encima de",
+              "conduct_low1": "Conductividad (µS/cm): baja por debajo de",
+              "conduct_low2": "Conductividad (µS/cm): críticamente baja por debajo de",
+              "conduct_high1": "Conductividad (µS/cm): alta por encima de",
+              "conduct_high2": "Conductividad (µS/cm): críticamente alta por encima de",
+              "temp_low1": "Temperatura (°C): baja por debajo de",
+              "temp_low2": "Temperatura (°C): críticamente baja por debajo de",
+              "temp_high1": "Temperatura (°C): alta por encima de",
+              "temp_high2": "Temperatura (°C): críticamente alta por encima de",
+              "light_sum_low1": "Luz al día (mmol/m²): baja por debajo de",
+              "light_sum_low2": "Luz al día (mmol/m²): críticamente baja por debajo de",
+              "light_high1": "Luminosidad (lx): alta por encima de",
+              "light_high2": "Luminosidad (lx): críticamente alta por encima de"
+            }
+          }
+        }
+      },
+      "plantbook": {
+        "title": "Elegir una especie de Open Plantbook",
+        "description": "{count} resultados para «{search}». Los límites de la especie que elijas se guardan en tu archivo de especies propias. Fuente: [Open Plantbook]({url})",
+        "data": {
+          "pid": "Especie"
+        },
+        "data_description": {
+          "pid": "Escribe para buscar."
+        }
+      },
+      "hub": {
+        "title": "Nuevo hub",
+        "description": "El nuevo hub se crea junto con la planta «{name}».",
+        "data": {
+          "hub_name": "Nombre del hub"
+        }
+      },
+      "picture": {
+        "title": "Subir imagen",
+        "description": "Falta el campo para recortar porque la aplicación o el navegador todavía muestra una versión anterior de la página. Lo mejor es cancelar aquí, cerrar por completo la aplicación y volver a abrirla. En un navegador basta con recargar la página. También puedes continuar sin recortar: sube una imagen aquí o deja el campo vacío.",
+        "data": {
+          "image_upload": "Subir imagen"
+        }
+      },
+      "import_done": {
+        "title": "Importación terminada",
+        "description": "Especies en la base de datos: {count}\n\nEntradas erróneas omitidas: {skipped}\n\nTus propias especies: {own}. Tienen prioridad sobre las importadas con el mismo nombre y se guardan en {path}. Para usar solo las importadas, indica en la configuración otro archivo que todavía no exista."
+      }
+    },
+    "error": {
+      "name_required": "Introduce un nombre.",
+      "species_required": "Elige una especie.",
+      "species_unknown": "Esta especie no se conoce. Abre el icono de engranaje del hub: allí puedes importar una base de datos con unas 5500 especies, configurar el acceso a Open Plantbook o añadir la especie tú mismo. También puedes dejar el campo vacío y elegir la especie más tarde.",
+      "species_not_found": "Open Plantbook no tiene resultados. Comprueba la ortografía, importa una base de datos de plantas con el icono de engranaje del hub o añade allí la especie tú mismo.",
+      "custom_db_unreadable": "El archivo de especies propias no se puede leer y no se ha modificado. Comprueba si contiene errores de escritura.",
+      "plantbook_auth": "Open Plantbook ha rechazado el acceso. Comprueba el ID de cliente y el secreto de cliente.",
+      "plantbook_rate_limit": "Open Plantbook no acepta más solicitudes en este momento. Inténtalo más tarde.",
+      "plantbook_unreachable": "No se puede acceder a Open Plantbook en este momento.",
+      "picture_invalid": "Este archivo no es una imagen legible. Elige un archivo JPEG, PNG, WebP o GIF.",
+      "hub_exists": "Ya existe un hub con este nombre.",
+      "limits_order": "Los límites no encajan entre sí. De menor a mayor deben ser: críticamente bajo, bajo, alto, críticamente alto. Los campos vacíos usan el valor de la especie.",
+      "database_invalid": "Este archivo no se puede leer. Se espera el archivo CSV de MiFloraDB."
+    },
+    "abort": {
+      "already_configured": "Este sensor ya está en uso o se ignora.",
+      "already_in_progress": "Este sensor ya se está configurando.",
+      "no_device": "El sensor ya no existe.",
+      "plant_added": "Se ha añadido la planta «{name}»."
+    }
+  },
+  "config_subentries": {
+    "plant": {
+      "entry_type": "Planta",
+      "initiate_flow": {
+        "user": "Añadir planta",
+        "reconfigure": "Editar planta"
+      },
+      "step": {
+        "user": {
+          "title": "Añadir planta",
+          "description": "Con un dispositivo sensor se proponen el nombre, la habitación y los sensores. Sin él, lo introduces todo a mano.",
+          "data": {
+            "source_device": "Dispositivo sensor"
+          }
+        },
+        "plant": {
+          "title": "Planta",
+          "data": {
+            "hub": "Hub",
+            "name": "Nombre",
+            "species": "Especie (nombre en latín)",
+            "image_upload": "Imagen",
+            "image_path": "Imagen existente",
+            "area": "Habitación",
+            "labels": "Etiquetas",
+            "location_note": "Ubicación",
+            "src_moisture": "Sensor de humedad del suelo",
+            "src_conduct": "Sensor de conductividad",
+            "src_temp": "Sensor de temperatura",
+            "src_light": "Sensor de luz",
+            "src_battery": "Sensor de batería"
+          },
+          "data_description": {
+            "hub": "Grupo dentro de la integración. Sirve para ordenar las plantas por habitaciones, con un hub por habitación. El hub no cambia el área de Home Assistant. Si eliges otro hub para una planta existente, la planta se mueve. Se conservan las entidades, el historial, el área y la imagen.",
+            "name": "Corto y sin la habitación, por ejemplo «Poto izquierda». La habitación se elige más abajo. Los ID de entidad se crean a partir del nombre y no cambian si renombras la planta más adelante.",
+            "species": "Escribe para buscar. La lista se llena de dos maneras: importa una base de datos con unas 5500 especies (icono de engranaje del hub y luego «Importar base de datos de plantas») o configura el acceso a Open Plantbook en los ajustes, así las especies que faltan se buscan allí. Puedes dejar el campo vacío y elegir la especie más tarde. Hasta entonces la planta no tiene límites.",
+            "image_path": "Si arriba falta el campo para subir la imagen, recarga la página (Ctrl+F5) o cierra por completo la aplicación y vuelve a abrirla. Imagen de la carpeta de imágenes o una ruta propia, por ejemplo /local/plant-pictures/monstera.png. Vacía el campo para quitar la imagen.",
+            "area": "Área de Home Assistant a la que se asigna el dispositivo de la planta. Se propone la del sensor o la que comparten todas las plantas del hub.",
+            "labels": "Etiquetas del dispositivo de la planta. Se proponen las que tienen todas las plantas del hub.",
+            "location_note": "Opcional. Lugar exacto en la habitación, por ejemplo «Estante izquierdo». La tarjeta lo muestra junto al nombre.",
+            "src_moisture": "Los cinco sensores son opcionales. Normalmente pertenecen al mismo dispositivo. Si falta uno, esa medición de la planta queda vacía."
+          },
+          "sections": {
+            "own_limits": {
+              "name": "Límites propios",
+              "description": "Solo para esta planta. Los campos vacíos usan los límites de la especie. La especie tiene ahora: {species_limits}",
+              "data": {
+                "moisture_low1": "Humedad (%): baja por debajo de",
+                "moisture_low2": "Humedad (%): críticamente baja por debajo de",
+                "moisture_high1": "Humedad (%): alta por encima de",
+                "moisture_high2": "Humedad (%): críticamente alta por encima de",
+                "conduct_low1": "Conductividad (µS/cm): baja por debajo de",
+                "conduct_low2": "Conductividad (µS/cm): críticamente baja por debajo de",
+                "conduct_high1": "Conductividad (µS/cm): alta por encima de",
+                "conduct_high2": "Conductividad (µS/cm): críticamente alta por encima de",
+                "temp_low1": "Temperatura (°C): baja por debajo de",
+                "temp_low2": "Temperatura (°C): críticamente baja por debajo de",
+                "temp_high1": "Temperatura (°C): alta por encima de",
+                "temp_high2": "Temperatura (°C): críticamente alta por encima de",
+                "light_sum_low1": "Luz al día (mmol/m²): baja por debajo de",
+                "light_sum_low2": "Luz al día (mmol/m²): críticamente baja por debajo de",
+                "light_high1": "Luminosidad (lx): alta por encima de",
+                "light_high2": "Luminosidad (lx): críticamente alta por encima de"
+              }
+            }
+          }
+        },
+        "plantbook": {
+          "title": "Elegir una especie de Open Plantbook",
+          "description": "{count} resultados para «{search}». Los límites de la especie que elijas se guardan en tu archivo de especies propias. Fuente: [Open Plantbook]({url})",
+          "data": {
+            "pid": "Especie"
+          },
+          "data_description": {
+            "pid": "Escribe para buscar."
+          }
+        },
+        "hub": {
+          "title": "Nuevo hub",
+          "description": "El nuevo hub se crea junto con la planta «{name}».",
+          "data": {
+            "hub_name": "Nombre del hub"
+          }
+        },
+        "picture": {
+          "title": "Subir imagen",
+          "description": "Falta el campo para recortar porque la aplicación o el navegador todavía muestra una versión anterior de la página. Lo mejor es cancelar aquí, cerrar por completo la aplicación y volver a abrirla. En un navegador basta con recargar la página. También puedes continuar sin recortar: sube una imagen aquí o deja el campo vacío.",
+          "data": {
+            "image_upload": "Subir imagen"
+          }
+        }
+      },
+      "error": {
+        "name_required": "Introduce un nombre.",
+        "species_required": "Elige una especie.",
+        "species_unknown": "Esta especie no se conoce. Abre el icono de engranaje del hub: allí puedes importar una base de datos con unas 5500 especies, configurar el acceso a Open Plantbook o añadir la especie tú mismo. También puedes dejar el campo vacío y elegir la especie más tarde.",
+        "species_not_found": "Open Plantbook no tiene resultados. Comprueba la ortografía, importa una base de datos de plantas con el icono de engranaje del hub o añade allí la especie tú mismo.",
+        "custom_db_unreadable": "El archivo de especies propias no se puede leer y no se ha modificado. Comprueba si contiene errores de escritura.",
+        "plantbook_auth": "Open Plantbook ha rechazado el acceso. Comprueba el ID de cliente y el secreto de cliente.",
+        "plantbook_rate_limit": "Open Plantbook no acepta más solicitudes en este momento. Inténtalo más tarde.",
+        "plantbook_unreachable": "No se puede acceder a Open Plantbook en este momento.",
+        "picture_invalid": "Este archivo no es una imagen legible. Elige un archivo JPEG, PNG, WebP o GIF.",
+        "hub_exists": "Ya existe un hub con este nombre.",
+        "limits_order": "Los límites no encajan entre sí. De menor a mayor deben ser: críticamente bajo, bajo, alto, críticamente alto. Los campos vacíos usan el valor de la especie."
+      },
+      "abort": {
+        "reconfigure_successful": "Se ha guardado la planta.",
+        "plant_added": "Se ha añadido la planta «{name}».",
+        "plant_moved": "La planta «{name}» está ahora en el hub «{hub}»."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Plant Manager",
+        "menu_options": {
+          "assign": "Asignar habitación y etiquetas a todas las plantas",
+          "settings": "Configuración",
+          "add_species": "Añadir o modificar una especie",
+          "import_database": "Importar base de datos de plantas",
+          "remove_database": "Eliminar la base de datos importada"
+        }
+      },
+      "assign": {
+        "title": "Asignar habitación y etiquetas",
+        "description": "Se aplica a las {count} plantas del hub «{hub}». La habitación sustituye a la actual de cada planta. Si la dejas vacía, no cambia. Las etiquetas se añaden y las existentes se conservan.",
+        "data": {
+          "area": "Habitación",
+          "labels": "Etiquetas"
+        }
+      },
+      "settings": {
+        "title": "Configuración",
+        "description": "Con un acceso gratuito a [Open Plantbook]({url}) puedes buscar especies allí y usar sus límites. El ID de cliente y el secreto de cliente son opcionales. Todos los ajustes se aplican a todos los hubs.",
+        "data": {
+          "custom_db_path": "Archivo de especies propias",
+          "image_base_dir": "Carpeta de imágenes",
+          "plantbook_client_id": "Open Plantbook: ID de cliente",
+          "plantbook_client_secret": "Open Plantbook: secreto de cliente"
+        },
+        "data_description": {
+          "custom_db_path": "Contiene las especies que añades tú mismo o tomas de Open Plantbook. Tienen prioridad sobre las importadas con el mismo nombre. El archivo se crea con tu primera especie propia.",
+          "image_base_dir": "Las imágenes de esta carpeta se pueden elegir en el diálogo de la planta en «Imagen existente». Las imágenes subidas no la necesitan."
+        }
+      },
+      "add_species": {
+        "title": "Añadir o modificar una especie",
+        "description": "Límites por medición. Los campos vacíos no se comprueban. En la luz, «baja» se refiere a la cantidad de luz al día y «alta» a la hora más luminosa.",
+        "data": {
+          "species": "Nombre de la especie (latín)",
+          "moisture_low1": "Humedad (%): baja por debajo de",
+          "moisture_low2": "Humedad (%): críticamente baja por debajo de",
+          "moisture_high1": "Humedad (%): alta por encima de",
+          "moisture_high2": "Humedad (%): críticamente alta por encima de",
+          "conduct_low1": "Conductividad (µS/cm): baja por debajo de",
+          "conduct_low2": "Conductividad (µS/cm): críticamente baja por debajo de",
+          "conduct_high1": "Conductividad (µS/cm): alta por encima de",
+          "conduct_high2": "Conductividad (µS/cm): críticamente alta por encima de",
+          "temp_low1": "Temperatura (°C): baja por debajo de",
+          "temp_low2": "Temperatura (°C): críticamente baja por debajo de",
+          "temp_high1": "Temperatura (°C): alta por encima de",
+          "temp_high2": "Temperatura (°C): críticamente alta por encima de",
+          "light_sum_low1": "Luz al día (mmol/m²): baja por debajo de",
+          "light_sum_low2": "Luz al día (mmol/m²): críticamente baja por debajo de",
+          "light_high1": "Luminosidad (lx): alta por encima de",
+          "light_high2": "Luminosidad (lx): críticamente alta por encima de"
+        }
+      },
+      "import_database": {
+        "title": "Importar base de datos de plantas",
+        "description": "Descarga tú mismo el archivo CSV de [MiFloraDB]({url}) y elígelo aquí. Los valores de la base de datos se usan como límites críticos. El aviso empieza antes, según el margen que definas. Tus propias especies tienen prioridad. Para cambiar solo los márgenes, no elijas ningún archivo.",
+        "data": {
+          "database_file": "Archivo CSV",
+          "margin_moisture": "Margen de humedad",
+          "margin_conduct": "Margen de conductividad",
+          "margin_temp": "Margen de temperatura",
+          "margin_light": "Margen de luz (porcentaje del límite)"
+        }
+      },
+      "import_done": {
+        "title": "Importación terminada",
+        "description": "Especies en la base de datos: {count}\n\nEntradas erróneas omitidas: {skipped}\n\nTus propias especies: {own}. Tienen prioridad sobre las importadas con el mismo nombre y se guardan en {path}. Para usar solo las importadas, indica en la configuración otro archivo que todavía no exista."
+      },
+      "remove_database": {
+        "title": "Eliminar la base de datos importada",
+        "description": "Se eliminan todas las especies importadas. Las plantas con una de estas especies conservan sus mediciones, pero ya no tienen límites. Tus propias especies se mantienen."
+      }
+    },
+    "error": {
+      "species_required": "Introduce el nombre de una especie.",
+      "custom_db_unreadable": "El archivo de especies propias no se puede leer y no se ha modificado. Comprueba si contiene errores de escritura.",
+      "plantbook_auth": "Open Plantbook ha rechazado el acceso. Comprueba el ID de cliente y el secreto de cliente.",
+      "plantbook_rate_limit": "Open Plantbook no acepta más solicitudes en este momento. Inténtalo más tarde.",
+      "plantbook_unreachable": "No se puede acceder a Open Plantbook en este momento.",
+      "database_required": "Elige un archivo CSV.",
+      "database_invalid": "Este archivo no se puede leer. Se espera el archivo CSV de MiFloraDB.",
+      "limits_order": "Los límites no encajan entre sí. De menor a mayor deben ser: críticamente bajo, bajo, alto, críticamente alto. Los campos vacíos usan el valor de la especie.",
+      "nothing_selected": "Elige una habitación o al menos una etiqueta."
+    }
+  },
+  "issues": {
+    "custom_profiles_invalid": {
+      "title": "Errores en el archivo de especies propias",
+      "description": "Se han omitido entradas no válidas en `{path}`: {problems}. Las demás especies siguen funcionando. Corrige el archivo y recarga la integración."
+    },
+    "limits_missing": {
+      "title": "Plantas sin límites",
+      "description": "La especie de estas plantas no se conoce, por lo que no tienen límites ni avisan: {plants}.\n\nHay dos maneras de obtener especies: abre el icono de engranaje de un hub e importa la base de datos de plantas, o configura el acceso a Open Plantbook en los ajustes. Después edita la planta y elige su especie. También puedes añadir allí la especie tú mismo."
+    },
+    "database_outdated": {
+      "title": "Importar de nuevo la base de datos de plantas",
+      "description": "Ahora se mide por la cantidad de luz al día si una planta recibe suficiente luz. Tu importación procede de una versión anterior y no contiene estos valores. Hasta entonces se convierten a partir de los valores en lux, lo que es menos preciso.\n\nAbre el engranaje de un hub, elige «Importar base de datos de plantas» y selecciona de nuevo el mismo archivo CSV. Las plantas y los ajustes se conservan."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Batería"
+      },
+      "moisture": {
+        "name": "Humedad"
+      },
+      "conduct": {
+        "name": "Conductividad"
+      },
+      "temp": {
+        "name": "Temperatura"
+      },
+      "light": {
+        "name": "Luz"
+      },
+      "needs_water": {
+        "name": "Necesitan agua",
+        "unit_of_measurement": "plantas"
+      }
+    }
+  },
+  "selector": {
+    "hub": {
+      "options": {
+        "new_hub": "Crear un nuevo hub …"
+      }
+    }
+  }
+}

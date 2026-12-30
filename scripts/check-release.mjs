@@ -32,7 +32,8 @@ if (notes) {
   process.exit(0);
 }
 
-const folders = ["custom_components/plant_manager/translations", "blueprints/automation/plant_manager"];
+const folders = ["custom_components/plant_manager/translations", "custom_components/plant_manager/blueprints",
+  "blueprints/automation/plant_manager"];
 const snapshot = () => Object.fromEntries(["custom_components/plant_manager/www/plant-manager-card.js",
   ...folders.flatMap((d) => readdirSync(new URL(`../${d}`, import.meta.url)).map((f) => `${d}/${f}`))]
   .map((f) => [f, read(f)]));

@@ -4,6 +4,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
 
+## [2.0.0b5] - 2026-12-30
+
+### Added
+
+- Light is rated by the amount per day, averaged over the last 7 days, instead of the value of the moment. The light that a sensor reports in the dark is subtracted. "Too bright" goes by the brightest hour of the day.
+- Own limits for single plants, in the plant dialog.
+- Room and labels can be set in the plant dialog, and for all plants of a hub at once in its menu.
+- The card shows when a plant was last watered and lists the most urgent plants first, each with its own switch.
+- The card can show all plants of a room, not only of a hub.
+- Card editor: hide single values such as light, move plants to the top or bottom with one click, and give plants another name for this card only. Icons explain themselves when you point at them.
+- Plants without data for 24 hours are shown with the time of the last value.
+- Every hub has a sensor that counts the plants that need water.
+- The integration puts the notification blueprint in place in the system language and updates it. A version changed by hand is never overwritten.
+- Notifications can be limited to hubs and separated by hub, not only by area.
+- The setup asks for plant data before the first hub: import the database, connect Open Plantbook or skip.
+- Dutch, French, Italian, Polish, Portuguese (Brazil) and Spanish, machine translated.
+- After an update, open pages show a note with a button to reload them.
+- Hints about hubs and areas in the dialogs, and suggested colors when you switch on "Customize colors".
+
+### Changed
+
+- Notifications: too low or too high is now chosen per reading and replaces the settings "Values" and "Limits". Automations keep working with their previous selection.
+- The database import now also reads the amount of light. If you imported it before, a repair note asks you to import the file once more.
+
+### Removed
+
+- The 22 built-in species. Species come from Open Plantbook, an imported database or your own file. Plants whose species is no longer known are listed under Repairs.
+
+### Fixed
+
+- The notification blueprint no longer causes the message of the integration Spook about the unknown area `*`.
+
 ## [2.0.0b4] - 2026-12-30
 
 ### Added

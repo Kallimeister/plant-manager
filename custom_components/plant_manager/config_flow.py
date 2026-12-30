@@ -6,6 +6,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import (
+    SOURCE_INTEGRATION_DISCOVERY,
     ConfigEntry,
     ConfigFlow as HAConfigFlow,
     ConfigFlowResult,
@@ -14,6 +15,7 @@ from homeassistant.config_entries import (
     SubentryFlowResult,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -21,13 +23,14 @@ from homeassistant.helpers import (
     selector,
 )
 
-from . import database, hubs, pictures, plantbook
+from . import database, evaluate, hubs, pictures, plantbook
 from .const import (
     CONF_DB_PATH,
     CONF_IMAGE_DIR,
     CONF_PLANTBOOK_ID,
     CONF_PLANTBOOK_SECRET,
     DOMAIN,
+    LIMIT_FIELDS,
     SENSOR_KINDS,
     SUBENTRY_PLANT,
 )
@@ -36,6 +39,8 @@ from .storage import CustomDbError, add_or_update_species, custom_db_path, load_
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 NEW_HUB = "new_hub"
 SOURCE_DOMAINS = ["sensor", "number", "input_number"]
+
+LIMIT_ICONS = {"moisture": ("💧", "%"), "conduct": ("⚡", "µS/cm"), "temp": ("🌡️", "°C"), "light": ("☀️", "")}
 
 # Messwert -> Geräteklassen (beste zuerst) und Namensteile, falls die Klasse fehlt
 SOURCE_HINTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -70,15 +75,35 @@ def _suggest_from_device(hass: HomeAssistant, device_id: str) -> dict[str, Any]:
     device = dr.async_get(hass).async_get(device_id)
     if not device:
         return {}
-    area = ar.async_get(hass).async_get_area(device.area_id) if device.area_id else None
     return {
         "name": device.name_by_user or device.name or "",
-        "location_note": area.name if area else "",
+        "area": device.area_id,
         "sources": {kind: _pick_source(hass, device_id, kind) for kind in SENSOR_KINDS},
     }
 
 
 # ---------- Auswahlfelder ----------
+def _area_name(hass: HomeAssistant, area_id: str | None) -> str:
+    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
+    return area.name if area else ""
+
+
+def _placement_fields() -> dict[Any, Any]:
+    return {
+        vol.Optional("area"): selector.AreaSelector(),
+        vol.Optional("labels"): selector.LabelSelector(selector.LabelSelectorConfig(multiple=True)),
+    }
+
+
+def _access_fields() -> dict[Any, Any]:
+    return {
+        vol.Optional(CONF_PLANTBOOK_ID): str,
+        vol.Optional(CONF_PLANTBOOK_SECRET): selector.TextSelector(
+            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+        ),
+    }
+
+
 def _scan_images(base_dir: str) -> list[selector.SelectOptionDict]:
     base = Path(base_dir)
     if not base.is_dir():
@@ -104,6 +129,53 @@ def _entity_select(device_class: str | None = None) -> selector.EntitySelector:
     if device_class:
         config["device_class"] = device_class
     return selector.EntitySelector(config)
+
+
+def _limit_schema() -> dict[Any, Any]:
+    return {
+        vol.Optional(f"{kind}_{level}"): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=-50 if kind == "temp" else 0, step="any", mode=selector.NumberSelectorMode.BOX,
+            )
+        )
+        for kind, level in LIMIT_FIELDS
+    }
+
+
+def _read_limits(data: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """Ausgefüllte Grenzwertfelder je Messwert."""
+    limits: dict[str, dict[str, float]] = {}
+    for kind, level in LIMIT_FIELDS:
+        if (value := data.get(f"{kind}_{level}")) is not None:
+            limits.setdefault(kind, {})[level] = value
+    return limits
+
+
+def _show_limits(profile: dict[str, Any] | None) -> str:
+    """Grenzwerte einer Art in einer Zeile, ohne Wörter und damit in jeder Sprache lesbar."""
+    if not profile:
+        return "–"
+    parts = []
+    for kind, (icon, unit) in LIMIT_ICONS.items():
+        limits = evaluate.plant_limits(profile, None, kind)
+        shown = {level: f"{value:g}" for level, value in limits.items()}
+        low = " / ".join(shown[level] for level in ("low2", "low1") if level in shown)
+        high = " / ".join(shown[level] for level in ("high1", "high2") if level in shown)
+        if kind == "light":
+            low, high = low and f"{low} mmol/m²", high and f"{high} lx"
+        if low or high:
+            parts.append(f"{icon} {low or '…'} – {high or '…'} {unit}".strip())
+    return " · ".join(parts) or "–"
+
+
+def _limits_in_order(profile: dict[str, Any], own: dict[str, Any] | None = None) -> bool:
+    for kind in SENSOR_KINDS:
+        limits = evaluate.plant_limits(profile, own, kind)
+        # Lichtmenge und Helligkeit haben verschiedene Einheiten und lassen sich nur je Seite vergleichen
+        for side in ("low", "high") if kind == "light" else ("",):
+            if not evaluate.in_order({level: v for level, v in limits.items() if level.startswith(side)}):
+                return False
+    return True
 
 
 class PictureSelector(selector.Selector):
@@ -146,6 +218,16 @@ class PlantFormMixin:
     async def _async_save_plant(self, plant: dict[str, Any], hub: ConfigEntry):
         raise NotImplementedError
 
+    def _placement(self) -> dict[str, Any]:
+        """Vorschlag für Bereich und Labels: Bereich des Sensors, sonst was alle Pflanzen des Hubs haben."""
+        hub = self._default_hub()
+        area, labels = hubs.common_placement(self.hass, hub) if hub else (None, [])
+        return {"area": self._defaults.get("area") or area, "labels": labels}
+
+    def _place(self, entry: ConfigEntry, plant_id: str | None) -> None:
+        """Bereich und Labels nur beim Speichern setzen, danach gelten Änderungen am Gerät."""
+        hubs.place_plant(self.hass, entry, plant_id, self._input.get("area"), self._input.get("labels") or [])
+
     def _hub_field(self) -> dict[Any, Any]:
         """Hub der Pflanze, immer mit der Möglichkeit, einen neuen anzulegen."""
         default = self._default_hub()
@@ -163,7 +245,7 @@ class PlantFormMixin:
         }
 
     async def async_step_hub(self, user_input: dict[str, Any] | None = None):
-        """Name für einen neuen Hub, vorgeschlagen wird der Standort der Pflanze."""
+        """Name für einen neuen Hub, vorgeschlagen wird der Raum der Pflanze."""
         errors: dict[str, str] = {}
         if user_input is not None:
             if not (name := user_input["hub_name"].strip()):
@@ -172,8 +254,8 @@ class PlantFormMixin:
                 errors["hub_name"] = "hub_exists"
             else:
                 return await self._async_save_plant(self._plant, await hubs.async_new_hub(self.hass, name))
-        location = self._plant["location_note"]
-        suggested = "" if hubs.find_hub(self.hass, location) else location
+        names = _area_name(self.hass, self._input.get("area")), self._plant["location_note"]
+        suggested = next((name for name in names if name and not hubs.find_hub(self.hass, name)), "")
         return self.async_show_form(
             step_id="hub",
             data_schema=self.add_suggested_values_to_schema(
@@ -191,9 +273,9 @@ class PlantFormMixin:
             species = (user_input.get("species") or "").strip()
             if not user_input["name"].strip():
                 errors["name"] = "name_required"
-            elif not species:
-                errors["species"] = "species_required"
-            elif species in await self._async_species() or species == self._defaults.get("species"):
+            elif not await self._async_limits_in_order(species):
+                errors["base"] = "limits_order"
+            elif not species or species in await self._async_species() or species == self._defaults.get("species"):
                 if await self._async_take_upload(errors):
                     return await self._async_finish(species)
             elif not plantbook.credentials(self.hass):
@@ -232,25 +314,34 @@ class PlantFormMixin:
         fields: dict[Any, Any] = {
             **self._hub_field(),
             vol.Required("name"): str,
-            # Nicht als Pflichtfeld: Sonst wählt Home Assistant die erste Art der Liste vor
+            # Freiwillig: Ohne importierte Datenbank ist die Liste am Anfang leer
             vol.Optional("species"): _search_select(sorted(await self._async_species(), key=str.lower)),
             vol.Optional("image_upload"): PictureSelector(field),
             vol.Optional("image_path"): _search_select(images),
+            **_placement_fields(),
             vol.Optional("location_note"): str,
             vol.Optional("src_moisture"): _entity_select(),
             vol.Optional("src_conduct"): _entity_select(),
             vol.Optional("src_temp"): _entity_select("temperature"),
             vol.Optional("src_light"): _entity_select("illuminance"),
             vol.Optional("src_battery"): _entity_select("battery"),
+            vol.Optional("own_limits"): section(vol.Schema(_limit_schema()), {"collapsed": True}),
         }
+        placeholders["species_limits"] = _show_limits((await self._async_species()).get(plant.get("species")))
         if user_input and "image_upload" in errors:  # die Datei ist verbraucht
             user_input = {key: value for key, value in user_input.items() if key != "image_upload"}
         suggested = user_input or {
             "name": plant.get("name"),
             "species": plant.get("species"),
             "image_path": picture,
+            **self._placement(),
             "location_note": plant.get("location_note"),
             **{f"src_{kind}": sources.get(kind) for kind in SENSOR_KINDS},
+            "own_limits": {
+                f"{kind}_{level}": value
+                for kind, levels in (plant.get("limits") or {}).items()
+                for level, value in levels.items()
+            },
         }
         return self.async_show_form(
             step_id="plant",
@@ -291,6 +382,11 @@ class PlantFormMixin:
                 "url": "https://open.plantbook.io",
             },
         )
+
+    async def _async_limits_in_order(self, species: str) -> bool:
+        """Eigene Grenzen müssen untereinander und zu den übrigen der Art passen."""
+        own = _read_limits(self._input.get("own_limits") or {})
+        return _limits_in_order((await self._async_species()).get(species) or {}, own)
 
     async def _async_species(self) -> dict[str, Any]:
         if profiles := self.hass.data.get(DOMAIN, {}).get("profiles"):
@@ -348,6 +444,7 @@ class PlantFormMixin:
             "image_path": picture,
             "location_note": (data.get("location_note") or "").strip(),
             "sources": {kind: data.get(f"src_{kind}") for kind in SENSOR_KINDS},
+            "limits": _read_limits(data.get("own_limits") or {}),
         }
         if "image_upload" not in data:  # Das eigene Feld meldet immer einen Wert, es wurde nicht geladen
             return await self.async_step_picture()
@@ -427,10 +524,18 @@ class PlantSubentryFlow(PlantFormMixin, ConfigSubentryFlow):
         self._defaults = dict(self._get_reconfigure_subentry().data)
         return await self.async_step_plant()
 
+    def _placement(self) -> dict[str, Any]:
+        if self.source != "reconfigure":
+            return super()._placement()
+        plant = self._get_reconfigure_subentry()
+        device = hubs.plant_device(self.hass, self._target_entry({}), plant.unique_id)
+        return {"area": device.area_id, "labels": sorted(device.labels)} if device else {}
+
     async def _async_save_plant(self, plant: dict[str, Any], hub: ConfigEntry) -> SubentryFlowResult:
         entry = self._target_entry({})
         if self.source == "reconfigure":
             subentry = self._get_reconfigure_subentry()
+            self._place(entry, subentry.unique_id)
             if hub is entry:
                 return self.async_update_and_abort(entry, subentry, title=plant["name"], data=plant)
             await hubs.async_move_plant(self.hass, entry, subentry, hub, plant)
@@ -438,19 +543,164 @@ class PlantSubentryFlow(PlantFormMixin, ConfigSubentryFlow):
                 reason="plant_moved", description_placeholders={"name": plant["name"], "hub": hub.title}
             )
         if hub is entry:
-            return self.async_create_entry(
-                title=plant["name"], data=plant, unique_id=hubs.new_plant_id(entry, plant["name"])
-            )
+            plant_id = hubs.new_plant_id(entry, plant["name"])
+            self._place(entry, plant_id)
+            return self.async_create_entry(title=plant["name"], data=plant, unique_id=plant_id)
+        self._place(hub, hubs.new_plant_id(hub, plant["name"]))
         hubs.add_plant(self.hass, hub, plant)
         return self.async_abort(reason="plant_added", description_placeholders={"name": plant["name"]})
 
 
+# ---------- Pflanzendatenbank importieren, bei der Einrichtung oder später ----------
+class ImportMixin:
+    hass: HomeAssistant
+    _imported: tuple[int, list[str]]
+    _first_setup = False
+
+    async def _async_imported(self) -> ConfigFlowResult:
+        raise NotImplementedError
+
+    def _margins(self) -> dict[str, float] | None:
+        """Abstände der importierten Datenbank, None ohne Import."""
+        return self.hass.data.get(DOMAIN, {}).get("profiles", {}).get("margins")
+
+    async def async_step_import_database(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Selbst heruntergeladene CSV-Datei mit Arten übernehmen."""
+        errors: dict[str, str] = {}
+        margins = self._margins()
+        if user_input is not None:
+            file_id = user_input.get("database_file")
+            if not file_id and not margins:
+                if self._first_setup:
+                    return await self.async_step_start()
+                errors["database_file"] = "database_required"
+            else:
+                try:
+                    self._imported = await self.hass.async_add_executor_job(
+                        database.import_database, self.hass, file_id,
+                        {kind: user_input[f"margin_{kind}"] for kind in database.DEFAULT_MARGINS},
+                    )
+                except database.DatabaseError:
+                    errors["database_file"] = "database_invalid"
+                else:
+                    return await self.async_step_import_done()
+
+        shown = margins or database.DEFAULT_MARGINS
+        schema = vol.Schema({
+            vol.Optional("database_file"): selector.FileSelector(
+                selector.FileSelectorConfig(accept=database.ACCEPT)
+            ),
+            **{
+                vol.Required(f"margin_{kind}", default=shown[kind]): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0, max=most, step="any", unit_of_measurement=unit,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                )
+                for kind, most, unit in (
+                    ("moisture", 50, "%"), ("conduct", 2000, "µS/cm"), ("temp", 20, "°C"), ("light", 50, "%"),
+                )
+            },
+        })
+        return self.async_show_form(
+            step_id="import_database",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or {}),
+            errors=errors,
+            description_placeholders={"url": database.DOWNLOAD_URL},
+        )
+
+    async def async_step_import_done(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ergebnis des Imports anzeigen."""
+        if user_input is not None:
+            return await self._async_imported()
+        count, skipped = self._imported
+        path = custom_db_path(self.hass, hubs.shared_options(self.hass))
+        merged, _ = await self.hass.async_add_executor_job(
+            load_and_merge_profiles, path, database.database_path(self.hass)
+        )
+        if DOMAIN in self.hass.data:  # ohne Hub lädt sonst niemand die neuen Arten
+            self.hass.data[DOMAIN]["profiles"] = merged
+        names = ", ".join(skipped[:10]) + (", …" if len(skipped) > 10 else "")
+        return self.async_show_form(
+            step_id="import_done",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "count": str(count),
+                "skipped": f"{len(skipped)} ({names})" if skipped else "0",
+                "own": str(sum(origin == "own" for origin in merged["origins"].values())),
+                "path": str(path),
+            },
+        )
+
+
 # ---------- Integration einrichten, Vorschläge annehmen ----------
-class ConfigFlow(PlantFormMixin, HAConfigFlow, domain=DOMAIN):
+class ConfigFlow(ImportMixin, PlantFormMixin, HAConfigFlow, domain=DOMAIN):
     VERSION = 1
     MINOR_VERSION = 2  # 2: jede Pflanze ist ein eigener Untereintrag
+    _first_setup = True
+    _start_done = False  # Frage nach Pflanzendaten beantwortet
+    _access_kept = False
+
+    # ----- Vor dem ersten Hub: Woher kommen die Arten? -----
+    async def _async_needs_data(self) -> bool:
+        return not self._start_done and not hubs.hubs(self.hass) and not await self._async_species()
+
+    async def async_step_start(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(
+            step_id="start", menu_options=["import_database", "plantbook_access", "skip_data"]
+        )
+
+    async def async_step_skip_data(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Weiter mit dem ersten Hub oder der vorgeschlagenen Pflanze."""
+        self._start_done = True
+        if self.source == SOURCE_INTEGRATION_DISCOVERY:
+            return await self.async_step_plant()
+        return await self.async_step_user()
+
+    async def _async_imported(self) -> ConfigFlowResult:
+        return await self.async_step_skip_data()
+
+    async def async_step_plantbook_access(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Zugang prüfen und merken, gespeichert wird er mit dem ersten Hub."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            client_id = (user_input.get(CONF_PLANTBOOK_ID) or "").strip()
+            secret = (user_input.get(CONF_PLANTBOOK_SECRET) or "").strip()
+            if not client_id and not secret:
+                return await self.async_step_start()
+            try:
+                await plantbook.async_token(self.hass, client_id, secret)
+            except plantbook.PlantbookError as err:
+                errors["base"] = str(err)
+            else:
+                self.hass.data[hubs.FIRST_OPTIONS] = {
+                    CONF_PLANTBOOK_ID: client_id, CONF_PLANTBOOK_SECRET: secret,
+                }
+                self._access_kept = True
+                return await self.async_step_skip_data()
+        return self.async_show_form(
+            step_id="plantbook_access",
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(_access_fields()), user_input or {}),
+            errors=errors,
+            description_placeholders={"url": "https://open.plantbook.io"},
+        )
+
+    @callback
+    def async_remove(self) -> None:
+        super().async_remove()
+        if self._access_kept:
+            self.hass.data.pop(hubs.FIRST_OPTIONS, None)
+
+    async def async_step_plant(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is None and await self._async_needs_data():
+            return await self.async_step_start()
+        return await super().async_step_plant(user_input)
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is None and await self._async_needs_data():
+            return await self.async_step_start()
         errors: dict[str, str] = {}
         if user_input is not None:
             if not (name := user_input["hub_name"].strip()):
@@ -494,10 +744,11 @@ class ConfigFlow(PlantFormMixin, HAConfigFlow, domain=DOMAIN):
     def _default_hub(self) -> ConfigEntry | None:
         """Der Hub, der wie der Bereich des Sensors heißt, sonst der allgemeine, None ohne Hub."""
         entries = hubs.hubs(self.hass)
-        area = self._defaults["location_note"].strip().casefold()
+        area = _area_name(self.hass, self._defaults.get("area")).strip().casefold()
         return next((e for e in entries if e.title.strip().casefold() == area), entries[0] if entries else None)
 
     async def _async_save_plant(self, plant: dict[str, Any], hub: ConfigEntry) -> ConfigFlowResult:
+        self._place(hub, hubs.new_plant_id(hub, plant["name"]))
         hubs.add_plant(self.hass, hub, plant)
         return self.async_abort(reason="plant_added", description_placeholders={"name": plant["name"]})
 
@@ -515,90 +766,44 @@ class ConfigFlow(PlantFormMixin, HAConfigFlow, domain=DOMAIN):
 
 
 # ---------- Einstellungen und eigene Arten ----------
-class OptionsFlowHandler(OptionsFlow):
-    _imported: tuple[int, list[str]]
+class OptionsFlowHandler(ImportMixin, OptionsFlow):
+    async def _async_imported(self) -> ConfigFlowResult:
+        return self._finish_species()
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         menu = ["settings", "add_species", "import_database"]
+        if self.config_entry.subentries:
+            menu.insert(0, "assign")
         if self._margins():
             menu.append("remove_database")
         return self.async_show_menu(step_id="init", menu_options=menu)
 
-    def _margins(self) -> dict[str, float] | None:
-        """Abstände der importierten Datenbank, None ohne Import."""
-        return self.hass.data.get(DOMAIN, {}).get("profiles", {}).get("margins")
+    async def async_step_assign(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Bereich und Labels für alle Pflanzen des Hubs auf einmal."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            area, labels = user_input.get("area"), user_input.get("labels") or []
+            if area or labels:
+                hubs.assign_all(self.hass, self.config_entry, area, labels)
+                return self.async_create_entry(data=dict(self.config_entry.options))
+            errors["base"] = "nothing_selected"
+        area, labels = hubs.common_placement(self.hass, self.config_entry)
+        return self.async_show_form(
+            step_id="assign",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(_placement_fields()), user_input or {"area": area, "labels": labels}
+            ),
+            errors=errors,
+            description_placeholders={
+                "hub": self.config_entry.title, "count": str(len(self.config_entry.subentries)),
+            },
+        )
 
     def _finish_species(self) -> ConfigFlowResult:
         """Abschließen und alle Einträge neu laden, denn die Arten gelten für alle."""
         for entry in self.hass.config_entries.async_loaded_entries(DOMAIN):
             self.hass.config_entries.async_schedule_reload(entry.entry_id)
         return self.async_create_entry(data=dict(self.config_entry.options))
-
-    async def async_step_import_database(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Selbst heruntergeladene CSV-Datei mit Arten übernehmen."""
-        errors: dict[str, str] = {}
-        margins = self._margins()
-        if user_input is not None:
-            file_id = user_input.get("database_file")
-            if not file_id and not margins:
-                errors["database_file"] = "database_required"
-            else:
-                try:
-                    self._imported = await self.hass.async_add_executor_job(
-                        database.import_database, self.hass, file_id,
-                        {kind: user_input[f"margin_{kind}"] for kind in database.DEFAULT_MARGINS},
-                    )
-                except database.DatabaseError:
-                    errors["database_file"] = "database_invalid"
-                else:
-                    return await self.async_step_import_done()
-
-        shown = margins or database.DEFAULT_MARGINS
-        schema = vol.Schema({
-            vol.Optional("database_file"): selector.FileSelector(
-                selector.FileSelectorConfig(accept=database.ACCEPT)
-            ),
-            **{
-                vol.Required(f"margin_{kind}", default=shown[kind]): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0, max=most, step="any", unit_of_measurement=unit,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                )
-                for kind, most, unit in (
-                    ("moisture", 50, "%"), ("conduct", 2000, "µS/cm"), ("temp", 20, "°C"), ("light", 50, "%"),
-                )
-            },
-        })
-        return self.async_show_form(
-            step_id="import_database",
-            data_schema=self.add_suggested_values_to_schema(schema, user_input or {}),
-            errors=errors,
-            description_placeholders={"url": "https://github.com/khronimo/MiFloraDB"},
-        )
-
-    async def async_step_import_done(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Ergebnis des Imports anzeigen."""
-        if user_input is not None:
-            return self._finish_species()
-        count, skipped = self._imported
-        path = custom_db_path(self.hass, hubs.shared_options(self.hass))
-        merged, _ = await self.hass.async_add_executor_job(
-            load_and_merge_profiles, path, database.database_path(self.hass)
-        )
-        names = ", ".join(skipped[:10]) + (", …" if len(skipped) > 10 else "")
-        return self.async_show_form(
-            step_id="import_done",
-            data_schema=vol.Schema({}),
-            description_placeholders={
-                "count": str(count),
-                "skipped": f"{len(skipped)} ({names})" if skipped else "0",
-                "own": str(sum(origin == "own" for origin in merged["origins"].values())),
-                "path": str(path),
-            },
-        )
 
     async def async_step_remove_database(
         self, user_input: dict[str, Any] | None = None
@@ -636,10 +841,7 @@ class OptionsFlowHandler(OptionsFlow):
                 CONF_IMAGE_DIR,
                 default=options.get(CONF_IMAGE_DIR) or self.hass.config.path("www", "plant-pictures"),
             ): str,
-            vol.Optional(CONF_PLANTBOOK_ID): str,
-            vol.Optional(CONF_PLANTBOOK_SECRET): selector.TextSelector(
-                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
-            ),
+            **_access_fields(),
         })
         return self.async_show_form(
             step_id="settings",
@@ -651,42 +853,25 @@ class OptionsFlowHandler(OptionsFlow):
     async def async_step_add_species(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Grenzwerte einer Art: low1/high1 = Warnung, low2/high2 = kritisch."""
         errors: dict[str, str] = {}
-        kinds = [kind for kind in SENSOR_KINDS if kind != "battery"]
-        levels = ("low1", "low2", "high1", "high2")
         if user_input is not None:
             if not (species := user_input["species"].strip()):
                 errors["species"] = "species_required"
             else:
-                profile: dict[str, Any] = {}
-                for kind in kinds:
-                    limits = {
-                        level: user_input[f"{kind}_{level}"]
-                        for level in levels
-                        if user_input.get(f"{kind}_{level}") is not None
-                    }
-                    if "low1" in limits:
-                        limits["min"] = limits["low1"]
-                    if "high1" in limits:
-                        limits["max"] = limits["high1"]
-                    profile[kind] = limits
-                try:
-                    await self.hass.async_add_executor_job(
-                        add_or_update_species,
-                        custom_db_path(self.hass, hubs.shared_options(self.hass)), species, profile,
-                    )
-                except CustomDbError:
-                    errors["base"] = "custom_db_unreadable"
+                profile = _read_limits(user_input)
+                if not _limits_in_order(profile):
+                    errors["base"] = "limits_order"
                 else:
-                    return self._finish_species()
+                    try:
+                        await self.hass.async_add_executor_job(
+                            add_or_update_species,
+                            custom_db_path(self.hass, hubs.shared_options(self.hass)), species, profile,
+                        )
+                    except CustomDbError:
+                        errors["base"] = "custom_db_unreadable"
+                    else:
+                        return self._finish_species()
 
-        schema = vol.Schema({
-            vol.Required("species"): str,
-            **{
-                vol.Optional(f"{kind}_{level}"): vol.Coerce(float)
-                for kind in kinds
-                for level in levels
-            },
-        })
+        schema = vol.Schema({vol.Required("species"): str, **_limit_schema()})
         return self.async_show_form(
             step_id="add_species",
             data_schema=self.add_suggested_values_to_schema(schema, user_input or {}),

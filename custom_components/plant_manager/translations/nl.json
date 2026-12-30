@@ -1,0 +1,389 @@
+{
+  "title": "Plant Manager",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "start": {
+        "title": "Plantgegevens",
+        "description": "Om je te waarschuwen heeft Plant Manager de grenzen van de plantensoorten nodig. Er zijn twee bronnen:\n\n**Plantendatabase:** ongeveer 5.500 soorten in één keer. Je downloadt het bestand één keer zelf, zonder account.\n\n**Open Plantbook:** soorten afzonderlijk zoeken, met gratis toegang.\n\nHet tandwiel van de hub biedt beide ook later aan.",
+        "menu_options": {
+          "import_database": "Plantendatabase importeren",
+          "plantbook_access": "Open Plantbook verbinden",
+          "skip_data": "Doorgaan zonder plantgegevens"
+        }
+      },
+      "import_database": {
+        "title": "Plantendatabase importeren",
+        "description": "Open [dit bestand van MiFloraDB]({url}), sla het op met het pictogram ‘Download raw file’ rechtsboven en kies het hier. De waarden uit de database gelden als kritieke grenzen. De waarschuwing begint eerder, met de ingestelde marge. Zonder bestand ga je terug naar de keuze.",
+        "data": {
+          "database_file": "CSV-bestand",
+          "margin_moisture": "Marge voor vocht",
+          "margin_conduct": "Marge voor geleidbaarheid",
+          "margin_temp": "Marge voor temperatuur",
+          "margin_light": "Marge voor licht (percentage van de grens)"
+        }
+      },
+      "plantbook_access": {
+        "title": "Open Plantbook verbinden",
+        "description": "Meld je gratis aan bij [Open Plantbook]({url}) en vul client-ID en client secret in. Daarna kun je in het plantvenster soorten zoeken. Met lege velden ga je terug naar de keuze.",
+        "data": {
+          "plantbook_client_id": "Open Plantbook: client-ID",
+          "plantbook_client_secret": "Open Plantbook: client secret"
+        }
+      },
+      "user": {
+        "title": "Hub aanmaken",
+        "description": "Met hubs kun je je planten per ruimte ordenen, bijvoorbeeld een hub ‘Woonkamer’ en een hub ‘Keuken’. Eén hub voor alle planten is ook prima. De hub is niet de ruimte in Home Assistant, die kies je per plant of voor de hele hub tegelijk.",
+        "data": {
+          "hub_name": "Naam van de hub"
+        }
+      },
+      "plant": {
+        "title": "Plantensensor gevonden: {name}",
+        "description": "Deze sensor hoort nog niet bij een plant. Maak hier de bijbehorende plant aan.",
+        "data": {
+          "hub": "Hub",
+          "name": "Naam",
+          "species": "Soort (Latijnse naam)",
+          "image_upload": "Afbeelding",
+          "image_path": "Bestaande afbeelding",
+          "area": "Ruimte",
+          "labels": "Labels",
+          "location_note": "Locatie",
+          "src_moisture": "Bodemvochtsensor",
+          "src_conduct": "Geleidbaarheidssensor",
+          "src_temp": "Temperatuursensor",
+          "src_light": "Lichtsensor",
+          "src_battery": "Batterijsensor"
+        },
+        "data_description": {
+          "hub": "Groep binnen de integratie. Je kunt er de planten per ruimte mee ordenen, met één hub per ruimte. De hub verandert de ruimte in Home Assistant niet.",
+          "name": "Kort en zonder de ruimte, bijvoorbeeld \"Pothos links\". De ruimte kies je verderop. De entiteits-ID's worden van de naam afgeleid en blijven gelijk als je de plant later hernoemt.",
+          "species": "Typ om te zoeken. De lijst vul je op twee manieren: importeer een plantendatabase met ongeveer 5.500 soorten (tandwielpictogram van de hub, daarna \"Plantendatabase importeren\") of stel in de instellingen toegang tot Open Plantbook in, dan worden ontbrekende soorten daar gezocht. Je kunt het veld leeg laten en de soort later kiezen. Tot dan heeft de plant geen grenzen.",
+          "image_path": "Ontbreekt hierboven het veld om te uploaden, herlaad dan de pagina (Ctrl+F5) of sluit de app volledig en open die opnieuw. Afbeelding uit de afbeeldingenmap of een eigen pad, bijvoorbeeld /local/plant-pictures/monstera.png. Maak het veld leeg om de afbeelding te verwijderen.",
+          "area": "Ruimte in Home Assistant waaraan het apparaat van de plant wordt toegewezen. De ruimte van de sensor wordt voorgesteld, of die van alle planten in de hub.",
+          "labels": "Labels voor het apparaat van de plant. De labels die alle planten van de hub hebben, worden voorgesteld.",
+          "location_note": "Optioneel. Precieze plek in de ruimte, bijvoorbeeld \"Plank links\". De kaart toont deze naast de naam.",
+          "src_moisture": "Alle vijf sensoren zijn optioneel. Meestal horen ze bij hetzelfde apparaat. Als er een ontbreekt, blijft die meetwaarde van de plant leeg."
+        },
+        "sections": {
+          "own_limits": {
+            "name": "Eigen grenzen",
+            "description": "Alleen voor deze plant. Lege velden gebruiken de grenzen van de soort. De soort heeft nu: {species_limits}",
+            "data": {
+              "moisture_low1": "Vocht (%): laag onder",
+              "moisture_low2": "Vocht (%): kritiek laag onder",
+              "moisture_high1": "Vocht (%): hoog boven",
+              "moisture_high2": "Vocht (%): kritiek hoog boven",
+              "conduct_low1": "Geleidbaarheid (µS/cm): laag onder",
+              "conduct_low2": "Geleidbaarheid (µS/cm): kritiek laag onder",
+              "conduct_high1": "Geleidbaarheid (µS/cm): hoog boven",
+              "conduct_high2": "Geleidbaarheid (µS/cm): kritiek hoog boven",
+              "temp_low1": "Temperatuur (°C): laag onder",
+              "temp_low2": "Temperatuur (°C): kritiek laag onder",
+              "temp_high1": "Temperatuur (°C): hoog boven",
+              "temp_high2": "Temperatuur (°C): kritiek hoog boven",
+              "light_sum_low1": "Licht per dag (mmol/m²): laag onder",
+              "light_sum_low2": "Licht per dag (mmol/m²): kritiek laag onder",
+              "light_high1": "Helderheid (lx): hoog boven",
+              "light_high2": "Helderheid (lx): kritiek hoog boven"
+            }
+          }
+        }
+      },
+      "plantbook": {
+        "title": "Kies een soort uit Open Plantbook",
+        "description": "{count} resultaten voor \"{search}\". De grenzen van de gekozen soort worden in je bestand met eigen soorten opgeslagen. Bron: [Open Plantbook]({url})",
+        "data": {
+          "pid": "Soort"
+        },
+        "data_description": {
+          "pid": "Typ om te zoeken."
+        }
+      },
+      "hub": {
+        "title": "Nieuwe hub",
+        "description": "De nieuwe hub wordt samen met de plant \"{name}\" aangemaakt.",
+        "data": {
+          "hub_name": "Naam van de hub"
+        }
+      },
+      "picture": {
+        "title": "Afbeelding uploaden",
+        "description": "Het veld voor bijsnijden ontbreekt, omdat de app of de browser nog een oudere versie van de pagina toont. Je kunt hier het beste annuleren, de app volledig sluiten en opnieuw openen. In een browser is de pagina herladen genoeg. Je kunt ook doorgaan zonder bijsnijden: upload hier een afbeelding of laat het veld leeg.",
+        "data": {
+          "image_upload": "Afbeelding uploaden"
+        }
+      },
+      "import_done": {
+        "title": "Import voltooid",
+        "description": "Soorten in de database: {count}\n\nOvergeslagen foutieve regels: {skipped}\n\nJe eigen soorten: {own}. Ze gaan voor op geïmporteerde soorten met dezelfde naam en staan in {path}. Wil je alleen de geïmporteerde gebruiken, vul dan in de instellingen een ander bestand in dat nog niet bestaat."
+      }
+    },
+    "error": {
+      "name_required": "Vul een naam in.",
+      "species_required": "Kies een soort.",
+      "species_unknown": "Deze soort is niet bekend. Open het tandwielpictogram van de hub: daar kun je een plantendatabase met ongeveer 5.500 soorten importeren, toegang tot Open Plantbook instellen of de soort zelf toevoegen. Je kunt het veld ook leeg laten en de soort later kiezen.",
+      "species_not_found": "Open Plantbook heeft hiervoor niets gevonden. Controleer de spelling, importeer een plantendatabase via het tandwielpictogram van de hub of voeg de soort daar zelf toe.",
+      "custom_db_unreadable": "Het bestand met eigen soorten kan niet worden gelezen en is niet gewijzigd. Controleer het op typefouten.",
+      "plantbook_auth": "Open Plantbook heeft de toegang geweigerd. Controleer de client-ID en het client secret.",
+      "plantbook_rate_limit": "Open Plantbook accepteert op dit moment geen verzoeken meer. Probeer het later opnieuw.",
+      "plantbook_unreachable": "Open Plantbook is op dit moment niet bereikbaar.",
+      "picture_invalid": "Dit bestand is geen leesbare afbeelding. Kies een JPEG-, PNG-, WebP- of GIF-bestand.",
+      "hub_exists": "Er bestaat al een hub met deze naam.",
+      "limits_order": "De grenzen passen niet bij elkaar. Van klein naar groot hoort het zo: kritiek laag, laag, hoog, kritiek hoog. Lege velden gebruiken de waarde van de soort.",
+      "database_invalid": "Dit bestand kan niet worden gelezen. Het CSV-bestand van MiFloraDB wordt verwacht."
+    },
+    "abort": {
+      "already_configured": "Deze sensor is al in gebruik of wordt genegeerd.",
+      "already_in_progress": "Deze sensor wordt al ingesteld.",
+      "no_device": "De sensor bestaat niet meer.",
+      "plant_added": "De plant \"{name}\" is toegevoegd."
+    }
+  },
+  "config_subentries": {
+    "plant": {
+      "entry_type": "Plant",
+      "initiate_flow": {
+        "user": "Plant toevoegen",
+        "reconfigure": "Plant bewerken"
+      },
+      "step": {
+        "user": {
+          "title": "Plant toevoegen",
+          "description": "Met een sensorapparaat worden naam, ruimte en sensoren voorgesteld. Zonder apparaat vul je alles zelf in.",
+          "data": {
+            "source_device": "Sensorapparaat"
+          }
+        },
+        "plant": {
+          "title": "Plant",
+          "data": {
+            "hub": "Hub",
+            "name": "Naam",
+            "species": "Soort (Latijnse naam)",
+            "image_upload": "Afbeelding",
+            "image_path": "Bestaande afbeelding",
+            "area": "Ruimte",
+            "labels": "Labels",
+            "location_note": "Locatie",
+            "src_moisture": "Bodemvochtsensor",
+            "src_conduct": "Geleidbaarheidssensor",
+            "src_temp": "Temperatuursensor",
+            "src_light": "Lichtsensor",
+            "src_battery": "Batterijsensor"
+          },
+          "data_description": {
+            "hub": "Groep binnen de integratie. Je kunt er de planten per ruimte mee ordenen, met één hub per ruimte. De hub verandert de ruimte in Home Assistant niet. Kies je voor een bestaande plant een andere hub, dan wordt de plant verplaatst. Entiteiten, geschiedenis, ruimte en afbeelding blijven behouden.",
+            "name": "Kort en zonder de ruimte, bijvoorbeeld \"Pothos links\". De ruimte kies je verderop. De entiteits-ID's worden van de naam afgeleid en blijven gelijk als je de plant later hernoemt.",
+            "species": "Typ om te zoeken. De lijst vul je op twee manieren: importeer een plantendatabase met ongeveer 5.500 soorten (tandwielpictogram van de hub, daarna \"Plantendatabase importeren\") of stel in de instellingen toegang tot Open Plantbook in, dan worden ontbrekende soorten daar gezocht. Je kunt het veld leeg laten en de soort later kiezen. Tot dan heeft de plant geen grenzen.",
+            "image_path": "Ontbreekt hierboven het veld om te uploaden, herlaad dan de pagina (Ctrl+F5) of sluit de app volledig en open die opnieuw. Afbeelding uit de afbeeldingenmap of een eigen pad, bijvoorbeeld /local/plant-pictures/monstera.png. Maak het veld leeg om de afbeelding te verwijderen.",
+            "area": "Ruimte in Home Assistant waaraan het apparaat van de plant wordt toegewezen. De ruimte van de sensor wordt voorgesteld, of die van alle planten in de hub.",
+            "labels": "Labels voor het apparaat van de plant. De labels die alle planten van de hub hebben, worden voorgesteld.",
+            "location_note": "Optioneel. Precieze plek in de ruimte, bijvoorbeeld \"Plank links\". De kaart toont deze naast de naam.",
+            "src_moisture": "Alle vijf sensoren zijn optioneel. Meestal horen ze bij hetzelfde apparaat. Als er een ontbreekt, blijft die meetwaarde van de plant leeg."
+          },
+          "sections": {
+            "own_limits": {
+              "name": "Eigen grenzen",
+              "description": "Alleen voor deze plant. Lege velden gebruiken de grenzen van de soort. De soort heeft nu: {species_limits}",
+              "data": {
+                "moisture_low1": "Vocht (%): laag onder",
+                "moisture_low2": "Vocht (%): kritiek laag onder",
+                "moisture_high1": "Vocht (%): hoog boven",
+                "moisture_high2": "Vocht (%): kritiek hoog boven",
+                "conduct_low1": "Geleidbaarheid (µS/cm): laag onder",
+                "conduct_low2": "Geleidbaarheid (µS/cm): kritiek laag onder",
+                "conduct_high1": "Geleidbaarheid (µS/cm): hoog boven",
+                "conduct_high2": "Geleidbaarheid (µS/cm): kritiek hoog boven",
+                "temp_low1": "Temperatuur (°C): laag onder",
+                "temp_low2": "Temperatuur (°C): kritiek laag onder",
+                "temp_high1": "Temperatuur (°C): hoog boven",
+                "temp_high2": "Temperatuur (°C): kritiek hoog boven",
+                "light_sum_low1": "Licht per dag (mmol/m²): laag onder",
+                "light_sum_low2": "Licht per dag (mmol/m²): kritiek laag onder",
+                "light_high1": "Helderheid (lx): hoog boven",
+                "light_high2": "Helderheid (lx): kritiek hoog boven"
+              }
+            }
+          }
+        },
+        "plantbook": {
+          "title": "Kies een soort uit Open Plantbook",
+          "description": "{count} resultaten voor \"{search}\". De grenzen van de gekozen soort worden in je bestand met eigen soorten opgeslagen. Bron: [Open Plantbook]({url})",
+          "data": {
+            "pid": "Soort"
+          },
+          "data_description": {
+            "pid": "Typ om te zoeken."
+          }
+        },
+        "hub": {
+          "title": "Nieuwe hub",
+          "description": "De nieuwe hub wordt samen met de plant \"{name}\" aangemaakt.",
+          "data": {
+            "hub_name": "Naam van de hub"
+          }
+        },
+        "picture": {
+          "title": "Afbeelding uploaden",
+          "description": "Het veld voor bijsnijden ontbreekt, omdat de app of de browser nog een oudere versie van de pagina toont. Je kunt hier het beste annuleren, de app volledig sluiten en opnieuw openen. In een browser is de pagina herladen genoeg. Je kunt ook doorgaan zonder bijsnijden: upload hier een afbeelding of laat het veld leeg.",
+          "data": {
+            "image_upload": "Afbeelding uploaden"
+          }
+        }
+      },
+      "error": {
+        "name_required": "Vul een naam in.",
+        "species_required": "Kies een soort.",
+        "species_unknown": "Deze soort is niet bekend. Open het tandwielpictogram van de hub: daar kun je een plantendatabase met ongeveer 5.500 soorten importeren, toegang tot Open Plantbook instellen of de soort zelf toevoegen. Je kunt het veld ook leeg laten en de soort later kiezen.",
+        "species_not_found": "Open Plantbook heeft hiervoor niets gevonden. Controleer de spelling, importeer een plantendatabase via het tandwielpictogram van de hub of voeg de soort daar zelf toe.",
+        "custom_db_unreadable": "Het bestand met eigen soorten kan niet worden gelezen en is niet gewijzigd. Controleer het op typefouten.",
+        "plantbook_auth": "Open Plantbook heeft de toegang geweigerd. Controleer de client-ID en het client secret.",
+        "plantbook_rate_limit": "Open Plantbook accepteert op dit moment geen verzoeken meer. Probeer het later opnieuw.",
+        "plantbook_unreachable": "Open Plantbook is op dit moment niet bereikbaar.",
+        "picture_invalid": "Dit bestand is geen leesbare afbeelding. Kies een JPEG-, PNG-, WebP- of GIF-bestand.",
+        "hub_exists": "Er bestaat al een hub met deze naam.",
+        "limits_order": "De grenzen passen niet bij elkaar. Van klein naar groot hoort het zo: kritiek laag, laag, hoog, kritiek hoog. Lege velden gebruiken de waarde van de soort."
+      },
+      "abort": {
+        "reconfigure_successful": "De plant is opgeslagen.",
+        "plant_added": "De plant \"{name}\" is toegevoegd.",
+        "plant_moved": "De plant \"{name}\" staat nu in de hub \"{hub}\"."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Plant Manager",
+        "menu_options": {
+          "assign": "Ruimte en labels aan alle planten toewijzen",
+          "settings": "Instellingen",
+          "add_species": "Soort toevoegen of wijzigen",
+          "import_database": "Plantendatabase importeren",
+          "remove_database": "Geïmporteerde database verwijderen"
+        }
+      },
+      "assign": {
+        "title": "Ruimte en labels toewijzen",
+        "description": "Geldt voor alle {count} planten in de hub ‘{hub}’. De ruimte vervangt de huidige ruimte van elke plant. Laat je deze leeg, dan verandert er niets aan. Labels worden toegevoegd, bestaande blijven behouden.",
+        "data": {
+          "area": "Ruimte",
+          "labels": "Labels"
+        }
+      },
+      "settings": {
+        "title": "Instellingen",
+        "description": "Met gratis toegang tot [Open Plantbook]({url}) kun je daar soorten zoeken en hun grenzen gebruiken. Client-ID en client secret zijn optioneel. Alle instellingen gelden voor alle hubs.",
+        "data": {
+          "custom_db_path": "Bestand met eigen soorten",
+          "image_base_dir": "Afbeeldingenmap",
+          "plantbook_client_id": "Open Plantbook: client-ID",
+          "plantbook_client_secret": "Open Plantbook: client secret"
+        },
+        "data_description": {
+          "custom_db_path": "Bevat de soorten die je zelf toevoegt of uit Open Plantbook overneemt. Ze gaan voor op geïmporteerde soorten met dezelfde naam. Het bestand wordt aangemaakt bij je eerste eigen soort.",
+          "image_base_dir": "Afbeeldingen in deze map kun je in het plantvenster kiezen onder \"Bestaande afbeelding\". Geüploade afbeeldingen hebben deze map niet nodig."
+        }
+      },
+      "add_species": {
+        "title": "Soort toevoegen of wijzigen",
+        "description": "Grenzen per meetwaarde. Lege velden worden niet gecontroleerd. Bij licht gaat ‘laag’ over de hoeveelheid licht per dag en ‘hoog’ over het helderste uur.",
+        "data": {
+          "species": "Naam van de soort (Latijn)",
+          "moisture_low1": "Vocht (%): laag onder",
+          "moisture_low2": "Vocht (%): kritiek laag onder",
+          "moisture_high1": "Vocht (%): hoog boven",
+          "moisture_high2": "Vocht (%): kritiek hoog boven",
+          "conduct_low1": "Geleidbaarheid (µS/cm): laag onder",
+          "conduct_low2": "Geleidbaarheid (µS/cm): kritiek laag onder",
+          "conduct_high1": "Geleidbaarheid (µS/cm): hoog boven",
+          "conduct_high2": "Geleidbaarheid (µS/cm): kritiek hoog boven",
+          "temp_low1": "Temperatuur (°C): laag onder",
+          "temp_low2": "Temperatuur (°C): kritiek laag onder",
+          "temp_high1": "Temperatuur (°C): hoog boven",
+          "temp_high2": "Temperatuur (°C): kritiek hoog boven",
+          "light_sum_low1": "Licht per dag (mmol/m²): laag onder",
+          "light_sum_low2": "Licht per dag (mmol/m²): kritiek laag onder",
+          "light_high1": "Helderheid (lx): hoog boven",
+          "light_high2": "Helderheid (lx): kritiek hoog boven"
+        }
+      },
+      "import_database": {
+        "title": "Plantendatabase importeren",
+        "description": "Download het CSV-bestand van [MiFloraDB]({url}) zelf en kies het hier. De waarden uit de database gelden als kritieke grenzen. De waarschuwing begint eerder, met de ingestelde marge. Eigen soorten gaan voor. Laat het bestand weg om alleen de marges te wijzigen.",
+        "data": {
+          "database_file": "CSV-bestand",
+          "margin_moisture": "Marge voor vocht",
+          "margin_conduct": "Marge voor geleidbaarheid",
+          "margin_temp": "Marge voor temperatuur",
+          "margin_light": "Marge voor licht (percentage van de grens)"
+        }
+      },
+      "import_done": {
+        "title": "Import voltooid",
+        "description": "Soorten in de database: {count}\n\nOvergeslagen foutieve regels: {skipped}\n\nJe eigen soorten: {own}. Ze gaan voor op geïmporteerde soorten met dezelfde naam en staan in {path}. Wil je alleen de geïmporteerde gebruiken, vul dan in de instellingen een ander bestand in dat nog niet bestaat."
+      },
+      "remove_database": {
+        "title": "Geïmporteerde database verwijderen",
+        "description": "Alle geïmporteerde soorten worden verwijderd. Planten met een van deze soorten houden hun meetwaarden, maar hebben geen grenzen meer. Je eigen soorten blijven."
+      }
+    },
+    "error": {
+      "species_required": "Vul de naam van een soort in.",
+      "custom_db_unreadable": "Het bestand met eigen soorten kan niet worden gelezen en is niet gewijzigd. Controleer het op typefouten.",
+      "plantbook_auth": "Open Plantbook heeft de toegang geweigerd. Controleer de client-ID en het client secret.",
+      "plantbook_rate_limit": "Open Plantbook accepteert op dit moment geen verzoeken meer. Probeer het later opnieuw.",
+      "plantbook_unreachable": "Open Plantbook is op dit moment niet bereikbaar.",
+      "database_required": "Kies een CSV-bestand.",
+      "database_invalid": "Dit bestand kan niet worden gelezen. Het CSV-bestand van MiFloraDB wordt verwacht.",
+      "limits_order": "De grenzen passen niet bij elkaar. Van klein naar groot hoort het zo: kritiek laag, laag, hoog, kritiek hoog. Lege velden gebruiken de waarde van de soort.",
+      "nothing_selected": "Kies een ruimte of minstens één label."
+    }
+  },
+  "issues": {
+    "custom_profiles_invalid": {
+      "title": "Fouten in het bestand met eigen plantensoorten",
+      "description": "Ongeldige regels in `{path}` zijn overgeslagen: {problems}. Alle andere soorten blijven werken. Corrigeer het bestand en herlaad de integratie."
+    },
+    "limits_missing": {
+      "title": "Planten zonder grenzen",
+      "description": "De soort van deze planten is niet bekend. Daarom hebben ze geen grenzen en waarschuwen ze niet: {plants}.\n\nSoorten krijg je op twee manieren: open het tandwielpictogram van een hub en importeer de plantendatabase, of stel in de instellingen toegang tot Open Plantbook in. Bewerk daarna de plant en kies de soort. Je kunt de soort daar ook zelf toevoegen."
+    },
+    "database_outdated": {
+      "title": "Plantendatabase opnieuw importeren",
+      "description": "Of een plant genoeg licht krijgt, wordt nu gemeten aan de hoeveelheid licht per dag. Je import komt uit een oudere versie en bevat deze waarden niet. Tot die tijd worden ze omgerekend uit de luxwaarden, dat is minder nauwkeurig.\n\nOpen het tandwiel van een hub, kies ‘Plantendatabase importeren’ en selecteer hetzelfde CSV-bestand nog een keer. Planten en instellingen blijven behouden."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Batterij"
+      },
+      "moisture": {
+        "name": "Vocht"
+      },
+      "conduct": {
+        "name": "Geleidbaarheid"
+      },
+      "temp": {
+        "name": "Temperatuur"
+      },
+      "light": {
+        "name": "Licht"
+      },
+      "needs_water": {
+        "name": "Hebben water nodig",
+        "unit_of_measurement": "planten"
+      }
+    }
+  },
+  "selector": {
+    "hub": {
+      "options": {
+        "new_hub": "Nieuwe hub aanmaken …"
+      }
+    }
+  }
+}

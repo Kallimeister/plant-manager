@@ -5,23 +5,30 @@
 Turn your plant sensors into plants: Plant Manager combines the readings of a sensor (for example Xiaomi Flower Care / MiFlora) into one device per plant, compares them with limits for the species and shows everything on one dashboard card.
 
 > [!IMPORTANT]
-> **Everything in this repository was generated with AI**: code, documentation, translations, species limits and the plant pictures. It comes without warranty. Please check the limits against a source you trust before you rely on them.
+> **Everything in this repository was generated with AI**: code, documentation, translations, example values and the plant pictures. It comes without warranty. Please check limits against a source you trust before you rely on them.
 
 ![Card with four demo plants](docs/images/card-en.png)
 
 > [!TIP]
-> **Import a plant database first.** Only 22 species are built in. With the free file of MiFloraDB you get about 5,500 more, then you hardly ever have to enter limits yourself. Download it once and import it after creating the first hub: [step by step](#import-a-plant-database).
+> **Get plant species first.** Plant Manager does not bring any species itself, the list is empty at the beginning. There are two ways, which can also be combined:
+>
+> 1. **Import a database:** download the free file of MiFloraDB with about 5,500 species once and import it right during setup, [step by step](#import-a-plant-database).
+> 2. **Open Plantbook:** search single species [right in the plant dialog](#2-choose-the-species) with a free account.
+>
+> The setup asks for this before you create the first hub.
 
 ## What you get
 
 - **Integration `plant_manager`**: one device per plant with moisture, temperature, light, conductivity and battery. Limits come from the species.
-- **Dashboard card `custom:pm-plant-card`**: shows selected plants or automatically all plants of a hub. It ships with the integration and loads automatically. Visual editor included.
-- **Hubs** group plants, for example by room. Plants can be moved between them.
-- **Blueprint**: notification about plants outside their limits, daily or by hand.
+- **Dashboard card `custom:pm-plant-card`**: shows selected plants or automatically all plants of a hub or room. It ships with the integration and loads automatically. Visual editor included.
+- **Hubs** group plants, for example by room. Plants can be moved between them, and every hub counts how many plants need water.
+- **Light** is measured by the amount of a whole day, not by the value of the moment.
+- **Watering** is recognized by the rise in soil moisture. Sensors that stopped reporting are noticed.
+- **Blueprint**: notification about plants outside their limits, daily or by hand. The integration puts it in place itself, in your language.
 - **Sensor suggestions**: plant sensors that are already in Home Assistant appear under "Discovered" until they belong to a plant.
 - **Pictures** are uploaded right in the dialog.
-- **22 species** are built in. Get more from [Open Plantbook](https://open.plantbook.io), import them from a database you download yourself, or add your own.
-- German and English, further languages can be added in [one file](languages.json).
+- **Species** come from [Open Plantbook](https://open.plantbook.io), from a database you download yourself, or you add your own. Single plants can also have their own limits.
+- **Languages:** Dutch, English, French, German, Italian, Polish, Portuguese (Brazil) and Spanish. All except German and English are machine translated and not checked by native speakers. Further ones can be added in [one file](languages.json).
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -40,6 +47,10 @@ There are two steps: the first button downloads the files, the second one sets u
 
 If the first button does not work: **Settings → Marketplace → Add from link**, enter `https://github.com/Kallimeister/plant-manager` and choose the type **Integration**.
 
+### After an update
+
+Restart Home Assistant. Pages and apps that were open at that time continue with the old version of the card. They therefore show a note with **Reload** at the bottom.
+
 ### Test beta versions
 
 New versions are first published as a beta, for example `2.1.0b1`. They are only offered if you switch them on: open the repository in the Marketplace and choose **Include pre-releases** in the menu with the three dots. Betas then arrive like normal updates. With **Exclude pre-releases** in the same menu you only get stable versions again, starting with the next one. Create a backup before you install a beta.
@@ -55,22 +66,38 @@ The integration needs Home Assistant 2026.12 or later. It was tested with 2026.1
 
 ## Set up plants
 
+### Plant data during setup
+
+As long as there is no hub and no species, the setup asks for plant data first:
+
+- **Import plant database:** choose the CSV file, see [step by step](#import-a-plant-database).
+- **Connect Open Plantbook:** enter client ID and client secret, see [Choose the species](#2-choose-the-species).
+- **Continue without plant data:** this works as well, the plants then have no limits for now.
+
+![Setup: selection of the plant data](docs/images/setup-en.png)
+
+After that you name the first hub and add plants. If you submit without a file or an account, you get back to the selection. Both are also available later in the [gear icon of a hub](#settings-of-the-integration). If you cancel after the import, the species are kept and the question is skipped next time.
+
 ### Hubs
 
-A hub is a group of plants inside the integration, for example a room. You name the first one during setup. A single hub is enough, more are optional and handy if a card should show all plants of a room.
+A hub is a group of plants inside the integration, for example a room. You name the first one during setup. With several hubs you sort your plants, for example by room. A single hub is enough as well, because cards and notifications can also go by the area in Home Assistant.
 
 - **Create:** with **Add hub** under **Settings → Devices & services → Plant Manager**, or while adding a plant with **Create a new hub**. Each name can be used once.
 - **Rename or delete:** in the three-dot menu of the hub. Deleting it also removes all its plants.
 - **Move a plant:** see [Edit, move and delete a plant](#5-edit-move-and-delete-a-plant).
 
-The hub is independent of the area in Home Assistant. Notifications use the area of the plant device.
+- **Assign room and labels to all plants:** in the gear icon of the hub. The chosen **Room** replaces the current one of every plant in the hub, if empty it stays unchanged. **Labels** are added, existing ones are kept.
+
+The hub is not the area in Home Assistant: putting a plant into the hub "Kitchen" does not change its area. You choose the room in the plant dialog or for the whole hub at once.
+
+Every hub has a sensor **Need water**, for example `sensor.living_room_needs_water`. It counts the plants with moisture below the limit. Its attributes list their names: `plants` (all that need water), `critical` (the critical ones of them), `other_problems` (plants with another reading outside its limits) and `no_data` (plants without data). You can use them for your own cards and automations.
 
 ### 1. Add a plant
 
 Open **Settings → Devices & services → Plant Manager**. There are two ways:
 
-- **Accept a suggestion:** sensor devices that measure moisture and conductivity and do not belong to a plant yet are listed under **Discovered**. **Add** turns one into a plant. The hub that has the same name as the area of the sensor is preselected. If there is no hub yet, **Create a new hub …** is preselected and the next step asks for its name. After the first hub is created, the suggestions appear one after another within a few seconds. If you do not want that, hide the suggestion for good with **Ignore** under **Devices & services**.
-- **Add plant:** pick a sensor device to get suggestions for name, location and sensors, or leave it empty and enter everything manually.
+- **Accept a suggestion:** sensor devices that measure moisture and conductivity and do not belong to a plant yet are listed under **Discovered**. **Add** turns one into a plant. The area of the sensor and the hub with the same name are preselected. If there is no hub yet, **Create a new hub …** is preselected and the next step asks for its name. After the first hub is created, the suggestions appear one after another within a few seconds. If you do not want that, hide the suggestion for good with **Ignore** under **Devices & services**.
+- **Add plant:** pick a sensor device to get suggestions for name, room and sensors, or leave it empty and enter everything manually.
 
 ![Overview with one suggestion and four plants](docs/images/plants-en.png)
 
@@ -79,16 +106,32 @@ Every plant has these fields:
 | Field | Meaning |
 | --- | --- |
 | **Hub** | Hub of the plant. **Create a new hub** then asks for the **Name of the hub**. |
-| **Sensor device** | only when adding by hand: fills in name, location and sensors |
-| **Name** | name of the device and its entities. Name only the plant, for example "Pothos left", and set the room as the area of the device. Home Assistant [combines area and name itself](https://www.home-assistant.io/docs/configuration/customizing-devices/). The entity IDs are created once from this name, for example `sensor.pothos_left_moisture`, and stay the same when you rename the plant. |
-| **Species (Latin name)** | sets the limits, see [Choose the species](#2-choose-the-species) |
+| **Sensor device** | only when adding by hand: fills in name, room and sensors |
+| **Name** | name of the device and its entities. Name only the plant, for example "Pothos left", because the room has its own field. Home Assistant [combines area and name itself](https://www.home-assistant.io/docs/configuration/customizing-devices/). The entity IDs are created once from this name, for example `sensor.pothos_left_moisture`, and stay the same when you rename the plant. |
+| **Species (Latin name)** | optional, sets the limits, see [Choose the species](#2-choose-the-species) |
 | **Picture** or **Existing picture** | optional, see [Upload a picture](#3-upload-a-picture-optional) |
-| **Location** | exact spot in the room, for example "Shelf left". The card shows it to the right of the name. |
+| **Room** | area in Home Assistant the plant device is assigned to. The one of the sensor is suggested, otherwise the area all plants of the hub have in common. |
+| **Labels** | labels for the plant device. The ones all plants of the hub have are suggested. |
+| **Location** | optional, exact spot in the room, for example "Shelf left". The card shows it to the right of the name. |
 | **Soil moisture sensor**, **Conductivity sensor**, **Temperature sensor**, **Light sensor**, **Battery sensor** | the entities with the readings. All are optional, number helpers work as well. |
+| **Own limits** | can be opened, limits for this plant only, see [Own limits](#own-limits-for-a-plant) |
+
+Room and labels are only set when you save the dialog. If you change them on the device later, that stays, and the dialog shows the current state the next time you open it.
 
 If a source is renamed in Home Assistant, the plant follows automatically.
 
-Each plant then is a device with five sensors: moisture, conductivity, temperature, light and battery. Home Assistant keeps their history and long-term statistics. You can use the attributes `species`, `species_origin` (`own`, `imported` or `built_in`), `location_note`, `image_path`, `limits`, `chevron_level` and `source_entity` in automations.
+Each plant then is a device with five sensors: moisture, conductivity, temperature, light and battery. Home Assistant keeps their history and long-term statistics. You can use the attributes `species`, `species_origin` (`own` or `imported`), `own_limits` (whether this plant has its own limits), `location_note`, `image_path`, `limits`, `chevron_level` and `source_entity` in automations. There are also:
+
+| Attribute | Sensor | Meaning |
+| --- | --- | --- |
+| `last_watered` | moisture | when the plant was last watered, see [below](#watered-and-no-data) |
+| `no_data_since` | all | only present if the plant no longer gets data: time of the last value |
+| `light_sum` | light | amount of light per day in mmol/m², average of the last days |
+| `light_days` | light | number of days in the average |
+| `light_base` | light | subtracted base value in lx |
+| `light_peak` | light | brightest hour of the last 24 hours in lx |
+| `level_since` | light | since when the rating applies |
+| `rated_value`, `rated_unit` | light | the value the arrow belongs to, and its unit |
 
 ### 2. Choose the species
 
@@ -96,11 +139,17 @@ Species are listed by their Latin name. Type to filter the list.
 
 ![Search in the species list](docs/images/search-en.png)
 
-If a species is missing, you have three options:
+The list is empty at the beginning. This is how to get species:
 
 - **Open Plantbook:** register for free at [open.plantbook.io](https://open.plantbook.io), then enter client ID and client secret in Plant Manager with the gear icon of a hub under **Settings**. In the plant dialog, type the Latin name or a part of it, choose **Add custom item** and then pick one of the matches. The values become the critical limits and the warning starts earlier, with the same [default margins as for the database import](#import-a-plant-database). The limits are saved in your own species file together with their source and can be changed there.
 - **Import a database:** about 5,500 species at once, see [Import a plant database](#import-a-plant-database).
 - **Add your own:** with the gear icon of a hub under **Add or change a species**.
+
+You can leave the field empty and choose the species later. The plant then shows its readings, but has no limits and does not warn. Plants with a species that is no longer known, for example after removing the database, are listed under **Settings → Repairs**.
+
+#### Own limits for a plant
+
+If a plant has a special spot or tolerates more than its species, open **Own limits** in the plant dialog. The limits of the species are shown above the fields. Every field you fill in replaces one of them, empty fields keep the value of the species. If the other limit of the same side no longer fits, it moves along: if your warning is below the critical limit of the species, for example, both apply from your value on. Own limits also work without any species.
 
 ### 3. Upload a picture (optional)
 
@@ -121,12 +170,21 @@ Files in `/config/www/plant-pictures/` can still be selected as **Existing pictu
 
 ### 4. Add the card
 
-Edit your dashboard, select **Add card** and look for **Plant Manager Card**. Under **Plants on the card** you have two options:
+Edit your dashboard, select **Add card** and look for **Plant Manager Card**. Under **Plants on the card** you have three options:
 
-- **All plants of a hub:** the card shows everything in this **hub**. New, renamed, moved and deleted plants change along automatically. New cards start this way. In the list below you arrange the plants with **Move up** and **Move down**, the eye switches between **Hide plant** and **Show plant**. Both only apply to this card. Without an order of your own the plants are sorted by name, new ones appear at the end.
+- **All plants of a hub:** the card shows everything in this **hub**. New, renamed, moved and deleted plants change along automatically. New cards start this way. Without an order of your own the plants are sorted by name, new ones appear at the end.
+- **All plants of a room:** the same for a **room**, which is an area in Home Assistant, across all hubs. The area of the plant device counts. A different area of a single entity does not matter. Only the location of the plant is shown next to the name, because the room is the same for all of them.
 - **Select one by one:** you choose plants and order yourself, also from different hubs. After you pick a device, the card fills in sensors, name and location.
 
 Switching between them does not discard the plants you selected one by one.
+
+For a hub or room, the list of plants is shown below. Everything in it only applies to this card:
+
+- The arrows arrange the plants: **Move up**, **Move down**, and with a double arrow **Move to top** and **Move to bottom**.
+- The eye switches between **Hide plant** and **Show plant**.
+- Enter a different name in the text field: **Name for this card only**. If empty, the name of the plant applies. The device is not renamed.
+
+The icons explain themselves when you point at them with the mouse.
 
 ![Card editor](docs/images/editor-en.png)
 
@@ -139,9 +197,13 @@ Switching between them does not discard the plants you selected one by one.
 | **Hide plants with no known entities** | `hide_empty` | hides plants selected one by one that have no sensors |
 | **Show location** | `show_location` | location to the right of the name |
 | **Show species** | `show_species` | Latin name below the plant name, switched on for new cards |
-| **Plants on the card**, **Hub** | `hub` | ID of the hub, easiest to choose in the editor. Without `hub` the list `plants` applies. |
-| in the list of the hub | `order`, `hidden` | device IDs of the plants in the order you chose, and of the hidden ones. They stay valid when you rename a plant. |
-| **Customize colors** | `icon_colors` | one color per icon: `moisture`, `temp`, `light`, `conduct`, `battery`. Switched off, the standard color of your theme applies. |
+| **Show when it was last watered** | `show_watered` | line "Watered 3 days ago" below the values, see [below](#watered-and-no-data) |
+| **Sort by urgency** | `sort_urgent` | plants with critical values first, then plants without data, then those with warnings. Several problems move a plant further up, in case of a tie the order of the card applies. |
+| **Values in the card** | `hide_values` | one switch each for moisture, temperature, light, conductivity and battery. In YAML you list the hidden ones: `moisture`, `temp`, `light`, `conduct`, `battery`. Hidden values do not count for the urgency. They are still measured and reported. |
+| **Plants on the card**, **Hub** | `hub` | ID of the hub, easiest to choose in the editor |
+| **Plants on the card**, **Room** | `area` | ID of the area. Without `hub` and `area` the list `plants` applies. |
+| in the list of the hub or room | `order`, `hidden`, `names` | device IDs of the plants in the order you chose, those of the hidden ones, and an own name per device ID. They stay valid when you rename a plant. |
+| **Customize colors** | `icon_colors` | one color per icon: `moisture`, `temp`, `light`, `conduct`, `battery`. When you switch it on, colors are suggested and you can change each one. Switched off, the standard color of your theme applies. |
 
 For plants selected one by one, **Add plant** adds another one. Each plant has:
 
@@ -149,7 +211,7 @@ For plants selected one by one, **Add plant** adds another one. Each plant has:
 - **Moisture entity**, **Temperature entity**, **Light entity**, **Conductivity entity**, **Battery entity:** override single sensors. This way the card can also show sensors that do not belong to Plant Manager.
 - **Name** and **Location:** own text for this card only.
 - **Own picture:** only applies as long as none is uploaded for the plant. If empty, the picture of the plant is used.
-- The icons **Move up**, **Move down** and **Remove** arrange the list. **Show details** and **Hide details** open and close one plant, **Expand all** and **Collapse all** the whole list.
+- The arrows arrange the list as described above, **Remove** takes out a plant. **Show details** and **Hide details** open and close one plant, **Expand all** and **Collapse all** the whole list.
 
 A click on a value opens its history. The language follows your Home Assistant profile.
 
@@ -165,6 +227,19 @@ show_species: true
 hub: 01ABCDEFGHJKMNPQRSTVWXYZ00
 ```
 
+All plants of a room, urgent ones first and without light and battery:
+
+```yaml
+type: custom:pm-plant-card
+title: Kitchen
+area: kitchen
+show_watered: true
+sort_urgent: true
+hide_values:
+  - light
+  - battery
+```
+
 Single plants:
 
 ```yaml
@@ -177,10 +252,10 @@ show_location: true
 show_species: true
 hide_empty: true
 icon_colors:
-  moisture: "#2196f3"
-  temp: "#f44336"
-  light: "#ffb300"
-  conduct: "#4caf50"
+  moisture: "#4a5cff"
+  temp: "#fb0000"
+  light: "#e3bd37"
+  conduct: "#10b618"
 plants:
   - name: Monstera
     location: Living room
@@ -214,15 +289,35 @@ Under **Settings → Devices & services → Plant Manager** each plant is its ow
 
 Automations can use the attribute `chevron_level` of each sensor: `-2`, `-1`, `0`, `1` or `2`.
 
+### Light
+
+The light value of the moment says little: at night it is always dark, at noon nearly always bright. The rating therefore works like this:
+
+- **Too dark** depends on the **amount of light per day** in mmol/m², averaged over the last 7 full days. Single gloomy days hardly change the rating. After adding a plant it takes at least 3 full days with readings. Until then there is no arrow and the card shows the current value in lx. If the sensor already had statistics in Home Assistant, they count.
+- **Too bright** depends on the **brightest hour** of the last 24 hours in lx.
+- **Base value:** many sensors report light even in the dark. The time of day that is darkest on average counts as the base value and is subtracted from the amount of light, so the night does not count. If a lamp is on around the clock, its light is therefore not counted either.
+- **Conversion:** 1 lx equals 0.0185 µmol/m² per second, which applies to sunlight. It is different for LED grow lights.
+- **Species with lux values only:** their lowest value is converted as if it was reached for 15 hours a day. 1 lx then equals about 1 mmol/m².
+
+The card shows the number the arrow belongs to. Point at it with the mouse to see the limit and the number of days as well. In winter many houseplants are too dark by these values, even at the window.
+
+The calculation uses the long-term statistics of Home Assistant. This needs the **Recorder**, which is on by default.
+
+### Watered and no data
+
+- **Watered:** if soil moisture rises by at least 5 percentage points above the highest value of the last 24 hours and stays there for at least two hours, the plant counts as watered. The card therefore shows it after one to two hours, accurate to about one hour. Small amounts that the sensor hardly notices are missing.
+- **No data since …:** if no sensor of a plant has reported anything for 24 hours, the card shows the time of the last value. Usually the battery is empty or the sensor is out of range.
+
 ## Settings of the integration
 
 The gear icon of a hub opens this menu:
 
+- **Assign room and labels to all plants:** see [Hubs](#hubs). This is the only item that applies to this hub only.
 - **Settings**
   - **File of custom species:** location of the [species profiles](#species-profiles).
   - **Picture folder:** folder for **Existing picture**.
   - **Open Plantbook: client ID** and **Open Plantbook: client secret:** your access for the [species search](#2-choose-the-species). It is checked when you save.
-- **Add or change a species:** enter limits per reading, each with too low, critically low, too high and critically high. Empty fields are not checked.
+- **Add or change a species:** enter limits per reading, each with too low, critically low, too high and critically high. For light, the lower limits apply to the [amount per day](#light) in mmol/m², the upper ones to the brightness in lx. Empty fields are not checked.
 - **Import plant database:** see [below](#import-a-plant-database).
 - **Remove imported database:** appears after an import. Plants with an imported species keep their readings but no longer have limits.
 
@@ -238,22 +333,25 @@ Species and settings apply to all hubs, no matter in which hub you enter them.
       "moisture": { "low2": 18, "low1": 25, "high1": 55, "high2": 65 },
       "conduct": { "low2": 300, "low1": 350, "high1": 1600, "high2": 1800 },
       "temp": { "low2": 13, "low1": 16, "high1": 29, "high2": 32 },
-      "light": { "low2": 300, "low1": 400, "high1": 10000, "high2": 12000 }
+      "light_sum": { "low2": 300, "low1": 400 },
+      "light": { "high1": 10000, "high2": 12000 }
     }
   }
 }
 ```
 
-Profiles with only `min` and `max` also work: up to 20 % outside counts as low or high, more as critical. For the battery there is one warning value for all plants, `battery_warn`. Your own file wins over imported and built-in species with the same name. To use only the imported ones, enter another file that does not exist yet, for example `/config/plant_manager/my_species.json`, under **File of custom species**. The old file stays where it is.
+`light_sum` is the [amount of light per day](#light) in mmol/m², `light` the brightness in lx. Without `light_sum` it is converted from `low1` and `low2` or `min` of `light`.
 
-Your own file is `/config/plant_manager/custom_profiles.json`, the path can be changed in the settings. [`examples/custom_profiles.json`](examples/custom_profiles.json) shows the format. A faulty profile is skipped and reported under **Settings → Repairs**, all others keep working. If the whole file is not readable, only the built-in species are available until it is corrected.
+Profiles with only `min` and `max` also work: up to 20 % outside counts as low or high, more as critical. For the battery there is one warning value for all plants, `battery_warn`, 10 % if not set. Your own file wins over imported species with the same name. To use only the imported ones, enter another file that does not exist yet, for example `/config/plant_manager/my_species.json`, under **File of custom species**. The old file stays where it is.
+
+Your own file is `/config/plant_manager/custom_profiles.json`, the path can be changed in the settings. [`examples/custom_profiles.json`](examples/custom_profiles.json) shows the format. A faulty profile is skipped and reported under **Settings → Repairs**, all others keep working. If the whole file is not readable, only the imported species are available until it is corrected.
 
 ## Import a plant database
 
 [MiFloraDB](https://github.com/khronimo/MiFloraDB) has limits for about 5,500 species. The data is **not part of this repository**, you download it yourself:
 
 1. Open the file [`PlantDB_5335_U0.csv`](https://github.com/khronimo/MiFloraDB/blob/HEAD/PlantDB_5335_U0.csv) on GitHub and save it to your device with the **Download raw file** icon at the top right. Do not open and save it with Excel, this can change the values.
-2. Under **Settings → Devices & services → Plant Manager**, open the gear icon of a hub, choose **Import plant database** and select the file.
+2. Choose **Import plant database** during setup, or later under **Settings → Devices & services → Plant Manager** with the gear icon of a hub. Then select the file.
 3. Start with **Submit**. You then see how many species were imported and which rows were skipped.
 4. When you add or edit a plant, search for the species, for example `Monstera`.
 
@@ -264,18 +362,29 @@ The species are then listed by their Latin names. The values of the database are
 | Moisture | 5 percentage points | 20 to 60 % | below 25 %, above 55 % |
 | Temperature | 2 °C | 10 to 32 °C | below 12 °C, above 30 °C |
 | Conductivity | 150 µS/cm | 300 to 2000 µS/cm | below 450, above 1850 µS/cm |
-| Light | 20 % of the limit | 1000 to 20000 lx | below 1200, above 16000 lx |
+| Light, too dark | 20 % of the limit | at least 3000 mmol/m² per day | below 3600 mmol/m² |
+| Light, too bright | 20 % of the limit | at most 20000 lx | above 16000 lx |
 
 **Margin for moisture**, **Margin for conductivity**, **Margin for temperature** and **Margin for light** can be set during the import. To change them later, open the same dialog and leave the field **CSV file** empty. If the range of a species is too narrow, they are reduced. Faulty rows are skipped and listed after the import. Your own species always take precedence and are never changed. The import can be removed in the same menu.
+
+If you imported the database with 2.0.0b4 or earlier, the amounts of light are missing. **Settings → Repairs** then shows a note: import the same file again, plants and settings are kept.
 
 > [!WARNING]
 > MiFloraDB names GPL-3.0 as its license, but describes the data as copied from the Xiaomi app. Whether it may be passed on freely is therefore unclear. Use it for yourself only.
 
 ## Notifications
 
-[![Import the blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_en.yaml)
+The blueprint reports plants with values outside their limits. New plants are included automatically.
 
-The blueprint reports plants with values outside their limits. New plants are included automatically. It is also available [in German](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_de.yaml) with the same settings.
+**It is already there:** at startup the integration puts it in place in the system language of Home Assistant, as "Plant notifications (Plant Manager)". Choose it in the list of blueprints to create an automation from it.
+
+[![Open the blueprints](https://my.home-assistant.io/badges/blueprints.svg)](https://my.home-assistant.io/redirect/blueprints/)
+
+- When the integration is updated, the blueprint is updated with it after the restart. Your automations and their settings are kept and use the new version.
+- **If you changed it yourself, your version stays as it is.** The current one is then added as `plant_manager/plant_notifications.yaml`. If you want to change something, it is best to do that in a copy with its own name.
+- If you imported it by hand before, that file is updated in its place and language. There is no second copy.
+- If you delete it, it comes back at the next start.
+- The language of the system counts, not the one of your user. If you want another one, import it by hand: [Dutch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_nl.yaml), [English](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_en.yaml), [French](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_fr.yaml), [German](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_de.yaml), [Italian](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_it.yaml), [Polish](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_pl.yaml), [Portuguese (Brazil)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_pt-BR.yaml), [Spanish](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_es.yaml).
 
 **Simplest case:** add one recipient with a name and your phone. It gets a message with all affected plants every day at 7 pm.
 
@@ -283,15 +392,15 @@ The blueprint reports plants with values outside their limits. New plants are in
 | --- | --- |
 | **Recipients** | as many as you like, with the fields of the next table |
 | **Time**, **Weekdays** | when the daily check runs |
-| **Values** | moisture, conductivity, temperature, light, battery. The default is the first two. |
-| **Limits** | too low, too high or both. The default is too low. |
+| **Warn about** | reading and direction, each can be chosen: moisture, conductivity, temperature and light either too low or too high, the battery only too low. The default is moisture and conductivity too low. |
 | **Report critical values only** | leaves out values in the warning range |
 | **Show value and limit** | for critical values, for all reports or never, for example "Monstera: 12 < 15 %" |
-| **Report missing values** | lists plants without a value, for example because of an empty battery |
+| **Report missing values** | lists plants without a value, for example because of an empty battery. If no sensor of the plant has reported anything for 24 hours, it is listed once, with the date of the last value. |
 | **Send a message if everything is fine** | only for checks by hand, always or never |
-| **One message per area** | otherwise everything comes in one message |
-| **Title**, **Date format** | `{area}` stands for the area, `{date}` for the date |
-| **Instead of the area in a combined message**, **Plants without an area** | labels if there is no area |
+| **Separate messages** | otherwise everything comes in one message |
+| **Separated by** | one message per area or per hub |
+| **Title**, **Date format** | `{area}` stands for the area or hub, `{date}` for the date |
+| **Instead of the area or hub in a combined message**, **Plants without an area** | labels if there is no area |
 | **Critically low**, **Low**, **Critically high**, **High**, **No value**, **Everything is fine** | texts of the message |
 
 | Field per recipient | Meaning |
@@ -299,11 +408,14 @@ The blueprint reports plants with values outside their limits. New plants are in
 | **Name** | any name |
 | **Devices (notify entities)** | for example a phone with the Companion app |
 | **Or an action** | for example `notify.family`. The action has to exist, otherwise the run stops there. |
-| **Own areas** | based on the area of the plant device. Without areas a recipient gets all plants, including those without an area. |
-| **Still report all areas every day** | the own areas then only apply to checks by hand with `scope: mine` |
+| **Only plants of this hub**, **Another hub**, **One more hub** | up to three hubs |
+| **Only plants in these areas** | based on the area of the plant device. If hubs are chosen as well, every plant in one of them counts. Without hub and area a recipient gets all plants. |
+| **Still report all plants every day** | the selection then only applies to checks by hand with `scope: mine` |
 | **Person** | only needed for checks by hand with `scope` |
 
-**Check by hand:** fire this event, for example with a script on your dashboard. Without `scope` everybody is notified as in the daily check. With `scope: mine` or `scope: all` only the person who starts the script is notified: `mine` reports their own areas, `all` reports every area. This needs the person to be set for the recipient.
+**Light** is only reported by the daily check if its rating has changed since the last one, because it often stays the same for weeks. Checks by hand always include it.
+
+**Check by hand:** fire this event, for example with a script on your dashboard. Without `scope` everybody is notified as in the daily check. With `scope: mine` or `scope: all` only the person who starts the script is notified: `mine` reports their own hubs and areas, `all` reports all plants. This needs the person to be set for the recipient.
 
 ```yaml
 actions:
@@ -331,21 +443,23 @@ The display names of the sensors change to the language of Home Assistant unless
 
 ## Add a language
 
-1. Copy the block `en` in [`languages.json`](languages.json), name it after the language code (for example `fr`) and translate the texts. Missing texts appear in English.
+1. Copy the block `en` in [`languages.json`](languages.json), name it after the language code (for example `sv`) and translate the texts. Missing texts appear in English. The names of the limits are kept once in the block `limits`. With `also` the texts apply to further codes, for example `pt` for `pt-BR`.
 2. Run `npm install` and `npm run build`. This writes the card and the files Home Assistant expects under `translations/`, and the blueprint of the language.
 3. Open a pull request.
+
+Dutch, French, Italian, Polish, Portuguese and Spanish were translated with AI. Corrections are welcome.
 
 ## Development
 
 | Path | Content |
 | --- | --- |
-| `custom_components/plant_manager/` | integration, including the built card in `www/` |
+| `custom_components/plant_manager/` | integration, including the built card in `www/` and the built blueprints in `blueprints/` |
 | `src/` | source of the card |
 | `src/blueprint.yaml` | template of the blueprints |
 | `languages.json` | all texts of the integration, the card, the editor and the blueprint |
-| `blueprints/`, `examples/` | built blueprints and an example of species profiles |
+| `blueprints/`, `examples/` | the same blueprints for importing by hand and an example of species profiles |
 
-`npm run build` creates the generated files, `npm run check` verifies version, changelog, generated files and instructions. `sh scripts/test.sh` tests the dialogs, also without any hub. It needs Python 3.14 and installs a test version of Home Assistant, best used in a virtual environment. Every change of a feature includes both READMEs and the changelog. The check fails if a setting of the user interface is missing in a README, and GitHub points out code changes without a change of README and changelog. The version number is only kept in `manifest.json` and follows [Semantic Versioning](https://semver.org/).
+`npm run build` creates the generated files, `npm run check` verifies version, changelog, generated files and instructions. `sh scripts/test.sh` tests dialogs, rating and blueprint. It needs Python 3.14 and installs a test version of Home Assistant, best used in a virtual environment. Every blueprint contains a checksum of its content, which the integration uses to recognize versions changed by hand. Every change of a feature includes both READMEs and the changelog. The check fails if a setting of the user interface is missing in a README, and GitHub points out code changes without a change of README and changelog. The version number is only kept in `manifest.json` and follows [Semantic Versioning](https://semver.org/).
 
 ### Releases
 
@@ -364,15 +478,9 @@ The workflow checks everything, uses the changelog section of the version as rel
 
 **This repository** is licensed under [MIT](LICENSE). Plant pictures and icon were drawn for this project with AI and not taken from the web.
 
-**Built-in species:** the limits are estimates made with AI, not measurements. For these species it is documented which pages were used as orientation:
+**Species** are not included. The values in the examples are estimates made with AI, not measurements.
 
-| Species | Pages used |
-| --- | --- |
-| *Crassula ovata* | Harvest to Table, Gartenjournal, Plantura, Grüne Schule (University of Vienna), Soltech |
-| *Pilosocereus pachycladus* | British Cactus & Succulent Society, Royal Horticultural Society, Mountain Crest Gardens |
-| *Rhaphidophora tetrasperma* | leafyplace.com, epicgardening.com |
-
-For the other species the origin of the single values is not documented.
+**Light:** the factor between lux and photons comes from the documentation of [Olen/homeassistant-plant](https://github.com/Olen/homeassistant-plant/blob/main/DLI.md). The amounts of light in MiFloraDB and Open Plantbook only carry the unit mmol. That they apply per square meter and day is not officially documented, but fits the magnitudes ([discussion](https://github.com/Olen/homeassistant-plant/issues/52)).
 
 **Open Plantbook:** values from [Open Plantbook](https://open.plantbook.io) are not part of this repository. They are only requested with your own access and saved in your own file, together with their source. We did not find a license for the data on the site, so check the terms before you pass on values taken from there.
 

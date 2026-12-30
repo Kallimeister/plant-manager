@@ -11,7 +11,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import CONF_PLANTBOOK_ID, CONF_PLANTBOOK_SECRET, DOMAIN
-from .database import DEFAULT_MARGINS, limits
+from .database import DEFAULT_MARGINS, LIGHT_SUM_COLUMN, light_sum_limits, limits
+from .hubs import shared_options
 
 BASE_URL = "https://open.plantbook.io/api/v1"
 SOURCE_NAME = "Open Plantbook"
@@ -25,10 +26,9 @@ class PlantbookError(HomeAssistantError):
 
 def credentials(hass: HomeAssistant) -> tuple[str, str] | None:
     """Zugangsdaten aus dem ersten Eintrag, in dem sie hinterlegt sind."""
-    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
-        if (cid := entry.options.get(CONF_PLANTBOOK_ID)) and (
-            secret := entry.options.get(CONF_PLANTBOOK_SECRET)
-        ):
+    entries = hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+    for options in (*(entry.options for entry in entries), shared_options(hass)):
+        if (cid := options.get(CONF_PLANTBOOK_ID)) and (secret := options.get(CONF_PLANTBOOK_SECRET)):
             return cid, secret
     return None
 
@@ -99,5 +99,7 @@ async def async_profile(hass: HomeAssistant, pid: str) -> tuple[str, dict[str, A
         low, high = profile[kind].get("min"), profile[kind].get("max")
         if low is not None and high is not None and low < high:
             profile[kind] = limits(kind, low, high, margin)
+    if light_sum := data.get(LIGHT_SUM_COLUMN):
+        profile["light_sum"] = light_sum_limits(float(light_sum))
     profile["source"] = {"name": SOURCE_NAME, "url": "https://open.plantbook.io", "id": pid}
     return data.get("display_pid") or pid, profile

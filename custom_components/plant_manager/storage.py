@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import write_utf8_file_atomic
 
-from .const import CONF_DB_PATH, DOMAIN, SENSOR_KINDS
+from .const import CONF_DB_PATH, DEFAULT_META, DOMAIN, SENSOR_KINDS
 from .database import DatabaseError, load_database
 
 STORE_VERSION = 1
@@ -45,7 +44,7 @@ def _valid_profile(profile: Any) -> bool:
     """Leere Messwerte und leere Grenzen sind erlaubt, Text statt Zahl nicht."""
     if not isinstance(profile, dict):
         return False
-    for kind in SENSOR_KINDS:
+    for kind in (*SENSOR_KINDS, "light_sum"):
         limits = profile.get(kind)
         if limits is None:
             continue
@@ -59,13 +58,10 @@ def _valid_profile(profile: Any) -> bool:
 def load_and_merge_profiles(
     custom_path: Path, imported_path: Path
 ) -> tuple[dict[str, Any], list[str]]:
-    """Mitgelieferte, importierte und eigene Arten zusammenführen, die späteren haben Vorrang.
+    """Importierte und eigene Arten zusammenführen, die eigenen haben Vorrang.
 
     Fehlerhafte eigene Arten werden ausgelassen und als Problem gemeldet.
     """
-    base = json.loads(
-        resources.files(__package__).joinpath("data/base_profiles.json").read_text(encoding="utf-8")
-    )
     problems: list[str] = []
     try:
         custom = _load_custom(custom_path)
@@ -77,14 +73,16 @@ def load_and_merge_profiles(
     if not isinstance(own, dict):
         problems.append("profiles")
         own = {}
-    profiles = dict(base["profiles"])
-    origins = dict.fromkeys(profiles, "built_in")
+    profiles: dict[str, Any] = {}
+    origins: dict[str, str] = {}
     margins = None
+    light_sums = True
     try:
         if imported := load_database(imported_path):
-            _replace(profiles, imported[0])
-            origins |= dict.fromkeys(imported[0], "imported")
+            profiles.update(imported[0])
+            origins = dict.fromkeys(profiles, "imported")
             margins = imported[1]
+            light_sums = any("light_sum" in profile for profile in imported[0].values())
     except DatabaseError:
         problems.append(imported_path.name)
     valid = {}
@@ -98,10 +96,13 @@ def load_and_merge_profiles(
     origins |= dict.fromkeys(valid, "own")
     origins = {name: origins[name] for name in profiles}
 
-    meta = dict(base.get("meta", {}))
+    meta = dict(DEFAULT_META)
     if isinstance(custom.get("meta"), dict):
         meta.update(custom["meta"])
-    return {"profiles": profiles, "meta": meta, "margins": margins, "origins": origins}, problems
+    return {
+        "profiles": profiles, "meta": meta, "margins": margins, "origins": origins,
+        "light_sums": light_sums,  # False: Der Import stammt aus einer Version ohne Lichtmengen
+    }, problems
 
 
 def _replace(profiles: dict[str, Any], newer: dict[str, Any]) -> None:
