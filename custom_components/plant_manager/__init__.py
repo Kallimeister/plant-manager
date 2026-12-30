@@ -23,7 +23,7 @@ from homeassistant.loader import async_get_integration
 from .const import DOMAIN, SUBENTRY_PLANT
 from .database import database_path
 from .discovery import async_scan
-from .hubs import reassign
+from .hubs import reassign, shared_options
 from .pictures import PictureStore
 from .storage import custom_db_path, load_and_merge_profiles, plant_store
 
@@ -85,7 +85,7 @@ def _follow_rename(hass: HomeAssistant, old_id: str, new_id: str) -> None:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    await _load_profiles(hass, entry)
+    await _load_profiles(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_on_update))
     add_extra_js_url(hass, hass.data[DOMAIN]["card_url"])
@@ -128,8 +128,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await hass.data[DOMAIN]["pictures"].async_cleanup()
 
 
-async def _load_profiles(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    path = custom_db_path(hass, entry.options)
+async def _load_profiles(hass: HomeAssistant) -> None:
+    path = custom_db_path(hass, shared_options(hass))
     merged, problems = await hass.async_add_executor_job(
         load_and_merge_profiles, path, database_path(hass)
     )

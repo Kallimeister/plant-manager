@@ -9,6 +9,9 @@ Turn your plant sensors into plants: Plant Manager combines the readings of a se
 
 ![Card with four demo plants](docs/images/card-en.png)
 
+> [!TIP]
+> **Import a plant database first.** Only 22 species are built in. With the free file of MiFloraDB you get about 5,500 more, then you hardly ever have to enter limits yourself. Download it once and import it after creating the first hub: [step by step](#import-a-plant-database).
+
 ## What you get
 
 - **Integration `plant_manager`**: one device per plant with moisture, temperature, light, conductivity and battery. Limits come from the species.
@@ -66,8 +69,8 @@ The hub is independent of the area in Home Assistant. Notifications use the area
 
 Open **Settings → Devices & services → Plant Manager**. There are two ways:
 
-- **Accept a suggestion:** sensor devices that measure moisture and conductivity and do not belong to a plant yet are listed under **Discovered**. **Add** turns one into a plant. The hub that has the same name as the area of the sensor is preselected. If you do not want that, hide the suggestion for good with **Ignore** under **Devices & services**.
-- **Add plant:** pick a sensor device to get suggestions for name, location and sources, or leave it empty and enter everything manually.
+- **Accept a suggestion:** sensor devices that measure moisture and conductivity and do not belong to a plant yet are listed under **Discovered**. **Add** turns one into a plant. The hub that has the same name as the area of the sensor is preselected. If there is no hub yet, **Create a new hub …** is preselected and the next step asks for its name. After the first hub is created, the suggestions appear one after another within a few seconds. If you do not want that, hide the suggestion for good with **Ignore** under **Devices & services**.
+- **Add plant:** pick a sensor device to get suggestions for name, location and sensors, or leave it empty and enter everything manually.
 
 ![Overview with one suggestion and four plants](docs/images/plants-en.png)
 
@@ -75,17 +78,17 @@ Every plant has these fields:
 
 | Field | Meaning |
 | --- | --- |
-| **Add to** or **Hub** | Hub of the plant. **Create a new hub** then asks for the **Name of the hub**. |
-| **Sensor device** | only when adding by hand: fills in name, location and sources |
-| **Name** | name of the device and its entities |
+| **Hub** | Hub of the plant. **Create a new hub** then asks for the **Name of the hub**. |
+| **Sensor device** | only when adding by hand: fills in name, location and sensors |
+| **Name** | name of the device and its entities. Name only the plant, for example "Pothos left", and set the room as the area of the device. Home Assistant [combines area and name itself](https://www.home-assistant.io/docs/configuration/customizing-devices/). The entity IDs are created once from this name, for example `sensor.pothos_left_moisture`, and stay the same when you rename the plant. |
 | **Species (Latin name)** | sets the limits, see [Choose the species](#2-choose-the-species) |
 | **Upload picture** or **Existing picture** | optional, see [Upload a picture](#3-upload-a-picture-optional) |
-| **Location** | free text that the card shows to the right of the name |
-| **Moisture source**, **Conductivity source**, **Temperature source**, **Light source**, **Battery source** | the entities with the readings. All are optional, number helpers work as well. |
+| **Location** | exact spot in the room, for example "Shelf left". The card shows it to the right of the name. |
+| **Soil moisture sensor**, **Conductivity sensor**, **Temperature sensor**, **Light sensor**, **Battery sensor** | the entities with the readings. All are optional, number helpers work as well. |
 
 If a source is renamed in Home Assistant, the plant follows automatically.
 
-Each plant then is a device with five sensors: moisture, conductivity, temperature, light and battery. Home Assistant keeps their history and long-term statistics. You can use the attributes `species`, `location_note`, `image_path`, `limits`, `chevron_level` and `source_entity` in automations.
+Each plant then is a device with five sensors: moisture, conductivity, temperature, light and battery. Home Assistant keeps their history and long-term statistics. You can use the attributes `species`, `species_origin` (`own`, `imported` or `built_in`), `location_note`, `image_path`, `limits`, `chevron_level` and `source_entity` in automations.
 
 ### 2. Choose the species
 
@@ -216,7 +219,7 @@ The gear icon of a hub opens this menu:
 - **Import plant database:** see [below](#import-a-plant-database).
 - **Remove imported database:** appears after an import. Plants with an imported species keep their readings but no longer have limits.
 
-All species apply to all hubs. File, picture folder and access apply to the hub in which you enter them.
+Species and settings apply to all hubs, no matter in which hub you enter them.
 
 ## Species profiles
 
@@ -234,7 +237,7 @@ All species apply to all hubs. File, picture folder and access apply to the hub 
 }
 ```
 
-Profiles with only `min` and `max` also work: up to 20 % outside counts as low or high, more as critical. For the battery there is one warning value for all plants, `battery_warn`. Your own file wins over the built-in profiles.
+Profiles with only `min` and `max` also work: up to 20 % outside counts as low or high, more as critical. For the battery there is one warning value for all plants, `battery_warn`. Your own file wins over imported and built-in species with the same name. To use only the imported ones, enter another file that does not exist yet, for example `/config/plant_manager/my_species.json`, under **File of custom species**. The old file stays where it is.
 
 Your own file is `/config/plant_manager/custom_profiles.json`, the path can be changed in the settings. [`examples/custom_profiles.json`](examples/custom_profiles.json) shows the format. A faulty profile is skipped and reported under **Settings → Repairs**, all others keep working. If the whole file is not readable, only the built-in species are available until it is corrected.
 
@@ -335,7 +338,7 @@ The display names of the sensors change to the language of Home Assistant unless
 | `languages.json` | all texts of the integration, the card, the editor and the blueprint |
 | `blueprints/`, `examples/` | built blueprints and an example of species profiles |
 
-`npm run build` creates the generated files, `npm run check` verifies version, changelog, generated files and instructions. Every change of a feature includes both READMEs and the changelog. The check fails if a setting of the user interface is missing in a README, and GitHub points out code changes without a change of README and changelog. The version number is only kept in `manifest.json` and follows [Semantic Versioning](https://semver.org/).
+`npm run build` creates the generated files, `npm run check` verifies version, changelog, generated files and instructions. `sh scripts/test.sh` tests the dialogs, also without any hub. It needs Python 3.14 and installs a test version of Home Assistant, best used in a virtual environment. Every change of a feature includes both READMEs and the changelog. The check fails if a setting of the user interface is missing in a README, and GitHub points out code changes without a change of README and changelog. The version number is only kept in `manifest.json` and follows [Semantic Versioning](https://semver.org/).
 
 ### Releases
 

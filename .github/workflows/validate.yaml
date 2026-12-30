@@ -37,6 +37,16 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  tests:
+    name: Tests of the dialogs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: sh scripts/test.sh
+
   docs-reminder:
     name: Instructions and changelog
     runs-on: ubuntu-latest

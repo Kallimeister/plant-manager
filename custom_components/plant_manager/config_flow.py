@@ -118,10 +118,11 @@ class PlantFormMixin:
     _placeholders: dict[str, str] | None = None
     _upload_label: str | None = None  # steht im Formular für das hochgeladene Bild
 
-    def _target_entry(self, user_input: dict[str, Any]) -> ConfigEntry:
+    def _target_entry(self, user_input: dict[str, Any]) -> ConfigEntry | None:
         raise NotImplementedError
 
-    def _default_hub(self) -> ConfigEntry:
+    def _default_hub(self) -> ConfigEntry | None:
+        """Vorgewählter Hub, None ohne Hub: Dann wird ein neuer angelegt."""
         return self._target_entry({})
 
     async def _async_save_plant(self, plant: dict[str, Any], hub: ConfigEntry):
@@ -131,12 +132,12 @@ class PlantFormMixin:
         """Hub der Pflanze, immer mit der Möglichkeit, einen neuen anzulegen."""
         default = self._default_hub()
         entries = hubs.hubs(self.hass)
-        if default not in entries:
+        if default and default not in entries:
             entries.insert(0, default)
         options = [selector.SelectOptionDict(value=e.entry_id, label=e.title) for e in entries]
         options.append(selector.SelectOptionDict(value=NEW_HUB, label="New hub"))
         return {
-            vol.Required("hub", default=default.entry_id): selector.SelectSelector(
+            vol.Required("hub", default=default.entry_id if default else NEW_HUB): selector.SelectSelector(
                 selector.SelectSelectorConfig(
                     options=options, mode=selector.SelectSelectorMode.DROPDOWN, translation_key="hub"
                 )
@@ -192,10 +193,10 @@ class PlantFormMixin:
 
         plant = self._defaults
         sources = plant.get("sources") or {}
-        entry = self._target_entry(user_input or {})
         images = await self.hass.async_add_executor_job(
             _scan_images,
-            entry.options.get(CONF_IMAGE_DIR) or self.hass.config.path("www", "plant-pictures"),
+            hubs.shared_options(self.hass).get(CONF_IMAGE_DIR)
+            or self.hass.config.path("www", "plant-pictures"),
         )
 
         picture = plant.get("image_path")
@@ -243,7 +244,7 @@ class PlantFormMixin:
             else:
                 try:
                     species, profile = await plantbook.async_profile(self.hass, pid)
-                    path = custom_db_path(self.hass, self._target_entry(self._input).options)
+                    path = custom_db_path(self.hass, hubs.shared_options(self.hass))
                     await self.hass.async_add_executor_job(add_or_update_species, path, species, profile)
                 except plantbook.PlantbookError as err:
                     errors["base"] = str(err)
@@ -270,7 +271,7 @@ class PlantFormMixin:
     async def _async_species(self) -> dict[str, Any]:
         if profiles := self.hass.data.get(DOMAIN, {}).get("profiles"):
             return profiles["profiles"]
-        path = custom_db_path(self.hass, self._target_entry({}).options)
+        path = custom_db_path(self.hass, hubs.shared_options(self.hass))
         merged, _ = await self.hass.async_add_executor_job(
             load_and_merge_profiles, path, database.database_path(self.hass)
         )
@@ -299,9 +300,12 @@ class PlantFormMixin:
             "location_note": (data.get("location_note") or "").strip(),
             "sources": {kind: data.get(f"src_{kind}") for kind in SENSOR_KINDS},
         }
-        if data["hub"] == NEW_HUB:
+        hub = None
+        if data["hub"] != NEW_HUB:
+            # Der gewählte Hub kann gelöscht worden sein, während der Dialog offen war
+            hub = self.hass.config_entries.async_get_entry(data["hub"]) or self._default_hub()
+        if hub is None:
             return await self.async_step_hub()
-        hub = self.hass.config_entries.async_get_entry(data["hub"]) or self._default_hub()
         return await self._async_save_plant(self._plant, hub)
 
 
@@ -363,7 +367,9 @@ class ConfigFlow(PlantFormMixin, HAConfigFlow, domain=DOMAIN):
             elif hubs.find_hub(self.hass, name):
                 errors["hub_name"] = "hub_exists"
             else:
-                return self.async_create_entry(title=name, data={})
+                return self.async_create_entry(
+                    title=name, data={}, options=dict(hubs.shared_options(self.hass))
+                )
         suggested = "" if hubs.find_hub(self.hass, hubs.DEFAULT_NAME) else hubs.DEFAULT_NAME
         return self.async_show_form(
             step_id="user",
@@ -375,7 +381,9 @@ class ConfigFlow(PlantFormMixin, HAConfigFlow, domain=DOMAIN):
 
     async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
         """Neuer Hub aus dem Pflanzendialog."""
-        return self.async_create_entry(title=import_data["name"], data={})
+        return self.async_create_entry(
+            title=import_data["name"], data={}, options=dict(hubs.shared_options(self.hass))
+        )
 
     async def async_step_integration_discovery(self, discovery_info: dict[str, Any]) -> ConfigFlowResult:
         device_id = discovery_info["device_id"]
@@ -388,15 +396,15 @@ class ConfigFlow(PlantFormMixin, HAConfigFlow, domain=DOMAIN):
         self.context["title_placeholders"] = self._placeholders
         return await self.async_step_plant()
 
-    def _target_entry(self, user_input: dict[str, Any]) -> ConfigEntry:
+    def _target_entry(self, user_input: dict[str, Any]) -> ConfigEntry | None:
         hub = self.hass.config_entries.async_get_entry(user_input.get("hub") or "")
         return hub or self._default_hub()
 
-    def _default_hub(self) -> ConfigEntry:
-        """Der Hub, der wie der Bereich des Sensors heißt, sonst der allgemeine."""
+    def _default_hub(self) -> ConfigEntry | None:
+        """Der Hub, der wie der Bereich des Sensors heißt, sonst der allgemeine, None ohne Hub."""
         entries = hubs.hubs(self.hass)
         area = self._defaults["location_note"].strip().casefold()
-        return next((e for e in entries if e.title.strip().casefold() == area), entries[0])
+        return next((e for e in entries if e.title.strip().casefold() == area), entries[0] if entries else None)
 
     async def _async_save_plant(self, plant: dict[str, Any], hub: ConfigEntry) -> ConfigFlowResult:
         hubs.add_plant(self.hass, hub, plant)
@@ -485,6 +493,10 @@ class OptionsFlowHandler(OptionsFlow):
         if user_input is not None:
             return self._finish_species()
         count, skipped = self._imported
+        path = custom_db_path(self.hass, hubs.shared_options(self.hass))
+        merged, _ = await self.hass.async_add_executor_job(
+            load_and_merge_profiles, path, database.database_path(self.hass)
+        )
         names = ", ".join(skipped[:10]) + (", …" if len(skipped) > 10 else "")
         return self.async_show_form(
             step_id="import_done",
@@ -492,6 +504,8 @@ class OptionsFlowHandler(OptionsFlow):
             description_placeholders={
                 "count": str(count),
                 "skipped": f"{len(skipped)} ({names})" if skipped else "0",
+                "own": str(sum(origin == "own" for origin in merged["origins"].values())),
+                "path": str(path),
             },
         )
 
@@ -505,7 +519,7 @@ class OptionsFlowHandler(OptionsFlow):
         return self._finish_species()
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        options = self.config_entry.options
+        options = hubs.shared_options(self.hass)
         errors: dict[str, str] = {}
         if user_input is not None:
             client_id = (user_input.get(CONF_PLANTBOOK_ID) or "").strip()
@@ -516,12 +530,14 @@ class OptionsFlowHandler(OptionsFlow):
                 except plantbook.PlantbookError as err:
                     errors["base"] = str(err)
             if not errors:
-                return self.async_create_entry(data={
+                data = {
                     CONF_DB_PATH: user_input[CONF_DB_PATH].strip(),
                     CONF_IMAGE_DIR: user_input[CONF_IMAGE_DIR].strip(),
                     CONF_PLANTBOOK_ID: client_id,
                     CONF_PLANTBOOK_SECRET: secret,
-                })
+                }
+                hubs.share_options(self.hass, data)
+                return self.async_create_entry(data=data)
 
         schema = vol.Schema({
             vol.Required(CONF_DB_PATH, default=str(custom_db_path(self.hass, options))): str,
@@ -565,7 +581,7 @@ class OptionsFlowHandler(OptionsFlow):
                 try:
                     await self.hass.async_add_executor_job(
                         add_or_update_species,
-                        custom_db_path(self.hass, self.config_entry.options), species, profile,
+                        custom_db_path(self.hass, hubs.shared_options(self.hass)), species, profile,
                     )
                 except CustomDbError:
                     errors["base"] = "custom_db_unreadable"

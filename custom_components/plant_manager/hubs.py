@@ -1,6 +1,7 @@
 """Hubs sind die Einträge der Integration. Pflanzen darin anlegen und zwischen ihnen verschieben."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
 
@@ -31,6 +32,20 @@ def find_hub(hass: HomeAssistant, name: str) -> ConfigEntry | None:
          if e.title.strip().casefold() == wanted),
         None,
     )
+
+
+@callback
+def shared_options(hass: HomeAssistant) -> Mapping[str, Any]:
+    """Einstellungen gelten für alle Hubs. Gespeichert werden sie in jedem, damit keiner fehlen darf."""
+    return next(
+        (e.options for e in hass.config_entries.async_entries(DOMAIN, include_ignore=False) if e.options), {}
+    )
+
+
+@callback
+def share_options(hass: HomeAssistant, options: dict[str, Any]) -> None:
+    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+        hass.config_entries.async_update_entry(entry, options=options)
 
 
 async def async_new_hub(hass: HomeAssistant, name: str) -> ConfigEntry:

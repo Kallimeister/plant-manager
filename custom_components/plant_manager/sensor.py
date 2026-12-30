@@ -82,6 +82,7 @@ class PlantValue(SensorEntity):
         # Attributes exposed to the frontend/card
         self._attr_extra_state_attributes = {
             "species": plant.get("species"),
+            "species_origin": hass.data[DOMAIN]["profiles"]["origins"].get(plant.get("species")),
             "image_path": plant.get("image_path"),
             "location_note": plant.get("location_note"),
             "limits": self._limits,         # min/max used for chevrons (or low1/low2/high1/high2)

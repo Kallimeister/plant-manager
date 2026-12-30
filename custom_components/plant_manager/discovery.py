@@ -1,6 +1,8 @@
 """Sensorgeräte finden, die schon in Home Assistant sind, und neue Pflanzen vorschlagen."""
 from __future__ import annotations
 
+import asyncio
+
 from homeassistant.config_entries import SOURCE_INTEGRATION_DISCOVERY
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, discovery_flow, entity_registry as er
@@ -8,6 +10,8 @@ from homeassistant.helpers import device_registry as dr, discovery_flow, entity_
 from .const import DOMAIN, SUBENTRY_PLANT
 
 NEEDED = {"moisture", "conductivity"}
+# Kommen viele Vorschläge auf einmal, zeigt eine offene Integrationsseite nur einen Teil davon
+PAUSE = 0.2
 
 
 @callback
@@ -41,19 +45,32 @@ def async_scan(hass: HomeAssistant) -> None:
         device_id for device_id, found in classes.items()
         if NEEDED <= found and not entities[device_id] & used
     }
+    suggested: set[str | None] = set()
     for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN):
-        if (
-            flow["context"].get("source") == SOURCE_INTEGRATION_DISCOVERY
-            and flow["context"].get("unique_id") not in free
-        ):
-            hass.config_entries.flow.async_abort(flow["flow_id"])
+        if flow["context"].get("source") == SOURCE_INTEGRATION_DISCOVERY:
+            if (device_id := flow["context"].get("unique_id")) in free:
+                suggested.add(device_id)
+            else:
+                hass.config_entries.flow.async_abort(flow["flow_id"])
 
     dev_reg = dr.async_get(hass)
-    for device_id in free:
-        if (device := dev_reg.async_get(device_id)) is None or device.disabled_by:
-            continue
+    devices = [
+        device for device_id in free - suggested
+        if (device := dev_reg.async_get(device_id)) and not device.disabled_by
+    ]
+    if devices:
+        devices.sort(key=lambda device: (device.name_by_user or device.name or "").casefold())
+        hass.async_create_background_task(
+            _async_suggest(hass, [device.id for device in devices]), f"{DOMAIN} suggestions"
+        )
+
+
+async def _async_suggest(hass: HomeAssistant, device_ids: list[str]) -> None:
+    """Vorschläge nacheinander anlegen, doppelte beendet der Dialog selbst."""
+    for device_id in device_ids:
         discovery_flow.async_create_flow(
             hass, DOMAIN,
             context={"source": SOURCE_INTEGRATION_DISCOVERY},
             data={"device_id": device_id},
         )
+        await asyncio.sleep(PAUSE)

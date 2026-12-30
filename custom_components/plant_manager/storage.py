@@ -78,10 +78,12 @@ def load_and_merge_profiles(
         problems.append("profiles")
         own = {}
     profiles = dict(base["profiles"])
+    origins = dict.fromkeys(profiles, "built_in")
     margins = None
     try:
         if imported := load_database(imported_path):
             _replace(profiles, imported[0])
+            origins |= dict.fromkeys(imported[0], "imported")
             margins = imported[1]
     except DatabaseError:
         problems.append(imported_path.name)
@@ -93,11 +95,13 @@ def load_and_merge_profiles(
             problems.append(species)
 
     _replace(profiles, valid)
+    origins |= dict.fromkeys(valid, "own")
+    origins = {name: origins[name] for name in profiles}
 
     meta = dict(base.get("meta", {}))
     if isinstance(custom.get("meta"), dict):
         meta.update(custom["meta"])
-    return {"profiles": profiles, "meta": meta, "margins": margins}, problems
+    return {"profiles": profiles, "meta": meta, "margins": margins, "origins": origins}, problems
 
 
 def _replace(profiles: dict[str, Any], newer: dict[str, Any]) -> None:

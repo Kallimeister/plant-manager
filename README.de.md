@@ -9,6 +9,9 @@ Aus Sensoren werden Pflanzen: Der Plant Manager fasst die Messwerte eines Pflanz
 
 ![Karte mit vier Demo-Pflanzen](docs/images/card-de.png)
 
+> [!TIP]
+> **Importiere zuerst eine Pflanzendatenbank.** Eingebaut sind nur 22 Arten. Mit der kostenlosen Datei von MiFloraDB kommen rund 5.500 dazu, dann musst du kaum noch Grenzwerte selbst eintragen. Einmal herunterladen und nach dem Anlegen des ersten Hubs importieren: [Schritt für Schritt](#pflanzendatenbank-importieren).
+
 ## Was dabei ist
 
 - **Integration `plant_manager`**: ein Gerät je Pflanze mit Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. Die Grenzwerte kommen aus der Art.
@@ -64,8 +67,8 @@ Der Hub ist unabhängig vom Bereich in Home Assistant. Benachrichtigungen richte
 
 **Einstellungen → Geräte & Dienste → Plant Manager** öffnen. Dort gibt es zwei Wege:
 
-- **Vorschlag annehmen:** Sensorgeräte, die Feuchtigkeit und Leitfähigkeit messen und noch zu keiner Pflanze gehören, stehen unter **Entdeckt**. Mit **Hinzufügen** wird daraus eine Pflanze. Vorausgewählt ist der Hub, der wie der Bereich des Sensors heißt. Willst du keine, blendest du den Vorschlag unter **Geräte & Dienste** mit **Ignorieren** dauerhaft aus.
-- **Pflanze hinzufügen:** Mit einem Sensorgerät werden Name, Standort und Quellen vorgeschlagen. Ohne Gerät trägst du alles von Hand ein.
+- **Vorschlag annehmen:** Sensorgeräte, die Feuchtigkeit und Leitfähigkeit messen und noch zu keiner Pflanze gehören, stehen unter **Entdeckt**. Mit **Hinzufügen** wird daraus eine Pflanze. Vorausgewählt ist der Hub, der wie der Bereich des Sensors heißt. Gibt es noch keinen Hub, ist **Neuen Hub anlegen …** vorausgewählt, und der nächste Schritt fragt nach seinem Namen. Nach dem Anlegen des ersten Hubs erscheinen die Vorschläge nacheinander innerhalb weniger Sekunden. Willst du keine, blendest du den Vorschlag unter **Geräte & Dienste** mit **Ignorieren** dauerhaft aus.
+- **Pflanze hinzufügen:** Mit einem Sensorgerät werden Name, Standort und Sensoren vorgeschlagen. Ohne Gerät trägst du alles von Hand ein.
 
 ![Übersicht mit einem Vorschlag und vier Pflanzen](docs/images/plants-de.png)
 
@@ -73,17 +76,17 @@ Diese Felder hat jede Pflanze:
 
 | Feld | Bedeutung |
 | --- | --- |
-| **Hinzufügen zu** oder **Hub** | Hub der Pflanze. **Neuen Hub anlegen** fragt danach den **Name des Hubs** ab. |
-| **Sensorgerät** | nur beim Anlegen von Hand: füllt Name, Standort und Quellen aus |
-| **Name** | Name des Geräts und der Entitäten |
+| **Hub** | Hub der Pflanze. **Neuen Hub anlegen** fragt danach den **Name des Hubs** ab. |
+| **Sensorgerät** | nur beim Anlegen von Hand: füllt Name, Standort und Sensoren aus |
+| **Name** | Name des Geräts und der Entitäten. Nenne nur die Pflanze, zum Beispiel „Efeutute links“, und lege den Raum als Bereich des Geräts fest. Home Assistant [setzt Bereich und Name selbst zusammen](https://www.home-assistant.io/docs/configuration/customizing-devices/). Die Entitäts-IDs entstehen einmal aus diesem Namen, zum Beispiel `sensor.efeutute_links_moisture`, und bleiben beim Umbenennen gleich. |
 | **Art (lateinischer Name)** | bestimmt die Grenzwerte, siehe [Art wählen](#2-art-wählen) |
 | **Bild hochladen** oder **Vorhandenes Bild** | freiwillig, siehe [Bild hochladen](#3-bild-hochladen-optional) |
-| **Standort** | freier Text, den die Karte rechts neben dem Namen zeigt |
-| **Quelle Feuchtigkeit**, **Quelle Leitfähigkeit**, **Quelle Temperatur**, **Quelle Licht**, **Quelle Batterie** | die Entitäten mit den Messwerten. Alle sind freiwillig, es gehen auch Zahlen-Helfer. |
+| **Standort** | genaue Stelle im Raum, zum Beispiel „Regal links“. Die Karte zeigt sie rechts neben dem Namen. |
+| **Sensor für Bodenfeuchtigkeit**, **Sensor für Leitfähigkeit**, **Sensor für Temperatur**, **Sensor für Licht**, **Sensor für Batterie** | die Entitäten mit den Messwerten. Alle sind freiwillig, es gehen auch Zahlen-Helfer. |
 
 Wird eine Quelle in Home Assistant umbenannt, folgt die Pflanze automatisch.
 
-Jede Pflanze ist danach ein Gerät mit fünf Sensoren: Feuchtigkeit, Leitfähigkeit, Temperatur, Licht und Batterie. Home Assistant führt dafür Verlauf und Langzeitstatistik. Die Attribute `species`, `location_note`, `image_path`, `limits`, `chevron_level` und `source_entity` kannst du in Automationen nutzen.
+Jede Pflanze ist danach ein Gerät mit fünf Sensoren: Feuchtigkeit, Leitfähigkeit, Temperatur, Licht und Batterie. Home Assistant führt dafür Verlauf und Langzeitstatistik. Die Attribute `species`, `species_origin` (`own` = eigene, `imported` = importiert, `built_in` = mitgeliefert), `location_note`, `image_path`, `limits`, `chevron_level` und `source_entity` kannst du in Automationen nutzen.
 
 ### 2. Art wählen
 
@@ -214,7 +217,7 @@ Das Zahnrad an einem Hub öffnet dieses Menü:
 - **Pflanzendatenbank importieren:** siehe [unten](#pflanzendatenbank-importieren).
 - **Importierte Datenbank entfernen:** erscheint nach einem Import. Pflanzen mit einer importierten Art behalten ihre Messwerte, haben dann aber keine Grenzwerte mehr.
 
-Alle Arten gelten für alle Hubs. Speicherort, Bilderordner und Zugang gelten für den Hub, in dem du sie einträgst.
+Arten und Einstellungen gelten für alle Hubs, egal bei welchem Hub du sie einträgst.
 
 ## Artenprofile
 
@@ -232,7 +235,7 @@ Alle Arten gelten für alle Hubs. Speicherort, Bilderordner und Zugang gelten f�
 }
 ```
 
-Profile nur mit `min` und `max` funktionieren auch: Bis 20 % außerhalb gilt der Wert als zu niedrig oder zu hoch, darüber hinaus als kritisch. Für die Batterie gibt es mit `battery_warn` einen Warnwert für alle Pflanzen. Die eigene Datei hat Vorrang vor den mitgelieferten Profilen.
+Profile nur mit `min` und `max` funktionieren auch: Bis 20 % außerhalb gilt der Wert als zu niedrig oder zu hoch, darüber hinaus als kritisch. Für die Batterie gibt es mit `battery_warn` einen Warnwert für alle Pflanzen. Die eigene Datei hat Vorrang vor importierten und mitgelieferten Arten mit demselben Namen. Sollen nur die importierten gelten, trage unter **Datei mit eigenen Arten** eine andere, noch nicht vorhandene Datei ein, zum Beispiel `/config/plant_manager/meine_arten.json`. Die alte Datei bleibt liegen.
 
 Die eigene Datei liegt unter `/config/plant_manager/custom_profiles.json`, der Pfad ist in den Einstellungen änderbar. [`examples/custom_profiles.json`](examples/custom_profiles.json) zeigt den Aufbau. Ein fehlerhaftes Profil wird ausgelassen und unter **Einstellungen → Reparaturen** gemeldet, alle anderen funktionieren weiter. Ist die ganze Datei nicht lesbar, gelten bis zur Korrektur nur die eingebauten Arten.
 
@@ -333,7 +336,7 @@ Es ändern sich die Anzeigenamen der Sensoren (zum Beispiel „Feuchtigkeit“ s
 | `languages.json` | alle Texte von Integration, Karte, Editor und Blueprint |
 | `blueprints/`, `examples/` | gebaute Blueprints und Beispiel für Artenprofile |
 
-`npm run build` erzeugt die generierten Dateien, `npm run check` prüft Version, Changelog, generierte Dateien und Anleitungen. Zu jeder Änderung an einer Funktion gehören beide READMEs und das Changelog. Die Prüfung schlägt fehl, wenn eine Einstellung aus der Oberfläche in einem README fehlt, und GitHub weist auf Änderungen am Code ohne Änderung an README und Changelog hin. Die Versionsnummer steht nur in `manifest.json` und folgt [Semantic Versioning](https://semver.org/lang/de/).
+`npm run build` erzeugt die generierten Dateien, `npm run check` prüft Version, Changelog, generierte Dateien und Anleitungen. `sh scripts/test.sh` testet die Dialoge, auch ganz ohne Hub. Dafür ist Python 3.14 nötig, installiert wird eine Testfassung von Home Assistant, am besten in einer virtuellen Umgebung. Zu jeder Änderung an einer Funktion gehören beide READMEs und das Changelog. Die Prüfung schlägt fehl, wenn eine Einstellung aus der Oberfläche in einem README fehlt, und GitHub weist auf Änderungen am Code ohne Änderung an README und Changelog hin. Die Versionsnummer steht nur in `manifest.json` und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Releases
 
