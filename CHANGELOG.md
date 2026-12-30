@@ -35,6 +35,7 @@ Every section only lists what is new: a beta compared to the version before it, 
 ### Fixed
 
 - The notification blueprint no longer causes the message of the integration Spook about the unknown area `*`.
+- On narrow screens, the names of the values at the top of the card no longer overlap.
 
 ## [2.0.0b4] - 2026-12-30
 

@@ -4,7 +4,8 @@ import { execSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const { version } = JSON.parse(read("custom_components/plant_manager/manifest.json"));
+const manifest = JSON.parse(read("custom_components/plant_manager/manifest.json"));
+const { version } = manifest;
 const base = version.replace(/b\d+$/, ""); // 2.1.0b1 is a beta of 2.1.0
 const beta = version !== base;
 const sections = read("CHANGELOG.md").replace(/^\[[^\]]+\]: .*$/gm, "").split(/^## /m).slice(1).filter((s) => s.startsWith("["));
@@ -13,6 +14,9 @@ const notes = process.argv.includes("--notes");
 const entries = (s) => s.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.trim());
 const problems = [];
 
+// Home Assistant (hassfest) wants domain and name first, then alphabetical order
+const keys = Object.keys(manifest);
+if (keys.join() !== ["domain", "name", ...keys.slice(2).sort()].join()) problems.push("manifest.json: keys are not sorted");
 if (!/^\d+\.\d+\.\d+$/.test(base)) problems.push(`manifest.json: ${version} is neither 1.2.3 nor 1.2.3b4`);
 if (!section?.startsWith(`[${version}]`)) problems.push(`CHANGELOG.md: the first section has to be ${version}`);
 else {

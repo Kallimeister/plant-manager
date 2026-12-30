@@ -4168,7 +4168,11 @@ var PMPlantCard = class extends HTMLElement {
       <style>
         :host { --thumb-size: 84px; --values: ${shown.length || 1}; }
         .wrap { padding: 6px 10px 10px; color: var(--primary-text-color); }
-        .hdr5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:0 8px; text-align:center; font-weight:600; opacity:.85; margin-bottom:2px; }
+        .hdr5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:0 8px; text-align:center; font-weight:600; opacity:.85; margin-bottom:2px;
+          /* narrow cards: smaller instead of overlapping, about nine characters fit per column */
+          font-size: min(1em, calc(15.5cqw / var(--values))); }
+        .hdr5 > div { overflow:hidden; text-overflow:ellipsis; }
+        .hdr-box { container-type: inline-size; }
         .icons5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:2px 8px; text-align:center; }
         .icons5 ha-icon { --mdc-icon-size:22px; } /* Farbe pro Icon inline */
         .empty { padding:8px 0; color: var(--secondary-text-color); }
@@ -4199,7 +4203,7 @@ var PMPlantCard = class extends HTMLElement {
         .chev--lvl2 { color: var(--error-color, #ff5252); }
       </style>`;
     const headerBlock = this._config.show_header !== false ? `
-      <div class="hdr5">${shown.map((k) => `<div>${esc(t(`hdr_${k}`))}</div>`).join("")}</div>
+      <div class="hdr-box"><div class="hdr5">${shown.map((k) => `<div>${esc(t(`hdr_${k}`))}</div>`).join("")}</div></div>
       <div class="icons5" style="margin-bottom:4px;">${icons}</div>` : ``;
     const headerAttr = this._config.show_title !== false ? `header="${esc(this._config.title || "Plants")}"` : ``;
     this.shadowRoot.innerHTML = `

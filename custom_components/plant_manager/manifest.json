@@ -1,13 +1,13 @@
 {
   "domain": "plant_manager",
   "name": "Plant Manager",
-  "categories": [
-    "garden_plants"
-  ],
   "after_dependencies": [
     "automation",
     "blueprint",
     "recorder"
+  ],
+  "categories": [
+    "garden_plants"
   ],
   "codeowners": [
     "@Kallimeister"
