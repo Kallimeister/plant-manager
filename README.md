@@ -347,11 +347,11 @@ The display names of the sensors change to the language of Home Assistant unless
 | `beta` | new changes for testing | `2.1.0b1`, `2.1.0b2` | pre-release |
 | `main` | latest stable state | `2.1.0` | latest release |
 
-1. Collect changes on `beta` and add them to the changelog under the upcoming version, with `unreleased` instead of a date.
-2. Set the beta number in `manifest.json`, run `npm run build` and push. Under **Actions → Release → Run workflow**, choose the branch `beta`.
-3. Once the beta works well: remove the `b1` in `manifest.json`, add the date to the changelog, build and merge `beta` into `main`. Run **Release** on `main`.
+1. Collect changes on `beta` and add them to the changelog in a section for the next beta, for example `2.1.0b2`, with `unreleased` instead of a date. It only lists what is new since the version before.
+2. Set the beta number in `manifest.json` and the date in the changelog, run `npm run build` and push. Under **Actions → Release → Run workflow**, choose the branch `beta`.
+3. Once the beta works well: remove the `b1` in `manifest.json`, add a section to the changelog that combines all changes since the last stable release, build and merge `beta` into `main`. Run **Release** on `main`.
 
-The workflow checks everything, uses the changelog section as release notes and refuses a version that does not match the branch.
+The workflow checks everything, uses the changelog section of the version as release notes, rejects a beta section that repeats older entries and refuses a version that does not match the branch.
 
 ## Sources and licenses
 

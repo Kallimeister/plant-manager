@@ -2,19 +2,29 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] - unreleased
+Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
 
-First release as a complete package. Everything in it was generated with AI.
+## [2.0.0b2] - 2026-12-30
 
-### Changes in 2.0.0b2
+### Added
 
-- Fixed: accepting a suggested sensor failed with "500 Internal Server Error" when there was no hub. The dialog now preselects a new hub.
-- Fixed: when many sensors were suggested at once, an open integration page showed only some of them until it was reloaded.
-- Fixed: settings such as the file of custom species applied only to one hub, although species are shared. A further hub could bring back the species of the default file. Settings now apply to all hubs, also to new ones.
 - New attribute `species_origin` shows whether a species is your own, imported or built in. After an import you see how many of your own species take precedence.
 - The plant dialog and the beginning of the instructions point to the import of a plant database, also when a species is not found.
-- Clearer labels and explanations for all fields of the plant dialog and the settings. They recommend names without the room, as Home Assistant does.
 - Added automatic tests of the dialogs, including the first start without a hub.
+
+### Changed
+
+- Clearer labels and explanations for all fields of the plant dialog and the settings. They recommend names without the room, as Home Assistant does.
+
+### Fixed
+
+- Accepting a suggested sensor failed with "500 Internal Server Error" when there was no hub. The dialog now preselects a new hub.
+- When many sensors were suggested at once, an open integration page showed only some of them until it was reloaded.
+- Settings such as the file of custom species applied only to one hub, although species are shared. A further hub could bring back the species of the default file. Settings now apply to all hubs, also to new ones.
+
+## [2.0.0b1] - 2026-12-30
+
+First release as a complete package. Everything in it was generated with AI.
 
 ### Before you install
 
@@ -56,4 +66,5 @@ First release as a complete package. Everything in it was generated with AI.
 - A faulty species profile is skipped and reported under Repairs. Before, the whole list was lost.
 - Special characters in names, locations and picture paths no longer break the card.
 
-[2.0.0]: https://github.com/Kallimeister/plant-manager/releases/tag/2.0.0
+[2.0.0b2]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b1...2.0.0b2
+[2.0.0b1]: https://github.com/Kallimeister/plant-manager/releases/tag/2.0.0b1

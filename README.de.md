@@ -345,11 +345,11 @@ Es ändern sich die Anzeigenamen der Sensoren (zum Beispiel „Feuchtigkeit“ s
 | `beta` | neue Änderungen zum Testen | `2.1.0b1`, `2.1.0b2` | Vorabversion |
 | `main` | letzter stabiler Stand | `2.1.0` | neueste Version |
 
-1. Änderungen auf `beta` sammeln und im Changelog unter der kommenden Version eintragen, mit `unreleased` statt Datum.
-2. In `manifest.json` die Beta-Nummer setzen, `npm run build` ausführen und hochladen. Unter **Actions → Release → Run workflow** den Branch `beta` wählen.
-3. Läuft die Beta gut: in `manifest.json` das `b1` entfernen, im Changelog das Datum eintragen, bauen und `beta` nach `main` übernehmen. Den Ablauf **Release** auf `main` starten.
+1. Änderungen auf `beta` sammeln und im Changelog in einem Abschnitt für die nächste Beta eintragen, zum Beispiel `2.1.0b2`, mit `unreleased` statt Datum. Dort steht nur, was seit der Version davor neu ist.
+2. In `manifest.json` die Beta-Nummer und im Changelog das Datum setzen, `npm run build` ausführen und hochladen. Unter **Actions → Release → Run workflow** den Branch `beta` wählen.
+3. Läuft die Beta gut: in `manifest.json` das `b1` entfernen, im Changelog einen Abschnitt mit allen Änderungen seit der letzten stabilen Version anlegen, bauen und `beta` nach `main` übernehmen. Den Ablauf **Release** auf `main` starten.
 
-Der Ablauf prüft alles, nimmt den Abschnitt aus dem Changelog als Beschreibung und lehnt eine Version ab, die nicht zum Branch passt.
+Der Ablauf prüft alles, nimmt den Abschnitt der Version aus dem Changelog als Beschreibung, weist einen Beta-Abschnitt mit wiederholten Einträgen zurück und lehnt eine Version ab, die nicht zum Branch passt.
 
 ## Quellen und Lizenzen
 
