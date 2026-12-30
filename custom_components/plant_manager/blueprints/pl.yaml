@@ -4,7 +4,6 @@ blueprint:
   description: "Zgłasza rośliny z Plant Manager, których wartości są poza limitami: codziennie o wybranej godzinie oraz ręcznie, kiedy chcesz. Nowe rośliny są uwzględniane automatycznie. W najprostszym przypadku wystarczy jeden odbiorca z jednym urządzeniem, który otrzyma wszystkie rośliny. Utworzono za pomocą AI."
   domain: automation
   author: Kallimeister
-  source_url: https://github.com/Kallimeister/plant-manager/blob/main/blueprints/automation/plant_manager/plant_notifications_pl.yaml
   homeassistant:
     min_version: "2026.12.0"
   input:

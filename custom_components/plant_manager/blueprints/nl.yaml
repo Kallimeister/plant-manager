@@ -4,7 +4,6 @@ blueprint:
   description: "Meldt planten van Plant Manager met waarden buiten hun grenzen: dagelijks op het gekozen tijdstip en handmatig wanneer je wilt. Nieuwe planten doen automatisch mee. In het eenvoudigste geval is één ontvanger met één apparaat genoeg, die krijgt alle planten. Gemaakt met AI."
   domain: automation
   author: Kallimeister
-  source_url: https://github.com/Kallimeister/plant-manager/blob/main/blueprints/automation/plant_manager/plant_notifications_nl.yaml
   homeassistant:
     min_version: "2026.12.0"
   input:

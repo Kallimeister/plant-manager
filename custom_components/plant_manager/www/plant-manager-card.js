@@ -366,12 +366,14 @@ var languages_default = {
             data: {
               custom_db_path: "Datei mit eigenen Arten",
               image_base_dir: "Bilderordner",
+              blueprint_language: "Sprache der Benachrichtigungen",
               plantbook_client_id: "Open Plantbook: Client-ID",
               plantbook_client_secret: "Open Plantbook: Client-Secret"
             },
             data_description: {
               custom_db_path: "Hier stehen Arten, die du selbst anlegst oder von Open Plantbook übernimmst. Sie haben Vorrang vor importierten mit demselben Namen. Die Datei entsteht bei der ersten eigenen Art.",
-              image_base_dir: "Bilder aus diesem Ordner stehen im Pflanzendialog unter „Vorhandenes Bild“ zur Auswahl. Für hochgeladene Bilder brauchst du ihn nicht."
+              image_base_dir: "Bilder aus diesem Ordner stehen im Pflanzendialog unter „Vorhandenes Bild“ zur Auswahl. Für hochgeladene Bilder brauchst du ihn nicht.",
+              blueprint_language: "Sprache des Blueprints und der Texte in den Nachrichten, gleich für alle Empfänger. Eigene Texte in deinen Automationen bleiben, wie sie sind."
             }
           },
           add_species: {
@@ -460,6 +462,11 @@ var languages_default = {
           options: {
             all: "Alle Pflanzen",
             mine: "Meine Pflanzen"
+          }
+        },
+        blueprint_language: {
+          options: {
+            system: "Wie Home Assistant"
           }
         }
       },
@@ -908,12 +915,14 @@ var languages_default = {
             data: {
               custom_db_path: "File of custom species",
               image_base_dir: "Picture folder",
+              blueprint_language: "Language of the notifications",
               plantbook_client_id: "Open Plantbook: client ID",
               plantbook_client_secret: "Open Plantbook: client secret"
             },
             data_description: {
               custom_db_path: "Holds the species you add yourself or take over from Open Plantbook. They win over imported ones with the same name. The file is created with your first own species.",
-              image_base_dir: 'Pictures in this folder can be chosen in the plant dialog under "Existing picture". Uploaded pictures do not need it.'
+              image_base_dir: 'Pictures in this folder can be chosen in the plant dialog under "Existing picture". Uploaded pictures do not need it.',
+              blueprint_language: "Language of the blueprint and of the texts in the messages, the same for all recipients. Your own texts in automations stay as they are."
             }
           },
           add_species: {
@@ -1002,6 +1011,11 @@ var languages_default = {
           options: {
             all: "All plants",
             mine: "My plants"
+          }
+        },
+        blueprint_language: {
+          options: {
+            system: "Same as Home Assistant"
           }
         }
       },
@@ -1450,12 +1464,14 @@ var languages_default = {
             data: {
               custom_db_path: "Fichier d’espèces personnalisées",
               image_base_dir: "Dossier d’images",
+              blueprint_language: "Langue des notifications",
               plantbook_client_id: "Open Plantbook : ID client",
               plantbook_client_secret: "Open Plantbook : secret client"
             },
             data_description: {
               custom_db_path: "Contient les espèces que vous ajoutez vous-même ou reprenez d’Open Plantbook. Elles sont prioritaires sur les espèces importées du même nom. Le fichier est créé avec votre première espèce personnalisée.",
-              image_base_dir: "Les images de ce dossier peuvent être choisies dans la fenêtre de la plante sous « Image existante ». Les images importées n’en ont pas besoin."
+              image_base_dir: "Les images de ce dossier peuvent être choisies dans la fenêtre de la plante sous « Image existante ». Les images importées n’en ont pas besoin.",
+              blueprint_language: "Langue du blueprint et des textes des messages, identique pour tous les destinataires. Vos propres textes dans les automatisations restent inchangés."
             }
           },
           add_species: {
@@ -1544,6 +1560,11 @@ var languages_default = {
           options: {
             all: "Toutes les plantes",
             mine: "Mes plantes"
+          }
+        },
+        blueprint_language: {
+          options: {
+            system: "Comme Home Assistant"
           }
         }
       },
@@ -1995,12 +2016,14 @@ var languages_default = {
             data: {
               custom_db_path: "Archivo de especies propias",
               image_base_dir: "Carpeta de imágenes",
+              blueprint_language: "Idioma de las notificaciones",
               plantbook_client_id: "Open Plantbook: ID de cliente",
               plantbook_client_secret: "Open Plantbook: secreto de cliente"
             },
             data_description: {
               custom_db_path: "Contiene las especies que añades tú mismo o tomas de Open Plantbook. Tienen prioridad sobre las importadas con el mismo nombre. El archivo se crea con tu primera especie propia.",
-              image_base_dir: "Las imágenes de esta carpeta se pueden elegir en el diálogo de la planta en «Imagen existente». Las imágenes subidas no la necesitan."
+              image_base_dir: "Las imágenes de esta carpeta se pueden elegir en el diálogo de la planta en «Imagen existente». Las imágenes subidas no la necesitan.",
+              blueprint_language: "Idioma del blueprint y de los textos de los mensajes, igual para todos los destinatarios. Tus propios textos en las automatizaciones no cambian."
             }
           },
           add_species: {
@@ -2089,6 +2112,11 @@ var languages_default = {
           options: {
             all: "Todas las plantas",
             mine: "Mis plantas"
+          }
+        },
+        blueprint_language: {
+          options: {
+            system: "Igual que Home Assistant"
           }
         }
       },
@@ -2537,12 +2565,14 @@ var languages_default = {
             data: {
               custom_db_path: "File delle specie personali",
               image_base_dir: "Cartella delle immagini",
+              blueprint_language: "Lingua delle notifiche",
               plantbook_client_id: "Open Plantbook: ID client",
               plantbook_client_secret: "Open Plantbook: segreto client"
             },
             data_description: {
               custom_db_path: "Contiene le specie che aggiungi tu stesso o che riprendi da Open Plantbook. Hanno la precedenza su quelle importate con lo stesso nome. Il file viene creato con la tua prima specie personale.",
-              image_base_dir: 'Le immagini di questa cartella si possono scegliere nella finestra della pianta alla voce "Immagine esistente". Le immagini caricate non ne hanno bisogno.'
+              image_base_dir: 'Le immagini di questa cartella si possono scegliere nella finestra della pianta alla voce "Immagine esistente". Le immagini caricate non ne hanno bisogno.',
+              blueprint_language: "Lingua del blueprint e dei testi nei messaggi, uguale per tutti i destinatari. I tuoi testi nelle automazioni restano invariati."
             }
           },
           add_species: {
@@ -2631,6 +2661,11 @@ var languages_default = {
           options: {
             all: "Tutte le piante",
             mine: "Le mie piante"
+          }
+        },
+        blueprint_language: {
+          options: {
+            system: "Come Home Assistant"
           }
         }
       },
@@ -3079,12 +3114,14 @@ var languages_default = {
             data: {
               custom_db_path: "Bestand met eigen soorten",
               image_base_dir: "Afbeeldingenmap",
+              blueprint_language: "Taal van de meldingen",
               plantbook_client_id: "Open Plantbook: client-ID",
               plantbook_client_secret: "Open Plantbook: client secret"
             },
             data_description: {
               custom_db_path: "Bevat de soorten die je zelf toevoegt of uit Open Plantbook overneemt. Ze gaan voor op geïmporteerde soorten met dezelfde naam. Het bestand wordt aangemaakt bij je eerste eigen soort.",
-              image_base_dir: 'Afbeeldingen in deze map kun je in het plantvenster kiezen onder "Bestaande afbeelding". Geüploade afbeeldingen hebben deze map niet nodig.'
+              image_base_dir: 'Afbeeldingen in deze map kun je in het plantvenster kiezen onder "Bestaande afbeelding". Geüploade afbeeldingen hebben deze map niet nodig.',
+              blueprint_language: "Taal van de blueprint en van de teksten in de berichten, gelijk voor alle ontvangers. Je eigen teksten in automatiseringen blijven zoals ze zijn."
             }
           },
           add_species: {
@@ -3173,6 +3210,11 @@ var languages_default = {
           options: {
             all: "Alle planten",
             mine: "Mijn planten"
+          }
+        },
+        blueprint_language: {
+          options: {
+            system: "Zoals Home Assistant"
           }
         }
       },
@@ -3621,12 +3663,14 @@ var languages_default = {
             data: {
               custom_db_path: "Plik własnych gatunków",
               image_base_dir: "Folder obrazów",
+              blueprint_language: "Język powiadomień",
               plantbook_client_id: "Open Plantbook: identyfikator klienta",
               plantbook_client_secret: "Open Plantbook: tajny klucz klienta"
             },
             data_description: {
               custom_db_path: "Zawiera gatunki dodane samodzielnie lub przejęte z Open Plantbook. Mają pierwszeństwo przed zaimportowanymi o tej samej nazwie. Plik powstaje wraz z pierwszym własnym gatunkiem.",
-              image_base_dir: "Obrazy z tego folderu można wybrać w oknie rośliny w polu „Istniejący obraz”. Przesłane obrazy go nie potrzebują."
+              image_base_dir: "Obrazy z tego folderu można wybrać w oknie rośliny w polu „Istniejący obraz”. Przesłane obrazy go nie potrzebują.",
+              blueprint_language: "Język blueprintu i tekstów w wiadomościach, taki sam dla wszystkich odbiorców. Własne teksty w automatyzacjach pozostają bez zmian."
             }
           },
           add_species: {
@@ -3715,6 +3759,11 @@ var languages_default = {
           options: {
             all: "Wszystkie rośliny",
             mine: "Moje rośliny"
+          }
+        },
+        blueprint_language: {
+          options: {
+            system: "Jak Home Assistant"
           }
         }
       },
@@ -4166,12 +4215,14 @@ var languages_default = {
             data: {
               custom_db_path: "Arquivo de espécies próprias",
               image_base_dir: "Pasta de imagens",
+              blueprint_language: "Idioma das notificações",
               plantbook_client_id: "Open Plantbook: ID do cliente",
               plantbook_client_secret: "Open Plantbook: segredo do cliente"
             },
             data_description: {
               custom_db_path: "Contém as espécies que você adiciona ou copia do Open Plantbook. Elas têm prioridade sobre as importadas com o mesmo nome. O arquivo é criado com a sua primeira espécie própria.",
-              image_base_dir: 'As imagens desta pasta podem ser escolhidas na janela da planta em "Imagem existente". As imagens enviadas não precisam dela.'
+              image_base_dir: 'As imagens desta pasta podem ser escolhidas na janela da planta em "Imagem existente". As imagens enviadas não precisam dela.',
+              blueprint_language: "Idioma do blueprint e dos textos das mensagens, igual para todos os destinatários. Seus próprios textos nas automações permanecem como estão."
             }
           },
           add_species: {
@@ -4260,6 +4311,11 @@ var languages_default = {
           options: {
             all: "Todas as plantas",
             mine: "Minhas plantas"
+          }
+        },
+        blueprint_language: {
+          options: {
+            system: "Igual ao Home Assistant"
           }
         }
       },

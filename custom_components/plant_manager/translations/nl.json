@@ -279,12 +279,14 @@
         "data": {
           "custom_db_path": "Bestand met eigen soorten",
           "image_base_dir": "Afbeeldingenmap",
+          "blueprint_language": "Taal van de meldingen",
           "plantbook_client_id": "Open Plantbook: client-ID",
           "plantbook_client_secret": "Open Plantbook: client secret"
         },
         "data_description": {
           "custom_db_path": "Bevat de soorten die je zelf toevoegt of uit Open Plantbook overneemt. Ze gaan voor op geïmporteerde soorten met dezelfde naam. Het bestand wordt aangemaakt bij je eerste eigen soort.",
-          "image_base_dir": "Afbeeldingen in deze map kun je in het plantvenster kiezen onder \"Bestaande afbeelding\". Geüploade afbeeldingen hebben deze map niet nodig."
+          "image_base_dir": "Afbeeldingen in deze map kun je in het plantvenster kiezen onder \"Bestaande afbeelding\". Geüploade afbeeldingen hebben deze map niet nodig.",
+          "blueprint_language": "Taal van de blueprint en van de teksten in de berichten, gelijk voor alle ontvangers. Je eigen teksten in automatiseringen blijven zoals ze zijn."
         }
       },
       "add_species": {
@@ -389,6 +391,21 @@
       "options": {
         "all": "Alle planten",
         "mine": "Mijn planten"
+      }
+    },
+    "blueprint_language": {
+      "options": {
+        "system": "Zoals Home Assistant",
+        "de": "Deutsch",
+        "en": "English",
+        "fr": "Français",
+        "es": "Español",
+        "es-419": "Español",
+        "it": "Italiano",
+        "nl": "Nederlands",
+        "pl": "Polski",
+        "pt-br": "Português (Brasil)",
+        "pt": "Português (Brasil)"
       }
     }
   },

@@ -4,7 +4,6 @@ blueprint:
   description: "Meldet Pflanzen des Plant Managers, deren Messwerte außerhalb der Grenzwerte liegen: täglich zur gewählten Uhrzeit und auf Wunsch von Hand. Neue Pflanzen sind automatisch dabei. Für den einfachsten Fall reicht ein Empfänger mit einem Gerät, er bekommt dann alle Pflanzen. Mit KI erstellt."
   domain: automation
   author: Kallimeister
-  source_url: https://github.com/Kallimeister/plant-manager/blob/main/blueprints/automation/plant_manager/plant_notifications_de.yaml
   homeassistant:
     min_version: "2026.12.0"
   input:

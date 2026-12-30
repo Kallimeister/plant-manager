@@ -279,12 +279,14 @@
         "data": {
           "custom_db_path": "Plik własnych gatunków",
           "image_base_dir": "Folder obrazów",
+          "blueprint_language": "Język powiadomień",
           "plantbook_client_id": "Open Plantbook: identyfikator klienta",
           "plantbook_client_secret": "Open Plantbook: tajny klucz klienta"
         },
         "data_description": {
           "custom_db_path": "Zawiera gatunki dodane samodzielnie lub przejęte z Open Plantbook. Mają pierwszeństwo przed zaimportowanymi o tej samej nazwie. Plik powstaje wraz z pierwszym własnym gatunkiem.",
-          "image_base_dir": "Obrazy z tego folderu można wybrać w oknie rośliny w polu „Istniejący obraz”. Przesłane obrazy go nie potrzebują."
+          "image_base_dir": "Obrazy z tego folderu można wybrać w oknie rośliny w polu „Istniejący obraz”. Przesłane obrazy go nie potrzebują.",
+          "blueprint_language": "Język blueprintu i tekstów w wiadomościach, taki sam dla wszystkich odbiorców. Własne teksty w automatyzacjach pozostają bez zmian."
         }
       },
       "add_species": {
@@ -389,6 +391,21 @@
       "options": {
         "all": "Wszystkie rośliny",
         "mine": "Moje rośliny"
+      }
+    },
+    "blueprint_language": {
+      "options": {
+        "system": "Jak Home Assistant",
+        "de": "Deutsch",
+        "en": "English",
+        "fr": "Français",
+        "es": "Español",
+        "es-419": "Español",
+        "it": "Italiano",
+        "nl": "Nederlands",
+        "pl": "Polski",
+        "pt-br": "Português (Brasil)",
+        "pt": "Português (Brasil)"
       }
     }
   },

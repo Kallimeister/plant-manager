@@ -1,10 +1,9 @@
-# Template for blueprints/automation/plant_manager/*.yaml. [[key]] = text from languages.json, block "blueprint".
+# Template for custom_components/plant_manager/blueprints/*.yaml. [[key]] = text from languages.json, block "blueprint".
 blueprint:
   name: [[name]]
   description: [[description]]
   domain: automation
   author: Kallimeister
-  source_url: https://github.com/Kallimeister/plant-manager/blob/main/blueprints/automation/plant_manager/plant_notifications_[[LANG]].yaml
   homeassistant:
     min_version: "2026.12.0"
   input:

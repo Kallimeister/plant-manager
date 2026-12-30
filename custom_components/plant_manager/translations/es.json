@@ -279,12 +279,14 @@
         "data": {
           "custom_db_path": "Archivo de especies propias",
           "image_base_dir": "Carpeta de imágenes",
+          "blueprint_language": "Idioma de las notificaciones",
           "plantbook_client_id": "Open Plantbook: ID de cliente",
           "plantbook_client_secret": "Open Plantbook: secreto de cliente"
         },
         "data_description": {
           "custom_db_path": "Contiene las especies que añades tú mismo o tomas de Open Plantbook. Tienen prioridad sobre las importadas con el mismo nombre. El archivo se crea con tu primera especie propia.",
-          "image_base_dir": "Las imágenes de esta carpeta se pueden elegir en el diálogo de la planta en «Imagen existente». Las imágenes subidas no la necesitan."
+          "image_base_dir": "Las imágenes de esta carpeta se pueden elegir en el diálogo de la planta en «Imagen existente». Las imágenes subidas no la necesitan.",
+          "blueprint_language": "Idioma del blueprint y de los textos de los mensajes, igual para todos los destinatarios. Tus propios textos en las automatizaciones no cambian."
         }
       },
       "add_species": {
@@ -389,6 +391,21 @@
       "options": {
         "all": "Todas las plantas",
         "mine": "Mis plantas"
+      }
+    },
+    "blueprint_language": {
+      "options": {
+        "system": "Igual que Home Assistant",
+        "de": "Deutsch",
+        "en": "English",
+        "fr": "Français",
+        "es": "Español",
+        "es-419": "Español",
+        "it": "Italiano",
+        "nl": "Nederlands",
+        "pl": "Polski",
+        "pt-br": "Português (Brasil)",
+        "pt": "Português (Brasil)"
       }
     }
   },

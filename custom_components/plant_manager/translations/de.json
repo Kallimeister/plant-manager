@@ -279,12 +279,14 @@
         "data": {
           "custom_db_path": "Datei mit eigenen Arten",
           "image_base_dir": "Bilderordner",
+          "blueprint_language": "Sprache der Benachrichtigungen",
           "plantbook_client_id": "Open Plantbook: Client-ID",
           "plantbook_client_secret": "Open Plantbook: Client-Secret"
         },
         "data_description": {
           "custom_db_path": "Hier stehen Arten, die du selbst anlegst oder von Open Plantbook übernimmst. Sie haben Vorrang vor importierten mit demselben Namen. Die Datei entsteht bei der ersten eigenen Art.",
-          "image_base_dir": "Bilder aus diesem Ordner stehen im Pflanzendialog unter „Vorhandenes Bild“ zur Auswahl. Für hochgeladene Bilder brauchst du ihn nicht."
+          "image_base_dir": "Bilder aus diesem Ordner stehen im Pflanzendialog unter „Vorhandenes Bild“ zur Auswahl. Für hochgeladene Bilder brauchst du ihn nicht.",
+          "blueprint_language": "Sprache des Blueprints und der Texte in den Nachrichten, gleich für alle Empfänger. Eigene Texte in deinen Automationen bleiben, wie sie sind."
         }
       },
       "add_species": {
@@ -389,6 +391,21 @@
       "options": {
         "all": "Alle Pflanzen",
         "mine": "Meine Pflanzen"
+      }
+    },
+    "blueprint_language": {
+      "options": {
+        "system": "Wie Home Assistant",
+        "de": "Deutsch",
+        "en": "English",
+        "fr": "Français",
+        "es": "Español",
+        "es-419": "Español",
+        "it": "Italiano",
+        "nl": "Nederlands",
+        "pl": "Polski",
+        "pt-br": "Português (Brasil)",
+        "pt": "Português (Brasil)"
       }
     }
   },

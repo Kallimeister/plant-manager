@@ -6,9 +6,17 @@ Every section only lists what is new: a beta compared to the version before it, 
 
 ## [2.1.0b1] - 2026-12-30
 
+### Added
+
+- Settings: **Language of the notifications**. The blueprint and the texts of its messages can have another language than Home Assistant. Automations and their settings are kept.
+
 ### Changed
 
 - Notifications: **Report missing values** is now a choice instead of a switch: once per outage (default), every day or never. Until now the daily check repeated these plants every day. Existing automations: the switch on or untouched becomes "once per outage", off becomes "never". The form shows no choice there until you pick one. Checks by hand still list these plants every time, unless "never" is chosen.
+
+### Removed
+
+- The blueprint can no longer be imported from GitHub, the integration puts it in place itself. An imported one is still updated at its place and in its language, automations keep working. It only loses its GitHub address, so tools such as Spook no longer report updates that are not released yet.
 
 ## [2.0.0] - 2026-12-30
 

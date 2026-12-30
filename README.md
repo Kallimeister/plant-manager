@@ -356,6 +356,7 @@ The gear icon of a hub opens this menu:
 - **Settings**
   - **File of custom species:** location of the [species profiles](#species-profiles).
   - **Picture folder:** folder for **Existing picture**.
+  - **Language of the notifications:** language of the [blueprint](#notifications) and of the texts in the messages, the same for all recipients. The default is **Same as Home Assistant**, next to it are all included languages. The blueprint is replaced right after saving. Your automations, their settings and texts you entered there are kept. A blueprint you changed yourself is not touched.
   - **Open Plantbook: client ID** and **Open Plantbook: client secret:** your access for the [species search](#2-choose-the-species). It is checked when you save.
 - **Add or change a species:** enter limits per reading, each with too low, critically low, too high and critically high. For light, the lower limits apply to the [amount per day](#light) in mmol/m², the upper ones to the brightness in lx. Empty fields are not checked.
 - **Import plant database:** see [below](#import-a-plant-database).
@@ -422,9 +423,9 @@ The blueprint reports plants with values outside their limits. New plants are in
 
 - When the integration is updated, the blueprint is updated with it after the restart. Your automations and their settings are kept and use the new version.
 - **If you changed it yourself, your version stays as it is.** The current one is then added as `plant_manager/plant_notifications.yaml`. If you want to change something, it is best to do that in a copy with its own name.
-- If you imported it by hand before, that file is updated in its place and language. There is no second copy.
+- Up to 2.0.0 it could also be imported from GitHub, which is no longer needed. An imported file is still updated in its place and keeps its language until you choose one in the settings. There is no second copy.
 - If you delete it, it comes back at the next start.
-- The language of the system counts, not the one of your user. If you want another one, import it by hand: [Dutch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_nl.yaml), [English](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_en.yaml), [French](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_fr.yaml), [German](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_de.yaml), [Italian](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_it.yaml), [Polish](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_pl.yaml), [Portuguese (Brazil)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_pt-BR.yaml), [Spanish](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_es.yaml).
+- The language of the system counts, not the one of your user. You can choose another one in the [settings of the integration](#settings-of-the-integration) under **Language of the notifications**.
 
 **Simplest case:** add one recipient with a name and your phone. It gets a message with all affected plants every day at 7 pm.
 
@@ -562,7 +563,7 @@ All languages were created with AI and not checked by native speakers. New langu
 - **Without knowing Git:** [open an issue with the template](https://github.com/Kallimeister/plant-manager/issues/new?template=translation.yml) and paste the texts there.
 - **As a pull request:** as described here.
 
-1. Copy the block `en` in [`languages.json`](languages.json), name it after the language code (for example `sv`) and translate the texts. Missing texts appear in English. The names of the limits are kept once in the block `limits`. With `also` the texts apply to further codes, for example `pt` for `pt-BR`.
+1. Copy the block `en` in [`languages.json`](languages.json), name it after the language code (for example `sv`) enter the name of the language under `name` and translate the texts. Missing texts appear in English. The names of the limits are kept once in the block `limits`. With `also` the texts apply to further codes, for example `pt` for `pt-BR`.
 2. Run `npm install` and `npm run build`. This writes the card and the files Home Assistant expects under `translations/`, and the blueprint of the language.
 3. Open a pull request against the branch `beta`.
 
@@ -574,7 +575,7 @@ All languages were created with AI and not checked by native speakers. New langu
 | `src/` | source of the card |
 | `src/blueprint.yaml` | template of the blueprints |
 | `languages.json` | all texts of the integration, the card, the editor and the blueprint |
-| `blueprints/`, `examples/` | the same blueprints for importing by hand and an example of species profiles |
+| `examples/` | example of species profiles |
 
 `npm run build` creates the generated files, `npm run check` verifies version, changelog, generated files and instructions. `sh scripts/test.sh` tests dialogs, rating and blueprint. It needs Python 3.14 and installs a test version of Home Assistant, best used in a virtual environment. Every blueprint contains a checksum of its content, which the integration uses to recognize versions changed by hand. Every change of a feature includes both READMEs and the changelog. The check fails if a setting of the user interface is missing in a README, and GitHub points out code changes without a change of README and changelog. The version number is only kept in `manifest.json` and follows [Semantic Versioning](https://semver.org/).
 

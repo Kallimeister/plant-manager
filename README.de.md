@@ -354,6 +354,7 @@ Das Zahnrad an einem Hub öffnet dieses Menü:
 - **Einstellungen**
   - **Datei mit eigenen Arten:** Speicherort der [Artenprofile](#artenprofile).
   - **Bilderordner:** Ordner für **Vorhandenes Bild**.
+  - **Sprache der Benachrichtigungen:** Sprache des [Blueprints](#benachrichtigungen) und der Texte in den Nachrichten, gleich für alle Empfänger. Voreingestellt ist **Wie Home Assistant**, daneben stehen alle mitgelieferten Sprachen. Nach dem Speichern wird der Blueprint gleich ausgetauscht. Deine Automationen, ihre Einstellungen und dort selbst eingetragene Texte bleiben. Einen Blueprint, den du selbst angepasst hast, ändert das nicht.
   - **Open Plantbook: Client-ID** und **Open Plantbook: Client-Secret:** dein Zugang für die [Artensuche](#2-art-wählen). Er wird beim Speichern geprüft.
 - **Art anlegen oder ändern:** Grenzwerte je Messwert eintragen, jeweils zu niedrig, kritisch niedrig, zu hoch und kritisch hoch. Beim Licht gelten die unteren Grenzen für die [Lichtmenge am Tag](#licht) in mmol/m², die oberen für die Helligkeit in lx. Leere Felder werden nicht geprüft.
 - **Pflanzendatenbank importieren:** siehe [unten](#pflanzendatenbank-importieren).
@@ -420,9 +421,9 @@ Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue P
 
 - Bei einem Update der Integration wird er nach dem Neustart mit aktualisiert. Deine Automationen und ihre Einstellungen bleiben, sie nutzen dann die neue Fassung.
 - **Hast du ihn selbst angepasst, bleibt deine Fassung unverändert.** Die aktuelle liegt dann zusätzlich unter `plant_manager/plant_notifications.yaml`. Möchtest du selbst etwas ändern, tu das am besten in einer Kopie mit eigenem Namen.
-- Hast du ihn früher von Hand importiert, wird diese Datei an ihrem Platz und in ihrer Sprache aktualisiert. Ein zweites Exemplar entsteht nicht.
+- Bis 2.0.0 ließ er sich auch von GitHub importieren, das ist nicht mehr nötig. Eine importierte Datei wird weiter an ihrem Platz aktualisiert und behält ihre Sprache, bis du in den Einstellungen eine wählst. Ein zweites Exemplar entsteht nicht.
 - Löschst du ihn, kommt er beim nächsten Start wieder.
-- Es zählt die Sprache des Systems und nicht die deines Benutzers. Möchtest du eine andere, importierst du sie von Hand: [Deutsch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_de.yaml), [Englisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_en.yaml), [Französisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_fr.yaml), [Italienisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_it.yaml), [Niederländisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_nl.yaml), [Polnisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_pl.yaml), [Portugiesisch (Brasilien)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_pt-BR.yaml), [Spanisch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FKallimeister%2Fplant-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fplant_manager%2Fplant_notifications_es.yaml).
+- Es zählt die Sprache des Systems und nicht die deines Benutzers. Eine andere wählst du in den [Einstellungen der Integration](#einstellungen-der-integration) unter **Sprache der Benachrichtigungen**.
 
 **Einfachster Fall:** einen Empfänger mit Namen und deinem Handy anlegen. Er bekommt täglich um 19 Uhr eine Nachricht mit allen auffälligen Pflanzen.
 
@@ -560,7 +561,7 @@ Alle Sprachen sind mit KI erstellt und nicht von Muttersprachlern geprüft. Neue
 - **Ohne Git-Kenntnisse:** [Issue mit Vorlage öffnen](https://github.com/Kallimeister/plant-manager/issues/new?template=translation.yml) und die Texte dort einfügen.
 - **Als Pull Request:** so wie hier beschrieben.
 
-1. In [`languages.json`](languages.json) den Block `en` kopieren, nach dem Sprachkürzel benennen (zum Beispiel `sv`) und die Texte übersetzen. Fehlende Texte erscheinen auf Englisch. Die Bezeichnungen der Grenzwerte stehen einmal im Block `limits`. Mit `also` gelten die Texte für weitere Kürzel, zum Beispiel `pt` bei `pt-BR`.
+1. In [`languages.json`](languages.json) den Block `en` kopieren, nach dem Sprachkürzel benennen (zum Beispiel `sv`), bei `name` den Namen der Sprache eintragen und die Texte übersetzen. Fehlende Texte erscheinen auf Englisch. Die Bezeichnungen der Grenzwerte stehen einmal im Block `limits`. Mit `also` gelten die Texte für weitere Kürzel, zum Beispiel `pt` bei `pt-BR`.
 2. `npm install` und `npm run build` ausführen. Das schreibt die Karte, den Blueprint der Sprache und die Dateien unter `translations/`, die Home Assistant verlangt.
 3. Einen Pull Request gegen den Branch `beta` öffnen.
 
@@ -572,7 +573,7 @@ Alle Sprachen sind mit KI erstellt und nicht von Muttersprachlern geprüft. Neue
 | `src/` | Quellcode der Karte |
 | `src/blueprint.yaml` | Vorlage der Blueprints |
 | `languages.json` | alle Texte von Integration, Karte, Editor und Blueprint |
-| `blueprints/`, `examples/` | dieselben Blueprints zum Import von Hand und Beispiel für Artenprofile |
+| `examples/` | Beispiel für Artenprofile |
 
 `npm run build` erzeugt die generierten Dateien, `npm run check` prüft Version, Changelog, generierte Dateien und Anleitungen. `sh scripts/test.sh` testet Dialoge, Bewertung und Blueprint. Dafür ist Python 3.14 nötig, installiert wird eine Testfassung von Home Assistant, am besten in einer virtuellen Umgebung. Jeder Blueprint enthält eine Prüfsumme über seinen Inhalt, daran erkennt die Integration von Hand geänderte Fassungen. Zu jeder Änderung an einer Funktion gehören beide READMEs und das Changelog. Die Prüfung schlägt fehl, wenn eine Einstellung aus der Oberfläche in einem README fehlt, und GitHub weist auf Änderungen am Code ohne Änderung an README und Changelog hin. Die Versionsnummer steht nur in `manifest.json` und folgt [Semantic Versioning](https://semver.org/lang/de/).
 

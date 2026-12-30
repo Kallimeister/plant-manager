@@ -279,12 +279,14 @@
         "data": {
           "custom_db_path": "File of custom species",
           "image_base_dir": "Picture folder",
+          "blueprint_language": "Language of the notifications",
           "plantbook_client_id": "Open Plantbook: client ID",
           "plantbook_client_secret": "Open Plantbook: client secret"
         },
         "data_description": {
           "custom_db_path": "Holds the species you add yourself or take over from Open Plantbook. They win over imported ones with the same name. The file is created with your first own species.",
-          "image_base_dir": "Pictures in this folder can be chosen in the plant dialog under \"Existing picture\". Uploaded pictures do not need it."
+          "image_base_dir": "Pictures in this folder can be chosen in the plant dialog under \"Existing picture\". Uploaded pictures do not need it.",
+          "blueprint_language": "Language of the blueprint and of the texts in the messages, the same for all recipients. Your own texts in automations stay as they are."
         }
       },
       "add_species": {
@@ -389,6 +391,21 @@
       "options": {
         "all": "All plants",
         "mine": "My plants"
+      }
+    },
+    "blueprint_language": {
+      "options": {
+        "system": "Same as Home Assistant",
+        "de": "Deutsch",
+        "en": "English",
+        "fr": "Français",
+        "es": "Español",
+        "es-419": "Español",
+        "it": "Italiano",
+        "nl": "Nederlands",
+        "pl": "Polski",
+        "pt-br": "Português (Brasil)",
+        "pt": "Português (Brasil)"
       }
     }
   },

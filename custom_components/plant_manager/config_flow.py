@@ -23,10 +23,11 @@ from homeassistant.helpers import (
     selector,
 )
 
-from . import database, evaluate, hubs, pictures, plantbook
+from . import blueprint, database, evaluate, hubs, pictures, plantbook
 from .const import (
     CONF_DB_PATH,
     CONF_IMAGE_DIR,
+    CONF_LANGUAGE,
     CONF_PLANTBOOK_ID,
     CONF_PLANTBOOK_SECRET,
     DOMAIN,
@@ -38,6 +39,7 @@ from .storage import CustomDbError, add_or_update_species, custom_db_path, load_
 
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 NEW_HUB = "new_hub"
+SYSTEM_LANGUAGE = "system"
 SOURCE_DOMAINS = ["sensor", "number", "input_number"]
 
 LIMIT_ICONS = {"moisture": ("💧", "%"), "conduct": ("⚡", "µS/cm"), "temp": ("🌡️", "°C"), "light": ("☀️", "")}
@@ -816,6 +818,10 @@ class OptionsFlowHandler(ImportMixin, OptionsFlow):
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         options = hubs.shared_options(self.hass)
+        # Übersetzungsschlüssel dürfen keine Großbuchstaben enthalten
+        languages = [SYSTEM_LANGUAGE, *(
+            code.lower() for code in await self.hass.async_add_executor_job(blueprint.languages)
+        )]
         errors: dict[str, str] = {}
         if user_input is not None:
             client_id = (user_input.get(CONF_PLANTBOOK_ID) or "").strip()
@@ -832,7 +838,12 @@ class OptionsFlowHandler(ImportMixin, OptionsFlow):
                     CONF_PLANTBOOK_ID: client_id,
                     CONF_PLANTBOOK_SECRET: secret,
                 }
+                if (language := user_input[CONF_LANGUAGE]) != SYSTEM_LANGUAGE:
+                    data[CONF_LANGUAGE] = language
+                changed = language != options.get(CONF_LANGUAGE, SYSTEM_LANGUAGE)
                 hubs.share_options(self.hass, data)
+                if changed:
+                    await blueprint.async_update_blueprint(self.hass)
                 return self.async_create_entry(data=data)
 
         schema = vol.Schema({
@@ -841,6 +852,11 @@ class OptionsFlowHandler(ImportMixin, OptionsFlow):
                 CONF_IMAGE_DIR,
                 default=options.get(CONF_IMAGE_DIR) or self.hass.config.path("www", "plant-pictures"),
             ): str,
+            vol.Required(CONF_LANGUAGE, default=SYSTEM_LANGUAGE): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=languages, mode=selector.SelectSelectorMode.DROPDOWN, translation_key=CONF_LANGUAGE
+                )
+            ),
             **_access_fields(),
         })
         return self.async_show_form(

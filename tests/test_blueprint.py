@@ -1,4 +1,5 @@
 """The integration puts its blueprint into Home Assistant, but never overwrites a version changed by hand."""
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -7,7 +8,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml_dict, parse_yaml
 
 from custom_components.plant_manager.blueprint import (
-    OWN_PATH, SHIPPED, _untouched, async_update_blueprint, checksum, shipped_file,
+    OWN_PATH, SHIPPED, _untouched, async_update_blueprint, checksum, languages, shipped_file,
 )
 
 IMPORTED = "Kallimeister/plant_notifications_de.yaml"
@@ -70,12 +71,22 @@ async def test_update_and_language(hass, folder):
     assert load_yaml_dict(file)["blueprint"]["name"] == load_yaml_dict(shipped_file("fr"))["blueprint"]["name"]
 
 
+async def add_hub(hass, name):
+    result = await hass.config_entries.flow.async_init("plant_manager", context={"source": "import"}, data={"name": name})
+    await hass.async_block_till_done()
+    return result["result"]
+
+
+def imported(text: str, language: str = "de") -> str:
+    """Up to 2.0.0 the blueprint could be imported from GitHub, Home Assistant wrote the address into it."""
+    address = f"https://github.com/Kallimeister/plant-manager/blob/beta/blueprints/automation/plant_manager/plant_notifications_{language}.yaml"
+    return text.replace("  author: Kallimeister\n", f"  author: Kallimeister\n  source_url: {address}\n")
+
+
 async def test_imported_is_updated_in_place(hass, folder):
-    """An imported file keeps its path, language and address. There is no second one."""
+    """An imported file keeps its path and language but loses its address. There is no second one."""
     hass.config.language = "en"
-    source = load_yaml_dict(shipped_file("de"))["blueprint"]["source_url"]
-    beta = source.replace("/main/", "/beta/")
-    file = put(folder, IMPORTED, older("de").replace(source, beta))
+    file = put(folder, IMPORTED, imported(older("de")))
     # The automation that uses it works with the new version right away
     use = {"id": "1", "alias": "Plants", "use_blueprint": {"path": IMPORTED, "input": {"recipients": []}}}
     hass.config.components.remove("automation")
@@ -85,10 +96,61 @@ async def test_imported_is_updated_in_place(hass, folder):
         await hass.async_block_till_done()
     automation = hass.data["automation"].get_entity("automation.plants")
     assert automation.action_script.max_runs == 10
-    data = load_yaml_dict(file)
-    assert (data["max"], data["blueprint"]["source_url"]) == (10, beta)
-    assert checksum(data) == checksum(load_yaml_dict(shipped_file("de")))
+    assert file.read_text() == shipped_file("de").read_text()
+    # Without the address it is still recognized and keeps its language
+    file.write_text(older("de"))
+    await async_update_blueprint(hass)
+    assert file.read_text() == shipped_file("de").read_text()
     assert not (folder / OWN_PATH).exists()
+
+
+async def test_address_is_removed_from_current_version(hass, folder):
+    file = put(folder, IMPORTED, imported(shipped_file("de").read_text()))
+    assert "source_url" in load_yaml_dict(file)["blueprint"]
+    await async_update_blueprint(hass)
+    assert file.read_text() == shipped_file("de").read_text()
+
+
+def test_no_blueprint_has_an_address():
+    assert not [file for file in SHIPPED.glob("*.yaml") if "source_url" in load_yaml_dict(file)["blueprint"]]
+
+
+def test_every_language_can_be_chosen_once():
+    assert {"de", "en", "es", "pt"} <= set(languages())
+    assert not {"es-419", "pt-BR"} & set(languages())
+    for file in (SHIPPED.parent / "translations").glob("*.json"):
+        options = json.loads(file.read_text())["selector"]["blueprint_language"]["options"]
+        assert {"system", *(code.lower() for code in languages())} <= set(options)
+
+
+async def test_choose_language(hass, folder):
+    hub = await add_hub(hass, "Office")
+    other = await add_hub(hass, "Kitchen")
+    await async_update_blueprint(hass)
+    old_import = put(folder, IMPORTED, shipped_file("de").read_text())
+    copy = put(folder, "mine/copy.yaml", older("de").replace("mode: parallel", "mode: single"))
+    before = copy.read_text()
+
+    async def choose(language):
+        flow = await hass.config_entries.options.async_init(hub.entry_id)
+        flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "settings"})
+        shown = {str(key): key.default() for key in flow["data_schema"].schema if key == "blueprint_language"}
+        suggested = next(k.description for k in flow["data_schema"].schema if k == "blueprint_language")
+        await hass.config_entries.options.async_configure(flow["flow_id"], {
+            "custom_db_path": "/config/x.json", "image_base_dir": "/config/y", "blueprint_language": language,
+        })
+        await hass.async_block_till_done()
+        return (suggested or {}).get("suggested_value", shown["blueprint_language"])
+
+    assert await choose("fr") == "system"
+    assert (folder / OWN_PATH).read_text() == old_import.read_text() == shipped_file("fr").read_text()
+    assert other.options["blueprint_language"] == "fr"
+    hass.config.language = "it"
+    await async_update_blueprint(hass)  # the choice outlasts a restart
+    assert (folder / OWN_PATH).read_text() == shipped_file("fr").read_text()
+    assert await choose("system") == "fr"
+    assert (folder / OWN_PATH).read_text() == shipped_file("it").read_text()
+    assert copy.read_text() == before
 
 
 @pytest.mark.parametrize("path", [OWN_PATH, IMPORTED])

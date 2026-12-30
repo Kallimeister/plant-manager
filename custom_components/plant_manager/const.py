@@ -8,6 +8,7 @@ SUBENTRY_PLANT = "plant"
 
 CONF_DB_PATH = "custom_db_path"
 CONF_IMAGE_DIR = "image_base_dir"
+CONF_LANGUAGE = "blueprint_language"
 CONF_PLANTBOOK_ID = "plantbook_client_id"
 CONF_PLANTBOOK_SECRET = "plantbook_client_secret"
 
