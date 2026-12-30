@@ -4,7 +4,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
 
-## [2.0.0b6] - unreleased
+## [2.0.0b6] - 2026-12-30
 
 ### Added
 
@@ -12,7 +12,7 @@ Every section only lists what is new: a beta compared to the version before it, 
 - When sorted by urgency, the card names the reason below each plant, for example "Critical: too dry, too dark".
 - Forecast for the next watering in the card, with its own switch, and as the attribute `water_in_days` of the moisture sensor.
 - Action "Check plants" for buttons on the dashboard, for all plants or your own ones, without a script. The instructions have an example to copy. Scripts that fire the event `plant_manager_check` keep working.
-- Notifications are shortened to a maximum length that you can set (400 characters by default). If there is not enough room, a line only has the names or the number of plants instead of all readings, starting with light. No line is left out.
+- Notifications are shortened to the number of lines that your phone shows (10 by default, adjustable). If there is not enough room, a warning only has the names or the number of plants instead of all readings, starting with light. No kind of warning is left out.
 
 ### Changed
 

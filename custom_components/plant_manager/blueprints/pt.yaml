@@ -152,15 +152,14 @@ blueprint:
               options:
                 - {value: area, label: "Áreas"}
                 - {value: hub, label: "Hubs"}
-        max_length:
-          name: "Tamanho máximo da mensagem"
-          description: "Em caracteres. Se a mensagem for maior, primeiro as medições são omitidas e depois os nomes são substituídos pelo número de plantas, começando pela luz. Nenhuma linha é omitida por completo. 0 = nunca encurtar."
-          default: 400
+        max_lines:
+          name: "Número máximo de linhas"
+          description: "As linhas que o seu celular mostra. Se a mensagem for maior, primeiro as medições são omitidas e depois os nomes são substituídos pelo número de plantas, começando pela luz. Nenhum tipo de aviso é omitido por completo. 0 = nunca encurtar."
+          default: 10
           selector:
             number:
               min: 0
-              max: 4000
-              step: 10
+              max: 50
               mode: box
     texts:
       name: "Textos"
@@ -228,7 +227,7 @@ blueprint:
 
 # Tells the integration whether this file was changed by hand, only then it stays as it is after an update
 variables:
-  blueprint_checksum: "4def8d1b623a0d30"
+  blueprint_checksum: "52bab310e0027648"
 
 mode: parallel
 max: 10
@@ -265,7 +264,7 @@ actions:
       text_ok: !input text_ok
       text_missing: !input text_missing
       text_count: !input text_count
-      max_length: !input max_length
+      max_lines: !input max_lines
       text_levels:
         "-2": !input text_critical_low
         "-1": !input text_low
@@ -332,6 +331,19 @@ actions:
       # One entry per message to send
       messages: >-
         {%- set icons = {'moisture': '💧', 'conductivity': '⚡', 'temperature': '🌡️', 'illuminance': '☀️', 'battery': '🔋', 'silent': '📡'} -%}
+        {#- Lines a text takes on a phone, a bit pessimistic: about 40 characters fit, the two symbols are as wide as 4 #}
+        {%- macro height(text) -%}
+          {%- set line = namespace(count=1, used=4) -%}
+          {%- for word in text.split(' ')[1:] -%}
+            {%- if line.used + 1 + word | length > 37 -%}
+              {%- set line.count = line.count + 1 + word | length // 38 -%}
+              {%- set line.used = word | length % 38 -%}
+            {%- else -%}
+              {%- set line.used = line.used + 1 + word | length -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ line.count }}
+        {%- endmacro -%}
         {%- set important = ['moisture', 'temperature', 'conductivity', 'battery', 'silent', 'illuminance'] -%}
         {%- set ns = namespace(list=[]) -%}
         {%- for r in recipients -%}
@@ -348,7 +360,7 @@ actions:
             {%- for group in groups -%}
               {%- set items = seen | selectattr(split_by, 'eq', group) | list if per_area else seen -%}
               {#- Every line in three lengths: number of plants, names, names with values. "rank" is its importance #}
-              {%- set msg = namespace(lines=[], order=[], length=0, last=none) -%}
+              {%- set msg = namespace(lines=[], order=[], height=0) -%}
               {%- for levels in [[-2, 2], [-1, 1], [9]] -%}
                 {%- set block = loop.index0 -%}
                 {%- for level in levels -%}
@@ -364,11 +376,9 @@ actions:
                       {%- set lengths = [number if hits | length > 1 and number | length < names | length else names,
                           names, start ~ hits | map(attribute='text') | join(', ')] -%}
                       {%- set rank = (10 if metric == 'illuminance' else 0) + block -%}
-                      {%- set gap = '' if msg.last is none else '\n' if msg.last == block else '\n\n' -%}
-                      {%- set msg.last = block -%}
                       {%- set msg.order = msg.order + [{'rank': rank * 100 + important.index(metric), 'line': msg.lines | length}] -%}
-                      {%- set msg.lines = msg.lines + [{'gap': gap, 'lengths': lengths, 'size': 0}] -%}
-                      {%- set msg.length = msg.length + (gap ~ lengths[0]) | length -%}
+                      {%- set msg.lines = msg.lines + [{'block': block, 'lengths': lengths, 'size': 0}] -%}
+                      {%- set msg.height = msg.height + height(lengths[0]) | int -%}
                     {%- endif -%}
                   {%- endfor -%}
                 {%- endfor -%}
@@ -377,16 +387,21 @@ actions:
               {%- for size in [1, 2] -%}
                 {%- for entry in msg.order | sort(attribute='rank') -%}
                   {%- set line = msg.lines[entry.line] -%}
-                  {%- set more = line.lengths[size] | length - line.lengths[line.size] | length -%}
-                  {%- if line.size == size - 1 and (max_length | int(0) <= 0 or msg.length + more <= max_length | int) -%}
-                    {%- set msg.length = msg.length + more -%}
+                  {%- set more = height(line.lengths[size]) | int - height(line.lengths[line.size]) | int -%}
+                  {%- if line.size == size - 1 and (max_lines | int(0) <= 0 or msg.height + more <= max_lines | int) -%}
+                    {%- set msg.height = msg.height + more -%}
                     {%- set msg.lines = msg.lines[:entry.line] + [dict(line, size=size)] + msg.lines[entry.line + 1:] -%}
                   {%- endif -%}
                 {%- endfor -%}
               {%- endfor -%}
+              {#- Empty lines between the blocks only if there is room left #}
+              {%- set blocks = msg.lines | map(attribute='block') | unique | list | length -%}
+              {%- set space = '\n\n' if max_lines | int(0) <= 0 or msg.height + blocks - 1 <= max_lines | int else '\n' -%}
               {%- set text = namespace(value='') -%}
               {%- for line in msg.lines -%}
-                {%- set text.value = text.value ~ line.gap ~ line.lengths[line.size] -%}
+                {%- set new = loop.changed(line.block) -%}
+                {%- set gap = '' if loop.first else space if new else '\n' -%}
+                {%- set text.value = text.value ~ gap ~ line.lengths[line.size] -%}
               {%- endfor -%}
               {%- set ok = (all_ok == 'always' or (all_ok == 'manual' and manual))
                   and items | selectattr('level', 'eq', 8) | list | length == 0 -%}

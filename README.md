@@ -430,7 +430,7 @@ The blueprint reports plants with values outside their limits. New plants are in
 | **Send a message if everything is fine** | only for checks by hand, always or never |
 | **Separate messages** | otherwise everything comes in one message |
 | **Separated by** | one message per area or per hub |
-| **Maximum length of a message** | in characters, 400 by default, see [Long messages](#long-messages). With 0 messages are never shortened. |
+| **Maximum number of lines** | the number of lines your phone shows, 10 by default, see [Long messages](#long-messages). With 0 messages are never shortened. |
 | **Title**, **Date format** | `{area}` stands for the area or hub, `{date}` for the date |
 | **Instead of the area or hub in a combined message**, **Plants without an area** | labels if there is no area |
 | **Number instead of names** | text if there is no room for the names. `{count}` stands for the number. |
@@ -450,15 +450,15 @@ The blueprint reports plants with values outside their limits. New plants are in
 
 #### Long messages
 
-Phones do not show long notifications completely. Android limits the height of an expanded notification, so how much text fits depends on the device and the font size. That is why the blueprint shortens messages itself, line by line and only as far as needed:
+Phones do not show long notifications completely. Android limits the height of an expanded notification, so how much text fits depends on the device and the font size. On a Pixel 8 Pro it is 10 lines, which is the default. That is why the blueprint shortens messages itself, each kind of warning on its own and only as far as needed:
 
 1. with names and readings: "Critically low: Ivy: 4 < 15 %, Monstera: 12 < 15 %"
 2. only with names: "Critically low: Ivy, Monstera"
 3. only with the number: "Critically low: 9 plants"
 
-The room goes to the names first and then to the readings, each in this order: critical values, warnings, plants without a value, light last. Within these, moisture comes first. No line is left out completely, so very small maximum lengths are exceeded.
+The room goes to the names first and then to the readings, each in this order: critical values, warnings, plants without a value, light last. Within these, moisture comes first. No kind of warning is left out completely. If there are more of them than lines allowed, the message gets longer.
 
-If something is still cut off, enter a smaller **Maximum length of a message**. If a lot of room stays free, enter a larger one.
+The calculation assumes just under 40 characters per line. If something is still cut off, for example because of a large font, enter a smaller **Maximum number of lines**. If your device shows more, enter a larger one.
 
 ### Check by hand with buttons on the dashboard
 

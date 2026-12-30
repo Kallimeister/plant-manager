@@ -428,7 +428,7 @@ Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue P
 | **Nachricht senden, wenn alles in Ordnung ist** | nur bei Prüfungen von Hand, immer oder nie |
 | **Nachrichten trennen** | sonst kommt alles in einer gemeinsamen Nachricht |
 | **Getrennt nach** | eine Nachricht je Raum oder je Hub |
-| **Höchstlänge der Nachricht** | in Zeichen, voreingestellt sind 400, siehe [Lange Nachrichten](#lange-nachrichten). Mit 0 wird nie gekürzt. |
+| **Höchstzahl an Zeilen** | so viele Zeilen zeigt das Handy an, voreingestellt sind 10, siehe [Lange Nachrichten](#lange-nachrichten). Mit 0 wird nie gekürzt. |
 | **Titel**, **Datumsformat** | `{area}` steht für den Raum oder Hub, `{date}` für das Datum |
 | **Statt Raum oder Hub in einer gemeinsamen Nachricht**, **Pflanzen ohne Raum** | Bezeichnungen, wenn es keinen Raum gibt |
 | **Anzahl statt Namen** | Text, wenn für die Namen kein Platz ist. `{count}` steht für die Anzahl. |
@@ -448,15 +448,15 @@ Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue P
 
 #### Lange Nachrichten
 
-Handys zeigen lange Benachrichtigungen nicht vollständig an. Android begrenzt die Höhe einer aufgeklappten Benachrichtigung, wie viel Text hineinpasst, hängt also von Gerät und Schriftgröße ab. Der Blueprint kürzt deshalb selbst, Zeile für Zeile und nur so weit wie nötig:
+Handys zeigen lange Benachrichtigungen nicht vollständig an. Android begrenzt die Höhe einer aufgeklappten Benachrichtigung, wie viel Text hineinpasst, hängt also von Gerät und Schriftgröße ab. Auf einem Pixel 8 Pro sind es 10 Zeilen, das ist die Voreinstellung. Der Blueprint kürzt deshalb selbst, jede Warnart für sich und nur so weit wie nötig:
 
 1. mit Namen und Messwerten: „Kritisch niedrig: Efeu: 4 < 15 %, Monstera: 12 < 15 %“
 2. nur mit Namen: „Kritisch niedrig: Efeu, Monstera“
 3. nur mit der Anzahl: „Kritisch niedrig: 9 Pflanzen“
 
-Der Platz geht zuerst an die Namen, danach an die Messwerte, jeweils in dieser Reihenfolge: kritische Werte, Warnungen, Pflanzen ohne Messwert, zuletzt Licht. Innerhalb davon kommt Feuchtigkeit zuerst. Keine Zeile fällt ganz weg, sehr kurze Höchstlängen werden deshalb überschritten.
+Der Platz geht zuerst an die Namen, danach an die Messwerte, jeweils in dieser Reihenfolge: kritische Werte, Warnungen, Pflanzen ohne Messwert, zuletzt Licht. Innerhalb davon kommt Feuchtigkeit zuerst. Keine Warnart fällt ganz weg. Gibt es mehr davon als erlaubte Zeilen, wird die Nachricht deshalb länger.
 
-Wird bei dir trotzdem etwas abgeschnitten, trage eine kleinere **Höchstlänge der Nachricht** ein. Bleibt viel Platz frei, eine größere.
+Gerechnet wird mit knapp 40 Zeichen je Zeile. Wird bei dir trotzdem etwas abgeschnitten, zum Beispiel wegen einer großen Schrift, trage eine kleinere **Höchstzahl an Zeilen** ein. Zeigt dein Gerät mehr an, eine größere.
 
 ### Prüfung von Hand mit Buttons auf dem Dashboard
 
