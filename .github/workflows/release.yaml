@@ -1,0 +1,35 @@
+# Started by hand: Actions > Release > Run workflow, on branch "beta" for a beta or "main" for a stable release.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run check
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./custom_components/plant_manager/manifest.json').version")
+          case "$version" in
+            *b*) channel=beta; options=(--prerelease --latest=false) ;;
+            *) channel=main; options=(--latest) ;;
+          esac
+          if [ "$GITHUB_REF_NAME" != "$channel" ]; then
+            echo "::error::Version $version belongs on branch $channel, not $GITHUB_REF_NAME"
+            exit 1
+          fi
+          node scripts/check-release.mjs --notes > /tmp/notes.md
+          (cd custom_components/plant_manager && zip -qr /tmp/plant_manager.zip . -x '*__pycache__*')
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" --notes-file /tmp/notes.md "${options[@]}" /tmp/plant_manager.zip

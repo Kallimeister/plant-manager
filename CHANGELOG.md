@@ -1,0 +1,49 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+
+## [2.0.0] - unreleased
+
+First release as a complete package. Everything in it was generated with AI.
+
+### Before you install
+
+- Home Assistant 2026.12 or later is required.
+- This repository is the successor of [Plant Card](https://github.com/Kallimeister/plant-card) 1.0.0, a dashboard card. The old card is not included. Both can be installed side by side.
+- If you used the earlier, unpublished integration 0.2.3: create a backup first and remove the dashboard resource of the card in `/config/www/`. Each plant is moved to its own entry on the first start. Entity IDs, history, areas, labels and own names are kept. The display names of the sensors follow the language of Home Assistant, for example "Monstera Feuchtigkeit" instead of "Monstera Moisture".
+
+### Added
+
+- Integration `plant_manager`: one device per plant, limits per species, attribute `chevron_level`.
+- Each plant is its own entry that can be edited and deleted on its own.
+- Hubs group plants, for example by room. The hub can always be chosen or created while adding a plant, and the one named like the area of the sensor is preselected.
+- Plants can be moved to another hub. Entity IDs, history, area, labels and picture are kept.
+- Suggestions for plant sensors that are already in Home Assistant and do not belong to a plant yet.
+- Upload of pictures in the plant dialog. They are scaled down, saved without metadata in the image storage of Home Assistant and removed when they are no longer used.
+- 22 built-in species with a searchable list of Latin names. Own species take precedence.
+- Search for further species at [Open Plantbook](https://open.plantbook.io) with your own free access, the source is saved along with the values.
+- Import of a plant database you download yourself ([MiFloraDB](https://github.com/khronimo/MiFloraDB), about 5,500 species). Its values become the critical limits, the warning starts earlier by adjustable margins. The data is not part of this repository.
+- Long-term statistics for all readings.
+- Plants follow when a source sensor is renamed.
+- New card `custom:pm-plant-card` with visual editor: all plants of a hub that update on their own or plants selected one by one, fill in from a device, reorder, collapse and expand all. It is loaded by the integration, no dashboard resource needed.
+- Blueprint for notifications, daily or by hand: any number of recipients, optional areas and people, selectable readings and limits, all texts adjustable, in German and English.
+- German and English for the integration, the card, the editor and the blueprint, all in `languages.json`.
+- Icon, changelog, automatic checks, buttons for installation, instructions in English and German that explain every setting, with an AI notice, sources and licenses.
+
+### Changed compared to 0.2.3
+
+- One version number for the integration and the card. Before, the integration was at 0.2.3 and the card at 0.2.10.
+- A new hub asks for its name.
+- The card uses the language of the Home Assistant profile.
+- The card shows the picture of the plant. A picture uploaded in the integration takes precedence over one set in the card.
+- New cards show the species. Existing cards look the same as before.
+- Conductivity has the matching device class and unit of Home Assistant.
+
+### Fixed compared to 0.2.3
+
+- Card editor in current Home Assistant versions: the title field was missing and the buttons had no style.
+- With several hubs, reloading one no longer removes the species profiles for the others.
+- A faulty species profile is skipped and reported under Repairs. Before, the whole list was lost.
+- Special characters in names, locations and picture paths no longer break the card.
+
+[2.0.0]: https://github.com/Kallimeister/plant-manager/releases/tag/2.0.0

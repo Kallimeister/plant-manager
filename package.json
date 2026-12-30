@@ -1,0 +1,14 @@
+{
+  "name": "plant-manager",
+  "description": "Plant Manager for Home Assistant: integration, dashboard card and blueprint",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check-release.mjs && node scripts/check-docs.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

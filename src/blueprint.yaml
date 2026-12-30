@@ -1,0 +1,321 @@
+# Template for blueprints/automation/plant_manager/*.yaml. [[key]] = text from languages.json, block "blueprint".
+blueprint:
+  name: [[name]]
+  description: [[description]]
+  domain: automation
+  author: Kallimeister
+  source_url: https://github.com/Kallimeister/plant-manager/blob/main/blueprints/automation/plant_manager/plant_notifications_[[LANG]].yaml
+  homeassistant:
+    min_version: "2026.12.0"
+  input:
+    recipients:
+      name: [[recipients]]
+      description: [[recipients_hint]]
+      selector:
+        object:
+          multiple: true
+          label_field: name
+          fields:
+            name:
+              label: [[r_name]]
+              required: true
+              selector:
+                text: {}
+            entities:
+              label: [[r_entities]]
+              selector:
+                entity:
+                  multiple: true
+                  filter:
+                    domain: notify
+            action:
+              label: [[r_action]]
+              selector:
+                text: {}
+            areas:
+              label: [[r_areas]]
+              selector:
+                area:
+                  multiple: true
+            daily_all:
+              label: [[r_daily_all]]
+              selector:
+                boolean: {}
+            person:
+              label: [[r_person]]
+              selector:
+                entity:
+                  filter:
+                    domain: person
+    schedule:
+      name: [[s_schedule]]
+      icon: mdi:clock-outline
+      input:
+        time:
+          name: [[time]]
+          default: "19:00:00"
+          selector:
+            time: {}
+        weekdays:
+          name: [[weekdays]]
+          default: [mon, tue, wed, thu, fri, sat, sun]
+          selector:
+            select:
+              multiple: true
+              options:
+                - {value: mon, label: [[mon]]}
+                - {value: tue, label: [[tue]]}
+                - {value: wed, label: [[wed]]}
+                - {value: thu, label: [[thu]]}
+                - {value: fri, label: [[fri]]}
+                - {value: sat, label: [[sat]]}
+                - {value: sun, label: [[sun]]}
+    content:
+      name: [[s_content]]
+      icon: mdi:sprout
+      input:
+        metrics:
+          name: [[metrics]]
+          default: [moisture, conductivity]
+          selector:
+            select:
+              multiple: true
+              options:
+                - {value: moisture, label: [[moisture]]}
+                - {value: conductivity, label: [[conductivity]]}
+                - {value: temperature, label: [[temperature]]}
+                - {value: illuminance, label: [[illuminance]]}
+                - {value: battery, label: [[battery]]}
+        limits:
+          name: [[limits]]
+          default: [low]
+          selector:
+            select:
+              multiple: true
+              options:
+                - {value: low, label: [[low]]}
+                - {value: high, label: [[high]]}
+        only_critical:
+          name: [[only_critical]]
+          description: [[only_critical_hint]]
+          default: false
+          selector:
+            boolean: {}
+        show_values:
+          name: [[show_values]]
+          description: [[show_values_hint]]
+          default: critical
+          selector:
+            select:
+              options:
+                - {value: critical, label: [[critical_only]]}
+                - {value: all, label: [[all_plants]]}
+                - {value: none, label: [[no_plants]]}
+        report_missing:
+          name: [[report_missing]]
+          description: [[report_missing_hint]]
+          default: true
+          selector:
+            boolean: {}
+        all_ok:
+          name: [[all_ok]]
+          default: manual
+          selector:
+            select:
+              options:
+                - {value: manual, label: [[ok_manual]]}
+                - {value: always, label: [[ok_always]]}
+                - {value: never, label: [[ok_never]]}
+        per_area:
+          name: [[per_area]]
+          description: [[per_area_hint]]
+          default: false
+          selector:
+            boolean: {}
+    texts:
+      name: [[s_texts]]
+      icon: mdi:message-text-outline
+      collapsed: true
+      input:
+        title:
+          name: [[title]]
+          description: [[title_hint]]
+          default: "🌱 {area} – {date}"
+          selector:
+            text: {}
+        date_format:
+          name: [[date_format]]
+          description: [[date_format_hint]]
+          default: [[date_default]]
+          selector:
+            text: {}
+        text_all_areas:
+          name: [[text_all_areas]]
+          default: [[text_all_areas_default]]
+          selector:
+            text: {}
+        text_no_area:
+          name: [[text_no_area]]
+          default: [[text_no_area_default]]
+          selector:
+            text: {}
+        text_critical_low:
+          name: [[text_critical_low]]
+          default: [[text_critical_low_default]]
+          selector:
+            text: {}
+        text_low:
+          name: [[text_low]]
+          default: [[text_low_default]]
+          selector:
+            text: {}
+        text_critical_high:
+          name: [[text_critical_high]]
+          default: [[text_critical_high_default]]
+          selector:
+            text: {}
+        text_high:
+          name: [[text_high]]
+          default: [[text_high_default]]
+          selector:
+            text: {}
+        text_missing:
+          name: [[text_missing]]
+          default: [[text_missing_default]]
+          selector:
+            text: {}
+        text_ok:
+          name: [[text_ok]]
+          default: [[text_ok_default]]
+          selector:
+            text: {}
+
+mode: parallel
+max: 10
+
+triggers:
+  - trigger: time
+    at: !input time
+    weekday: !input weekdays
+  - trigger: event
+    event_type: plant_manager_check
+
+conditions: []
+
+actions:
+  - variables:
+      recipients: !input recipients
+      metrics: !input metrics
+      limits: !input limits
+      only_critical: !input only_critical
+      show_values: !input show_values
+      report_missing: !input report_missing
+      all_ok: !input all_ok
+      per_area: !input per_area
+      title: !input title
+      date_format: !input date_format
+      text_all_areas: !input text_all_areas
+      text_no_area: !input text_no_area
+      text_ok: !input text_ok
+      text_missing: !input text_missing
+      text_levels:
+        "-2": !input text_critical_low
+        "-1": !input text_low
+        "2": !input text_critical_high
+        "1": !input text_high
+      manual: "{{ trigger is defined and trigger.platform == 'event' }}"
+      # Without a scope a manual check goes to everybody, like the daily one.
+      scope: "{{ trigger.event.data.scope | default('') if manual else '' }}"
+      user_id: "{{ trigger.event.context.user_id | default('', true) if manual else '' }}"
+      # One entry per value of a plant: area, plant name, metric, level (-2 to 2, 9 = no value), text
+      values: >-
+        {%- set kinds = {'humidity': 'moisture', 'conductivity': 'conductivity', 'temperature': 'temperature',
+            'illuminance': 'illuminance', 'battery': 'battery'} -%}
+        {%- set ns = namespace(list=[]) -%}
+        {%- for s in expand(integration_entities('plant_manager'))
+            if s.attributes.chevron_level is defined and kinds.get(s.attributes.device_class) in metrics -%}
+          {%- set level = s.attributes.chevron_level | int(0) -%}
+          {%- set lim = s.attributes.limits or {} -%}
+          {%- set name = device_attr(s.entity_id, 'name_by_user') or device_attr(s.entity_id, 'name') or s.name -%}
+          {%- if not is_number(s.state) -%}
+            {%- set level = 9 if report_missing and s.attributes.source_entity else 0 -%}
+          {%- elif (level < 0 and 'low' not in limits) or (level > 0 and 'high' not in limits)
+              or (only_critical and level in [-1, 1]) -%}
+            {%- set level = 0 -%}
+          {%- endif -%}
+          {%- set limit = {-2: lim.low2 | default(lim.min, true), -1: lim.low1 | default(lim.min, true),
+              1: lim.high1 | default(lim.max, true), 2: lim.high2 | default(lim.max, true)}.get(level) -%}
+          {%- set text = name -%}
+          {%- if level in [-2, -1, 1, 2] and is_number(limit)
+              and (show_values == 'all' or (show_values == 'critical' and level in [-2, 2])) -%}
+            {%- set text = name ~ ': ' ~ '%g' % (s.state | float | round(1)) ~ (' < ' if level < 0 else ' > ')
+                ~ '%g' % (limit | float | round(1)) ~ ' ' ~ (s.attributes.unit_of_measurement or '') -%}
+          {%- endif -%}
+          {%- set ns.list = ns.list + [{'area': area_id(s.entity_id) or '', 'plant': name,
+              'metric': kinds[s.attributes.device_class], 'level': level, 'text': text}] -%}
+        {%- endfor -%}
+        {{ ns.list }}
+      # One entry per message to send
+      messages: >-
+        {%- set icons = {'moisture': '💧', 'conductivity': '⚡', 'temperature': '🌡️', 'illuminance': '☀️', 'battery': '🔋'} -%}
+        {%- set ns = namespace(list=[]) -%}
+        {%- for r in recipients -%}
+          {%- set mine = scope != '' and user_id != '' and r.person | default('', true) != ''
+              and state_attr(r.person, 'user_id') == user_id -%}
+          {%- if scope == '' or mine -%}
+            {%- set own = r.areas | default([], true) -%}
+            {%- set everything = own | length == 0 or scope == 'all' or (scope == '' and r.daily_all | default(false, true)) -%}
+            {%- set seen = values if everything else values | selectattr('area', 'in', own) | list -%}
+            {%- set groups = seen | map(attribute='area') | unique | list if per_area else ['*'] if seen else [] -%}
+            {%- for group in groups -%}
+              {%- set items = seen if group == '*' else seen | selectattr('area', 'eq', group) | list -%}
+              {%- set blocks = namespace(list=[]) -%}
+              {%- for levels in [[-2, 2], [-1, 1], [9]] -%}
+                {%- set lines = namespace(list=[]) -%}
+                {%- for level in levels -%}
+                  {%- for metric in metrics -%}
+                    {%- set hits = items | selectattr('level', 'eq', level) | selectattr('metric', 'eq', metric)
+                        | map(attribute='text') | sort | list -%}
+                    {%- if hits -%}
+                      {%- set mark = '🚨' if level in [-2, 2] else '❔' if level == 9 else '⚠️' -%}
+                      {%- set label = text_missing if level == 9 else text_levels[level | string] -%}
+                      {%- set lines.list = lines.list + [mark ~ icons[metric] ~ ' ' ~ label ~ ': ' ~ hits | join(', ')] -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                {%- endfor -%}
+                {%- if lines.list -%}{%- set blocks.list = blocks.list + [lines.list | join('\n')] -%}{%- endif -%}
+              {%- endfor -%}
+              {%- set ok = all_ok == 'always' or (all_ok == 'manual' and manual) -%}
+              {%- if blocks.list or ok -%}
+                {%- set area = text_all_areas if group == '*' else text_no_area if group == '' else area_name(group) -%}
+                {%- set ns.list = ns.list + [{
+                    'entities': r.entities | default([], true),
+                    'action': r.action | default('', true) | trim,
+                    'title': title | replace('{area}', area) | replace('{date}', now().strftime(date_format)),
+                    'message': blocks.list | join('\n\n') if blocks.list else '✅ ' ~ text_ok | replace('{area}', area)}] -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.list }}
+  - repeat:
+      for_each: "{{ messages }}"
+      sequence:
+        # continue_on_error: one unreachable device must not stop the other messages.
+        # An action that does not exist still ends the run, Home Assistant logs its name.
+        - if: "{{ repeat.item.entities | length > 0 }}"
+          then:
+            - action: notify.send_message
+              continue_on_error: true
+              target:
+                entity_id: "{{ repeat.item.entities }}"
+              data:
+                title: "{{ repeat.item.title }}"
+                message: "{{ repeat.item.message }}"
+        - if: "{{ repeat.item.action != '' }}"
+          then:
+            - action: "{{ repeat.item.action }}"
+              continue_on_error: true
+              data:
+                title: "{{ repeat.item.title }}"
+                message: "{{ repeat.item.message }}"
