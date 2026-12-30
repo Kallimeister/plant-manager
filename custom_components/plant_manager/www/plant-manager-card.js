@@ -122,7 +122,7 @@ var languages_default = {
           },
           picture: {
             title: "Bild hochladen",
-            description: "Das Feld zum Zuschneiden wurde nicht geladen. Du kannst hier ein Bild ohne Vorschau hochladen oder das Feld leer lassen. Lade danach die Seite neu, dann ist das Zuschneiden meist wieder da.",
+            description: "Das Feld zum Zuschneiden fehlt, weil die App oder der Browser noch eine ältere Fassung der Seite zeigt. Brich hier am besten ab, schließe die App ganz und öffne sie neu. Im Browser genügt es, die Seite neu zu laden. Du kannst auch ohne Zuschneiden weitermachen: Lade hier ein Bild hoch oder lass das Feld leer.",
             data: {
               image_upload: "Bild hochladen"
             }
@@ -205,7 +205,7 @@ var languages_default = {
             },
             picture: {
               title: "Bild hochladen",
-              description: "Das Feld zum Zuschneiden wurde nicht geladen. Du kannst hier ein Bild ohne Vorschau hochladen oder das Feld leer lassen. Lade danach die Seite neu, dann ist das Zuschneiden meist wieder da.",
+              description: "Das Feld zum Zuschneiden fehlt, weil die App oder der Browser noch eine ältere Fassung der Seite zeigt. Brich hier am besten ab, schließe die App ganz und öffne sie neu. Im Browser genügt es, die Seite neu zu laden. Du kannst auch ohne Zuschneiden weitermachen: Lade hier ein Bild hoch oder lass das Feld leer.",
               data: {
                 image_upload: "Bild hochladen"
               }
@@ -523,7 +523,7 @@ var languages_default = {
           },
           picture: {
             title: "Upload picture",
-            description: "The field for cropping did not load. You can upload a picture without a preview here or leave the field empty. Reload the page afterwards, cropping is usually back then.",
+            description: "The field for cropping is missing because the app or the browser still shows an older version of the page. It is best to cancel here, close the app completely and open it again. In a browser, reloading the page is enough. You can also go on without cropping: upload a picture here or leave the field empty.",
             data: {
               image_upload: "Upload picture"
             }
@@ -606,7 +606,7 @@ var languages_default = {
             },
             picture: {
               title: "Upload picture",
-              description: "The field for cropping did not load. You can upload a picture without a preview here or leave the field empty. Reload the page afterwards, cropping is usually back then.",
+              description: "The field for cropping is missing because the app or the browser still shows an older version of the page. It is best to cancel here, close the app completely and open it again. In a browser, reloading the page is enough. You can also go on without cropping: upload a picture here or leave the field empty.",
               data: {
                 image_upload: "Upload picture"
               }
@@ -1647,7 +1647,7 @@ if (!window.customCards.some((c) => c.type === "pm-plant-card")) {
 var MAX_ZOOM = 5;
 var clamp = (v, max) => Math.min(Math.max(v, 0), max);
 var previews = /* @__PURE__ */ new Map();
-var _parts, _drag, _config, _value, _file, _crop, _PMPictureField_instances, build_fn, upload_fn, remove_fn, emit_fn, hint_fn, show_fn, square_fn, center_fn, move_fn, zoom_fn, change_fn, draw_fn;
+var _parts, _drag, _config, _value, _file, _crop, _PMPictureField_instances, build_fn, upload_fn, remove_fn, emit_fn, hint_fn, show_fn, square_fn, start_fn, move_fn, zoom_fn, change_fn, draw_fn;
 var PMPictureField = class extends HTMLElement {
   constructor() {
     super(...arguments);
@@ -1756,7 +1756,7 @@ build_fn = function() {
   });
   image.addEventListener("load", () => {
     __privateGet(this, _parts).crop.hidden = false;
-    if (!__privateGet(this, _value)?.size) __privateMethod(this, _PMPictureField_instances, center_fn).call(this);
+    if (!__privateGet(this, _value)?.size) __privateMethod(this, _PMPictureField_instances, start_fn).call(this);
     __privateMethod(this, _PMPictureField_instances, draw_fn).call(this);
   });
   image.addEventListener("error", () => {
@@ -1843,7 +1843,12 @@ square_fn = function(size = __privateGet(this, _crop).size) {
   const side = size * Math.min(w, h);
   return [side / w, side / h];
 };
-center_fn = function() {
+// Saved part of the current picture, otherwise the middle
+start_fn = function() {
+  if (!__privateGet(this, _file) && __privateGet(this, _config).crop) {
+    __privateSet(this, _crop, { ...__privateGet(this, _config).crop });
+    return;
+  }
   const [w, h] = __privateMethod(this, _PMPictureField_instances, square_fn).call(this, 1);
   __privateSet(this, _crop, { x: (1 - w) / 2, y: (1 - h) / 2, size: 1 });
 };

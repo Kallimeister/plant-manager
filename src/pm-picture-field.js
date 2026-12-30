@@ -74,7 +74,7 @@ export class PMPictureField extends HTMLElement {
 
     image.addEventListener("load", () => {
       this.#parts.crop.hidden = false;
-      if (!this.#value?.size) this.#center();
+      if (!this.#value?.size) this.#start();
       this.#draw();
     });
     image.addEventListener("error", () => { this.#parts.crop.hidden = true; if (this.#file) this.#hint("pic_no_preview"); });
@@ -149,7 +149,9 @@ export class PMPictureField extends HTMLElement {
     const side = size * Math.min(w, h);
     return [side / w, side / h];
   }
-  #center() {
+  // Saved part of the current picture, otherwise the middle
+  #start() {
+    if (!this.#file && this.#config.crop) { this.#crop = { ...this.#config.crop }; return; }
     const [w, h] = this.#square(1);
     this.#crop = { x: (1 - w) / 2, y: (1 - h) / 2, size: 1 };
   }

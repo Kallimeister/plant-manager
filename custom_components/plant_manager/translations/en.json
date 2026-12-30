@@ -54,7 +54,7 @@
       },
       "picture": {
         "title": "Upload picture",
-        "description": "The field for cropping did not load. You can upload a picture without a preview here or leave the field empty. Reload the page afterwards, cropping is usually back then.",
+        "description": "The field for cropping is missing because the app or the browser still shows an older version of the page. It is best to cancel here, close the app completely and open it again. In a browser, reloading the page is enough. You can also go on without cropping: upload a picture here or leave the field empty.",
         "data": {
           "image_upload": "Upload picture"
         }
@@ -137,7 +137,7 @@
         },
         "picture": {
           "title": "Upload picture",
-          "description": "The field for cropping did not load. You can upload a picture without a preview here or leave the field empty. Reload the page afterwards, cropping is usually back then.",
+          "description": "The field for cropping is missing because the app or the browser still shows an older version of the page. It is best to cancel here, close the app completely and open it again. In a browser, reloading the page is enough. You can also go on without cropping: upload a picture here or leave the field empty.",
           "data": {
             "image_upload": "Upload picture"
           }

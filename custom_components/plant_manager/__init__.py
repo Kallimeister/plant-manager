@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 from types import MappingProxyType
 
-from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
+from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.const import Platform
@@ -50,10 +50,13 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
     await pictures.async_load()
     hass.data[DOMAIN] = {
         "pictures": pictures,
-        "card_url": f"{STATIC_URL}/plant-manager-card.js?v={integration.version}",
         "scan": scan,
         "reloading": set(),
     }
+
+    # Einmal pro Start und nicht pro Hub: Sonst fehlt das Skript auf Seiten, die ohne Hub oder
+    # während des Neuladens eines Hubs geöffnet werden
+    add_extra_js_url(hass, f"{STATIC_URL}/plant-manager-card.js?v={integration.version}")
 
     @callback
     def _registry_updated(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
@@ -88,7 +91,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await _load_profiles(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_on_update))
-    add_extra_js_url(hass, hass.data[DOMAIN]["card_url"])
     await hass.data[DOMAIN]["pictures"].async_cleanup()
     if hass.is_running:
         hass.data[DOMAIN]["scan"].async_schedule_call()
@@ -111,13 +113,12 @@ async def _on_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    # Karte und Artenprofile werden von allen Einträgen gemeinsam genutzt
+    # Artenprofile werden von allen Einträgen gemeinsam genutzt
     if ok and not any(
         other.state is ConfigEntryState.LOADED
         for other in hass.config_entries.async_entries(DOMAIN)
         if other.entry_id != entry.entry_id
     ):
-        remove_extra_js_url(hass, hass.data[DOMAIN]["card_url"])
         hass.data[DOMAIN].pop("profiles", None)
     return ok
 

@@ -26,7 +26,8 @@ from .const import DOMAIN
 
 ACCEPT = "image/jpeg,image/png,image/webp,image/gif"
 URL_PREFIX = "/api/image/serve/"
-MAX_EDGE = 1024  # Pixel, die Karte zeigt höchstens 512
+MAX_EDGE = 1024  # Pixel eines Ausschnitts, die Karte zeigt höchstens 512
+MAX_EDGE_FULL = 2048  # ganzes Bild, daraus entstehen auch spätere Ausschnitte
 
 
 class PictureError(Exception):
@@ -71,10 +72,10 @@ def _cut(picture: Image.Image, crop: dict[str, float]) -> Image.Image:
     return picture.crop((left, top, left + side, top + side))
 
 
-def _prepare_upload(hass: HomeAssistant, file_id: str, crop: dict[str, float] | None) -> tuple[bytes, str]:
+def _prepare_upload(hass: HomeAssistant, file_id: str) -> tuple[bytes, str]:
     try:
         with process_uploaded_file(hass, file_id) as path:
-            return _prepare(path, crop)
+            return _prepare(path)
     except ValueError as err:  # Datei nicht mehr da
         raise PictureError(str(err)) from err
 
@@ -92,7 +93,8 @@ def _prepare(path: Path, crop: dict[str, float] | None = None) -> tuple[bytes, s
             picture = ImageOps.exif_transpose(source)
             if crop:
                 picture = _cut(picture, crop)
-            picture.thumbnail((MAX_EDGE, MAX_EDGE))
+            edge = MAX_EDGE if crop else MAX_EDGE_FULL
+            picture.thumbnail((edge, edge))
             alpha = picture.has_transparency_data
             picture = picture.convert("RGBA" if alpha else "RGB")
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as err:
@@ -123,9 +125,9 @@ class PictureStore:
     async def _async_save(self) -> None:
         await self._store.async_save({"own": sorted(self._own)})
 
-    async def async_add(self, file_id: str, name: str, crop: dict[str, float] | None = None) -> str:
+    async def async_add(self, file_id: str, name: str) -> str:
         """Hochgeladene Datei übernehmen und die Adresse des Bildes zurückgeben."""
-        return await self._async_store(name, _prepare_upload, file_id, crop)
+        return await self._async_store(name, _prepare_upload, file_id)
 
     async def async_crop(self, path: str, crop: dict[str, float], name: str) -> str:
         """Ausschnitt als eigenes Bild ablegen, das Original bleibt unverändert."""
@@ -155,7 +157,8 @@ class PictureStore:
             _picture_id(path)
             for entry in self._hass.config_entries.async_entries(DOMAIN, include_ignore=False)
             for plant in entry.subentries.values()
-            if is_uploaded(path := plant.data.get("image_path"))
+            for key in ("image_path", "image_full")
+            if is_uploaded(path := plant.data.get(key))
         }
         self._new -= used
         unused = self._own - used - self._new

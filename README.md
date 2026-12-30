@@ -108,11 +108,11 @@ If a species is missing, you have three options:
 
 In the field **Picture**, choose **Upload picture** or drop a file. The field then shows the picture in the format of the card, a square. Move it with the mouse or a finger and enlarge it with the slider. **Upload another picture** replaces it, **Discard new picture** brings back the previous one. When you edit a plant, the field shows its current picture, which you can also crop.
 
-Only the visible part is saved. For a larger one, upload the picture again. If you crop a picture from your own folder, a copy is saved and your file stays as it is.
+The whole picture is kept. When you edit the plant, you can choose a different part at any time, also a larger one. If you crop a picture from your own folder, the part is saved as a copy and your file stays as it is. Pictures cropped with 2.0.0b3 only contain the part chosen back then.
 
-If the field does not load, for example right after an update, a step with the standard upload field of Home Assistant follows, without cropping. Reload the page in the browser or restart the app to get the field back.
+If the field is missing, the app or the browser still shows an older version of the page, for example right after an update. A step with a note and the standard upload field of Home Assistant follows, without cropping. Close the app completely and open it again, or reload the page in the browser, to get the field back.
 
-The picture is scaled down to at most 1024 pixels and saved without metadata, so also without the place where it was taken. It is stored in the image storage of Home Assistant, which also holds the pictures of persons, and is part of your backup. If you replace or delete the plant or its picture, the integration removes the uploaded picture. The same applies if you cancel the dialog. It never touches other pictures.
+The picture is scaled down to at most 2048 pixels, a cropped part to 1024, and saved without metadata, so also without the place where it was taken. It is stored in the image storage of Home Assistant, which also holds the pictures of persons, and is part of your backup. If you replace or delete the plant or its picture, the integration removes the uploaded picture. The same applies if you cancel the dialog. It never touches other pictures.
 
 > [!NOTE]
 > Home Assistant serves uploaded pictures without a login. They are protected by a random address that cannot be guessed. Anyone who knows the address can open the picture.

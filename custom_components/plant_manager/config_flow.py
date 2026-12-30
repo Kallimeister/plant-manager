@@ -110,7 +110,7 @@ class PictureSelector(selector.Selector):
     """Bild hochladen und quadratisch zuschneiden, angezeigt von src/pm-picture-field.js."""
 
     selector_type = "plant_manager_picture"
-    CONFIG_SCHEMA = vol.Schema({vol.Required("accept"): str, vol.Optional("url"): str})
+    CONFIG_SCHEMA = vol.Schema({vol.Required("accept"): str, vol.Optional("url"): str, vol.Optional("crop"): dict})
     DATA_SCHEMA = vol.Schema({
         vol.Optional("file_id"): str,
         vol.Inclusive("x", "crop"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
@@ -133,6 +133,7 @@ class PlantFormMixin:
     _found: dict[str, str]
     _placeholders: dict[str, str] | None = None
     _upload_label: str | None = None  # steht im Formular für das hochgeladene Bild
+    _picture: dict[str, Any] | None = None  # ganzes Bild und Ausschnitt eines neuen Bilds
     _uploads: tuple[str, ...] = ()  # in diesem Dialog hochgeladene Bilder
 
     def _target_entry(self, user_input: dict[str, Any]) -> ConfigEntry | None:
@@ -218,8 +219,11 @@ class PlantFormMixin:
 
         picture = plant.get("image_path")
         field = {"accept": pictures.ACCEPT}
-        if picture and (url := await self.hass.async_add_executor_job(pictures.preview_url, self.hass, picture)):
+        full, url = await self._async_full_picture()
+        if url:
             field["url"] = url
+            if full == plant.get("image_full") and plant.get("image_crop"):
+                field["crop"] = plant["image_crop"]
         if pictures.is_uploaded(picture):
             # Die Auswahl zeigt den Wert statt der Beschriftung, daher ein lesbarer Platzhalter
             picture = self._upload_label = f"Upload: {plant['name']}"
@@ -299,30 +303,46 @@ class PlantFormMixin:
 
     async def _async_take_upload(self, errors: dict[str, str]) -> bool:
         """Hochgeladenes oder neu zugeschnittenes Bild ablegen. Eine neue Datei hat Vorrang vor der Auswahl."""
-        value = dict(self._input.get("image_upload") or {})
-        file_id = value.pop("file_id", None)
-        current = self._defaults.get("image_path")
+        crop = dict(self._input.get("image_upload") or {})
+        file_id = crop.pop("file_id", None)
+        name, current = self._input["name"], self._defaults.get("image_path")
         store = self.hass.data[DOMAIN]["pictures"]
         try:
             if file_id:
-                path = await store.async_add(file_id, self._input["name"], value or None)
-            elif value and current and self._input.get("image_path") in (current, self._upload_label):
-                path = await store.async_crop(current, value, self._input["name"])
+                full = path = await store.async_add(file_id, name)
+                self._uploads += (full,)
+            elif crop and current and self._input.get("image_path") in (current, self._upload_label):
+                full, _ = await self._async_full_picture()
             else:
                 return True
+            if crop:
+                path = await store.async_crop(full, crop, name)
+                self._uploads += (path,)
         except pictures.PictureError:
             errors["image_upload"] = "picture_invalid"
             return False
         self._input = {**self._input, "image_path": path}
-        self._uploads += (path,)
+        self._picture = {"image_full": full, "image_crop": crop} if crop else {}
         return True
+
+    async def _async_full_picture(self) -> tuple[str, str | None]:
+        """Ganzes Bild der Pflanze und seine Adresse. Ohne eigenes ganzes Bild gilt das gezeigte."""
+        for key in ("image_full", "image_path"):
+            if path := self._defaults.get(key):
+                if url := await self.hass.async_add_executor_job(pictures.preview_url, self.hass, path):
+                    return path, url
+        return self._defaults.get("image_path") or "", None
 
     async def _async_finish(self, species: str):
         data = self._input
         picture = (data.get("image_path") or "").strip()
         if picture and picture == self._upload_label:
             picture = self._defaults["image_path"]
+        details = self._picture
+        if details is None and picture == self._defaults.get("image_path"):
+            details = {key: self._defaults[key] for key in ("image_full", "image_crop") if key in self._defaults}
         self._plant = {
+            **(details or {}),
             "name": data["name"].strip(),
             "species": species,
             "image_path": picture,
@@ -346,6 +366,8 @@ class PlantFormMixin:
             else:
                 self._uploads += (path,)
                 self._plant["image_path"] = path
+                self._plant.pop("image_full", None)
+                self._plant.pop("image_crop", None)
                 return await self._async_choose_hub()
         return self.async_show_form(
             step_id="picture",

@@ -6,12 +6,18 @@ Every section only lists what is new: a beta compared to the version before it, 
 
 ## [2.0.0b4] - unreleased
 
+### Added
+
+- The whole picture is kept. When you edit a plant, you can choose a different part of it. Pictures cropped with 2.0.0b3 only contain the part chosen back then.
+
 ### Changed
 
 - Uploading and cropping now happen in one field of the plant dialog. The extra step and the small second preview are gone.
-- When you edit a plant, the field shows its current picture, which you can crop again.
-- Pictures are cropped before they are scaled down, so a small part of a large photo stays sharper.
-- If the field does not load, the standard upload field of Home Assistant follows as an extra step.
+- If the app or the browser still shows an older version of the page, an extra step says so and offers the standard upload field. Before, the field for cropping was missing without a note.
+
+### Fixed
+
+- The card and the picture field were missing on pages opened while there was no hub or while the only hub was reloading.
 
 ## [2.0.0b3] - 2026-12-30
 

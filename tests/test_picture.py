@@ -1,4 +1,5 @@
 """Pictures are cropped as chosen, and pictures that are not used do not stay behind."""
+import asyncio
 from contextlib import contextmanager
 from unittest.mock import patch
 
@@ -79,7 +80,7 @@ async def test_upload_without_cropping(hass, hub):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     path, size, _ = saved(hass, hub)
-    assert size == (1024, 614)
+    assert size == (1500, 900)
 
     # Editing shows the picture and keeps it
     form, result = await edit(hass, hub)
@@ -96,9 +97,43 @@ async def test_crop_new_and_current_picture(hass, hub):
     assert size == (450, 450)
     assert color[2] > 200 > color[1]  # right half is blue
 
-    await edit(hass, hub, image_upload={"x": 0, "y": 0, "size": 0.5})
+    assert stored(hass) == 2  # the whole picture and the part
+
+    # Any other change keeps both
+    form, _ = await edit(hass, hub)
+    field = next(f for key, f in form["data_schema"].schema.items() if key == "image_upload")
+    assert field.config["crop"] == {"x": 0.5, "y": 0.25, "size": 0.5}
+    assert stored(hass) == 2
+
+    # A new, larger part is taken from the whole picture
+    form, _ = await edit(hass, hub, image_upload={"x": 0, "y": 0, "size": 1})
+    assert field_url(form) == field.config["url"]
+    _, size, color = saved(hass, hub)
+    assert size == (900, 900)
+    assert color[1] > 100 > color[2]  # left half is green
+    assert stored(hass) == 2
+
+
+async def test_pictures_without_the_whole_one(hass, hub):
+    """Cropped with 2.0.0b3 or the whole picture was deleted: the shown one is used."""
+    await fill_in(hass, hub, image_upload={"file_id": FILE_ID, "x": 0, "y": 0, "size": 0.5})
+    await hass.async_block_till_done()
+    full = next(iter(hub.subentries.values())).data["image_full"]
+    await hass.data["image_upload"].async_delete_item(full.split("/")[4])
+    form, _ = await edit(hass, hub, image_upload={"x": 0, "y": 0, "size": 0.5})
+    assert "crop" not in next(f for key, f in form["data_schema"].schema.items() if key == "image_upload").config
     assert saved(hass, hub)[1] == (225, 225)
-    assert stored(hass) == 1
+
+
+async def test_delete_plant_removes_both(hass, hub):
+    await fill_in(hass, hub, image_upload={"file_id": FILE_ID, "x": 0, "y": 0, "size": 0.5})
+    await hass.async_block_till_done()
+    assert stored(hass) == 2
+    hass.config_entries.async_remove_subentry(hub, next(iter(hub.subentries)))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await asyncio.sleep(0.6)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert stored(hass) == 0
 
 
 async def test_chosen_picture_wins_over_crop_of_the_old_one(hass, hub):
@@ -121,7 +156,7 @@ async def test_field_not_loaded(hass, hub):
     result = await flows.async_configure(result["flow_id"], {"image_upload": FILE_ID})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    assert saved(hass, hub)[1] == (1024, 614)
+    assert saved(hass, hub)[1] == (1500, 900)
 
 
 async def test_cancel_removes_picture(hass, hub):

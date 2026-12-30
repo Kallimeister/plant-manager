@@ -106,11 +106,11 @@ Fehlt eine Art, gibt es drei Möglichkeiten:
 
 Im Feld **Bild** wählst du **Bild hochladen** oder legst eine Datei ab. Danach zeigt das Feld das Bild im Format der Karte, also quadratisch. Du verschiebst es mit Maus oder Finger und vergrößerst es mit dem Regler. **Anderes Bild hochladen** ersetzt es, **Neues Bild verwerfen** bringt das bisherige zurück. Bearbeitest du eine Pflanze, zeigt das Feld ihr aktuelles Bild, auch das kannst du zuschneiden.
 
-Gespeichert wird nur der sichtbare Ausschnitt. Für einen größeren lädst du das Bild noch einmal hoch. Schneidest du ein Bild aus deinem eigenen Ordner zu, wird eine Kopie gespeichert, deine Datei bleibt unverändert.
+Das ganze Bild bleibt gespeichert. Beim Bearbeiten der Pflanze kannst du den Ausschnitt deshalb jederzeit neu wählen, auch größer. Schneidest du ein Bild aus deinem eigenen Ordner zu, entsteht der Ausschnitt als Kopie, deine Datei bleibt unverändert. Bilder, die mit 2.0.0b3 zugeschnitten wurden, enthalten nur den damaligen Ausschnitt.
 
-Wird das Feld nicht geladen, zum Beispiel direkt nach einem Update, folgt ein Schritt mit dem normalen Upload-Feld von Home Assistant, dann ohne Zuschneiden. Lade die Seite im Browser neu oder starte die App neu, damit das Feld wieder erscheint.
+Fehlt das Feld, zeigt die App oder der Browser noch eine ältere Fassung der Seite, zum Beispiel direkt nach einem Update. Dann folgt ein Schritt mit einem Hinweis und dem normalen Upload-Feld von Home Assistant, ohne Zuschneiden. Schließe die App ganz und öffne sie neu oder lade die Seite im Browser neu, damit das Feld wieder erscheint.
 
-Das Bild wird auf höchstens 1024 Pixel verkleinert und ohne Metadaten gespeichert, also auch ohne Aufnahmeort. Es liegt in der Bild-Ablage von Home Assistant, in der auch die Bilder von Personen liegen, und ist damit im Backup enthalten. Ersetzt oder löschst du die Pflanze oder ihr Bild, räumt die Integration das hochgeladene Bild weg. Das gilt auch, wenn du den Dialog abbrichst. Andere Bilder fasst sie nicht an.
+Das Bild wird auf höchstens 2048 Pixel verkleinert, ein Ausschnitt auf 1024, und ohne Metadaten gespeichert, also auch ohne Aufnahmeort. Es liegt in der Bild-Ablage von Home Assistant, in der auch die Bilder von Personen liegen, und ist damit im Backup enthalten. Ersetzt oder löschst du die Pflanze oder ihr Bild, räumt die Integration das hochgeladene Bild weg. Das gilt auch, wenn du den Dialog abbrichst. Andere Bilder fasst sie nicht an.
 
 > [!NOTE]
 > Home Assistant liefert hochgeladene Bilder ohne Anmeldung aus. Geschützt sind sie durch eine zufällige, nicht erratbare Adresse. Wer die Adresse kennt, kann das Bild öffnen.

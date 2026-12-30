@@ -54,7 +54,7 @@
       },
       "picture": {
         "title": "Bild hochladen",
-        "description": "Das Feld zum Zuschneiden wurde nicht geladen. Du kannst hier ein Bild ohne Vorschau hochladen oder das Feld leer lassen. Lade danach die Seite neu, dann ist das Zuschneiden meist wieder da.",
+        "description": "Das Feld zum Zuschneiden fehlt, weil die App oder der Browser noch eine ältere Fassung der Seite zeigt. Brich hier am besten ab, schließe die App ganz und öffne sie neu. Im Browser genügt es, die Seite neu zu laden. Du kannst auch ohne Zuschneiden weitermachen: Lade hier ein Bild hoch oder lass das Feld leer.",
         "data": {
           "image_upload": "Bild hochladen"
         }
@@ -137,7 +137,7 @@
         },
         "picture": {
           "title": "Bild hochladen",
-          "description": "Das Feld zum Zuschneiden wurde nicht geladen. Du kannst hier ein Bild ohne Vorschau hochladen oder das Feld leer lassen. Lade danach die Seite neu, dann ist das Zuschneiden meist wieder da.",
+          "description": "Das Feld zum Zuschneiden fehlt, weil die App oder der Browser noch eine ältere Fassung der Seite zeigt. Brich hier am besten ab, schließe die App ganz und öffne sie neu. Im Browser genügt es, die Seite neu zu laden. Du kannst auch ohne Zuschneiden weitermachen: Lade hier ein Bild hoch oder lass das Feld leer.",
           "data": {
             "image_upload": "Bild hochladen"
           }
