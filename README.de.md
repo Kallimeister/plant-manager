@@ -235,6 +235,8 @@ Die Symbole erklären sich, wenn du mit der Maus darauf zeigst.
 
 ![Karten-Editor](docs/images/editor-de.png)
 
+Bei einer neuen Karte sind alle Schalter an, nur **Farben anpassen** ist aus. Vorhandene Karten behalten bei einem Update ihr Aussehen. In YAML gilt ohne Angabe: `show_title`, `show_header`, `show_images`, `show_location` und `show_arrows` sind an, die übrigen Schalter aus.
+
 | Einstellung | YAML | Bedeutung |
 | --- | --- | --- |
 | **Kartentitel** | `title` | Überschrift der Karte |
@@ -243,14 +245,14 @@ Die Symbole erklären sich, wenn du mit der Maus darauf zeigst.
 | **Bilder anzeigen** | `show_images` | Bild links neben den Werten |
 | **Pflanzen ohne bekannte Entitäten ausblenden** | `hide_empty` | blendet einzeln ausgewählte Pflanzen aus, für die es keine Sensoren gibt |
 | **Standort anzeigen** | `show_location` | Standort rechts neben dem Namen |
-| **Art anzeigen** | `show_species` | lateinischer Name unter dem Pflanzennamen, bei neuen Karten eingeschaltet |
+| **Art anzeigen** | `show_species` | lateinischer Name unter dem Pflanzennamen |
 | **Prognose für das nächste Gießen anzeigen** | `show_forecast` | Zeile „Gießen in etwa 2 Tagen“ unter den Werten, siehe [Prognose für das nächste Gießen](#prognose-für-das-nächste-gießen) |
 | **Anzeigen, wann zuletzt gegossen wurde** | `show_watered` | Zeile „Gegossen vor 3 Tagen“ unter den Werten, siehe [Gegossen und keine Daten](#gegossen-und-keine-daten) |
-| **Pfeile anzeigen** | `show_arrows` | Pfeile unter den Messwerten, siehe [Was die Pfeile bedeuten](#was-die-pfeile-bedeuten). Voreingestellt an. |
-| **Warnungen als Text anzeigen** | `show_reasons` | dasselbe in Worten unter der Pflanze, siehe [Dringlichkeit](#dringlichkeit). Voreingestellt aus. |
-| **Nach Dringlichkeit sortieren** | `sort_urgent` | die dringendsten zuerst, siehe [Dringlichkeit](#dringlichkeit). Voreingestellt aus. |
+| **Pfeile anzeigen** | `show_arrows` | Pfeile unter den Messwerten, siehe [Was die Pfeile bedeuten](#was-die-pfeile-bedeuten) |
+| **Warnungen als Text anzeigen** | `show_reasons` | dasselbe in Worten unter der Pflanze, siehe [Dringlichkeit](#dringlichkeit) |
+| **Nach Dringlichkeit sortieren** | `sort_urgent` | die dringendsten zuerst, siehe [Dringlichkeit](#dringlichkeit) |
 | **Messwerte in der Karte** | `hide_values` | je ein Schalter für Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. In YAML stehen die ausgeblendeten: `moisture`, `temp`, `light`, `conduct`, `battery`. Ausgeblendete Werte zählen nicht für die Dringlichkeit. Gemessen und gemeldet werden sie weiter. |
-| **Licht anzeigen als** | `light_as` | **Lichtmenge am Tag (mmol/m²)** (`amount`, voreingestellt) oder **Aktuelle Helligkeit (lx)** (`lux`), für alle Pflanzen der Karte. Die Bewertung bleibt gleich, siehe [Licht](#licht). Sensoren, die nicht zum Plant Manager gehören, behalten ihren eigenen Wert. |
+| **Licht anzeigen als** | `light_as` | direkt unter dem Schalter für Licht: **Lichtmenge am Tag (mmol/m²)** (`amount`, voreingestellt) oder **Aktuelle Helligkeit (lx)** (`lux`), für alle Pflanzen der Karte. Die Bewertung bleibt gleich, siehe [Licht](#licht). Sensoren, die nicht zum Plant Manager gehören, behalten ihren eigenen Wert. |
 | **Pflanzen der Karte**, **Hub** | `hub` | Kennung des Hubs, am einfachsten im Editor wählen |
 | **Pflanzen der Karte**, **Raum** | `area` | ID des Bereichs. Ohne `hub` und `area` gilt die Liste `plants`. |
 | in der Liste des Hubs oder Raums | `order`, `hidden`, `names` | Geräte-IDs der Pflanzen in deiner Reihenfolge, die der ausgeblendeten und je Geräte-ID ein eigener Name. Sie bleiben gültig, wenn du eine Pflanze umbenennst. |
@@ -575,6 +577,8 @@ Alle Sprachen sind mit KI erstellt und nicht von Muttersprachlern geprüft. Neue
 `npm run build` erzeugt die generierten Dateien, `npm run check` prüft Version, Changelog, generierte Dateien und Anleitungen. `sh scripts/test.sh` testet Dialoge, Bewertung und Blueprint. Dafür ist Python 3.14 nötig, installiert wird eine Testfassung von Home Assistant, am besten in einer virtuellen Umgebung. Jeder Blueprint enthält eine Prüfsumme über seinen Inhalt, daran erkennt die Integration von Hand geänderte Fassungen. Zu jeder Änderung an einer Funktion gehören beide READMEs und das Changelog. Die Prüfung schlägt fehl, wenn eine Einstellung aus der Oberfläche in einem README fehlt, und GitHub weist auf Änderungen am Code ohne Änderung an README und Changelog hin. Die Versionsnummer steht nur in `manifest.json` und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Releases
+
+Versionsnummern bestehen aus drei Zahlen, zum Beispiel `2.1.3`: Die erste steigt bei einer kompletten Überarbeitung, die zweite bei neuen Funktionen, die dritte bei reinen Fehlerbehebungen. Betas hängen `b1`, `b2` und so weiter an.
 
 | Branch | Inhalt | Version | Release auf GitHub |
 | --- | --- | --- | --- |

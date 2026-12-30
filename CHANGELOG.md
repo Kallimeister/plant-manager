@@ -1,14 +1,86 @@
 # Changelog
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version numbers mean: complete overhaul, new feature, bug fix.
 
 Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
+
+## [2.0.0] - 2026-12-30
+
+First stable release of Plant Manager, the successor of [Plant Card](https://github.com/Kallimeister/plant-card) 1.0.0. Everything in it was generated with AI. This section combines all changes of the betas.
+
+### Before you install
+
+- Home Assistant 2026.12 or later is required.
+- Plant Card 1.0.0 was only a dashboard card. The old card is not included, both can be installed side by side.
+- If you used the earlier, unpublished integration 0.2.3: create a backup first and remove the dashboard resource of the card in `/config/www/`. Each plant is moved to its own entry on the first start. Entity IDs, history, areas, labels and own names are kept.
+- If you tested a beta: plants, settings and cards are kept.
+
+### Added
+
+**Plants**
+
+- Integration `plant_manager`: one device per plant with moisture, temperature, light, conductivity and battery, rated by limits per species. Single plants can have their own limits.
+- Hubs group plants, for example by room. Plants can be moved to another hub, entity IDs, history, area, labels and picture are kept. Room and labels can be set per plant or for a whole hub.
+- Suggestions for plant sensors that are already in Home Assistant and do not belong to a plant yet.
+- Pictures are uploaded and cropped in the plant dialog and kept in the image storage of Home Assistant. You can choose a different part later.
+- Long-term statistics for all readings. Plants follow when a source sensor is renamed.
+
+**Species**
+
+- Search at [Open Plantbook](https://open.plantbook.io) with your own free access, import of a plant database you download yourself ([MiFloraDB](https://github.com/khronimo/MiFloraDB), about 5,500 species), or your own file. The setup asks for it before the first hub. No plant data is part of this repository.
+- The values of a database become the critical limits, the warning starts earlier by adjustable margins.
+
+**Ratings**
+
+- Light is rated by the amount per day, averaged over the last 7 days. The light that a sensor reports in the dark is subtracted. "Too bright" goes by the brightest hour of the day.
+- The integration detects when a plant was last watered and forecasts the next watering from earlier dry spells (`last_watered`, `water_in_days`).
+- Every hub has a sensor that counts the plants that need water. Plants without data for 24 hours are pointed out.
+
+**Card**
+
+- Card `custom:pm-plant-card` with visual editor, loaded by the integration without a dashboard resource. It shows all plants of a hub or a room and updates on its own, or plants selected one by one.
+- Arrows, warnings as text, sorting by urgency, forecast, last watering, species, location, pictures and every reading have their own switch. On a new card all of them are on.
+- Light as amount per day in mmol/m² or as current brightness in lx, own colors, order, names and hidden plants per card.
+- Dates and times follow the settings of your Home Assistant profile.
+- After an update, open pages show a note with a button to reload them.
+
+**Notifications**
+
+- Blueprint for notifications, daily or by hand, for any number of recipients. It can be limited to and separated by areas or hubs, and you choose per reading whether too low or too high is reported. The integration installs and updates it, a version changed by hand is never overwritten.
+- Messages are shortened to the number of lines that your phone shows (10 by default, adjustable). No kind of warning is left out.
+- Action "Check plants" for buttons on the dashboard, for all plants or your own ones.
+
+**Languages and instructions**
+
+- German and English, plus Dutch, French, Italian, Polish, Portuguese (Brazil) and Spanish, all machine translated and in one file, `languages.json`.
+- Instructions in English and German that explain every setting, with sources, licenses and an AI notice.
+
+### Changed compared to 0.2.3
+
+- One version number for the integration and the card. Before, the integration was at 0.2.3 and the card at 0.2.10.
+- The display names of the sensors follow the language of Home Assistant, for example "Monstera Feuchtigkeit" instead of "Monstera Moisture".
+- Conductivity has the matching device class and unit of Home Assistant.
+- The card shows the picture of the plant. A picture uploaded in the integration takes precedence over one set in the card.
+
+### Removed compared to 0.2.3
+
+- The built-in species. Plants whose species is no longer known are listed under Repairs.
+
+### Fixed compared to 0.2.3
+
+- Card editor in current Home Assistant versions: the title field was missing and the buttons had no style.
+- Card editor: a change discarded settings of Home Assistant such as layout and visibility of the card.
+- With several hubs, reloading one no longer removes the species for the others, and settings apply to all hubs.
+- A faulty species is skipped and reported under Repairs. Before, the whole list was lost.
+- Special characters in names, locations and picture paths no longer break the card.
 
 ## [2.0.0b7] - 2026-12-30
 
 ### Changed
 
 - The card shows dates and times by all settings of your Home Assistant profile: language, date format, time format and time zone. Before, it only used the language.
+- New cards start with all switches on, except "Customize colors". Existing cards keep their look.
+- Card editor: "Show light as" is now right below the switch for light.
 
 ## [2.0.0b6] - 2026-12-30
 
@@ -153,6 +225,9 @@ First release as a complete package. Everything in it was generated with AI.
 - A faulty species profile is skipped and reported under Repairs. Before, the whole list was lost.
 - Special characters in names, locations and picture paths no longer break the card.
 
+[2.0.0]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b6...2.0.0
+[2.0.0b6]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b5...2.0.0b6
+[2.0.0b5]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b4...2.0.0b5
 [2.0.0b4]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b3...2.0.0b4
 [2.0.0b3]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b2...2.0.0b3
 [2.0.0b2]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b1...2.0.0b2

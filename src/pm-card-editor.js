@@ -2,23 +2,6 @@
 import { t } from "./pm-i18n.js";
 import { plantsOf, VALUES } from "./pm-card-base.js";
 
-const DEFAULT_CFG = {
-  title: "Plants",
-  show_title: true,
-  show_header: true,
-  show_images: true,
-  hide_empty: true,
-  show_location: true,
-  show_species: false,
-  show_watered: false,
-  show_forecast: false,
-  show_arrows: true,
-  show_reasons: false,
-  sort_urgent: false,
-  icon_colors: {},
-  plants: [],
-};
-
 if (!window.__PM_PLANT_EDITOR_LOGGED) {
   window.__PM_PLANT_EDITOR_LOGGED = true;
   // eslint-disable-next-line no-console
@@ -59,7 +42,6 @@ function moved(list, from, to) {
 export class PMPlantCardEditor extends HTMLElement {
   constructor() {
     super();
-    this._config = { ...DEFAULT_CFG };
     this._hass = undefined;
     this.__hassProxy = undefined;
 
@@ -493,7 +475,7 @@ export class PMPlantCardEditor extends HTMLElement {
 
   _render() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-    const cfg = this._config || DEFAULT_CFG;
+    const cfg = this._config;
 
     // Preserve scroll position across full DOM rebuild.
     const scroller = this._findScrollParent();
@@ -552,7 +534,7 @@ export class PMPlantCardEditor extends HTMLElement {
         .tog-head:empty { padding-top: 0; }
 
         input[type=color] { width: 48px; height: 28px; padding: 0; border: 1px solid var(--divider-color); border-radius: 6px; background: none; cursor: pointer; }
-        #colors:not(:empty) { padding-left: 16px; border-left: 2px solid var(--divider-color); }
+        #lightHost, #colors:not(:empty) { padding-left: 16px; border-left: 2px solid var(--divider-color); }
         #hubList:not(:empty) { border: 1px solid var(--divider-color); border-radius: 6px; padding: 4px 4px 4px 12px; }
         .hub-row { display: flex; align-items: center; min-height: 40px; }
         .hub-row input { flex: 1; min-width: 0; box-sizing: border-box; padding: 6px 4px; font: inherit; color: var(--primary-text-color); background: none; border: 0; border-bottom: 1px solid var(--divider-color); text-overflow: ellipsis; }
@@ -572,7 +554,6 @@ export class PMPlantCardEditor extends HTMLElement {
         <div id="titleHost"></div>
         <div id="toggleGrid"></div>
         <div id="colors"></div>
-        <div id="lightHost"></div>
         <div id="sourceHost"></div>
         <div id="hubList"></div>
         <div id="single">
@@ -622,6 +603,11 @@ export class PMPlantCardEditor extends HTMLElement {
 
       row.append(span, sw);
       grid.appendChild(row);
+      if (key === "light") { // its unit belongs right below
+        const host = document.createElement("div");
+        host.id = "lightHost";
+        grid.appendChild(host);
+      }
 
       // Set checked after the element is connected to DOM so the
       // custom element upgrade has run and the property setter exists.

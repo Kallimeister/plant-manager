@@ -237,6 +237,8 @@ The icons explain themselves when you point at them with the mouse.
 
 ![Card editor](docs/images/editor-en.png)
 
+On a new card all switches are on, only **Customize colors** is off. Existing cards keep their look after an update. In YAML, without an entry `show_title`, `show_header`, `show_images`, `show_location` and `show_arrows` are on, the other switches are off.
+
 | Setting | YAML | Meaning |
 | --- | --- | --- |
 | **Card title** | `title` | heading of the card |
@@ -245,14 +247,14 @@ The icons explain themselves when you point at them with the mouse.
 | **Show images** | `show_images` | picture to the left of the values |
 | **Hide plants with no known entities** | `hide_empty` | hides plants selected one by one that have no sensors |
 | **Show location** | `show_location` | location to the right of the name |
-| **Show species** | `show_species` | Latin name below the plant name, switched on for new cards |
+| **Show species** | `show_species` | Latin name below the plant name |
 | **Show forecast for the next watering** | `show_forecast` | line "Water in about 2 days" below the values, see [Forecast for the next watering](#forecast-for-the-next-watering) |
 | **Show when it was last watered** | `show_watered` | line "Watered 3 days ago" below the values, see [Watered and no data](#watered-and-no-data) |
-| **Show arrows** | `show_arrows` | arrows below the readings, see [What the arrows mean](#what-the-arrows-mean). On by default. |
-| **Show warnings as text** | `show_reasons` | the same in words below the plant, see [Urgency](#urgency). Off by default. |
-| **Sort by urgency** | `sort_urgent` | the most urgent ones first, see [Urgency](#urgency). Off by default. |
+| **Show arrows** | `show_arrows` | arrows below the readings, see [What the arrows mean](#what-the-arrows-mean) |
+| **Show warnings as text** | `show_reasons` | the same in words below the plant, see [Urgency](#urgency) |
+| **Sort by urgency** | `sort_urgent` | the most urgent ones first, see [Urgency](#urgency) |
 | **Values in the card** | `hide_values` | one switch each for moisture, temperature, light, conductivity and battery. In YAML you list the hidden ones: `moisture`, `temp`, `light`, `conduct`, `battery`. Hidden values do not count for the urgency. They are still measured and reported. |
-| **Show light as** | `light_as` | **Amount of light per day (mmol/m²)** (`amount`, default) or **Current brightness (lx)** (`lux`), for all plants on the card. The rating stays the same, see [Light](#light). Sensors that do not belong to the Plant Manager keep their own value. |
+| **Show light as** | `light_as` | right below the switch for light: **Amount of light per day (mmol/m²)** (`amount`, default) or **Current brightness (lx)** (`lux`), for all plants on the card. The rating stays the same, see [Light](#light). Sensors that do not belong to the Plant Manager keep their own value. |
 | **Plants on the card**, **Hub** | `hub` | ID of the hub, easiest to choose in the editor |
 | **Plants on the card**, **Room** | `area` | ID of the area. Without `hub` and `area` the list `plants` applies. |
 | in the list of the hub or room | `order`, `hidden`, `names` | device IDs of the plants in the order you chose, those of the hidden ones, and an own name per device ID. They stay valid when you rename a plant. |
@@ -577,6 +579,8 @@ All languages were created with AI and not checked by native speakers. New langu
 `npm run build` creates the generated files, `npm run check` verifies version, changelog, generated files and instructions. `sh scripts/test.sh` tests dialogs, rating and blueprint. It needs Python 3.14 and installs a test version of Home Assistant, best used in a virtual environment. Every blueprint contains a checksum of its content, which the integration uses to recognize versions changed by hand. Every change of a feature includes both READMEs and the changelog. The check fails if a setting of the user interface is missing in a README, and GitHub points out code changes without a change of README and changelog. The version number is only kept in `manifest.json` and follows [Semantic Versioning](https://semver.org/).
 
 ### Releases
+
+Version numbers have three parts, for example `2.1.3`: the first goes up with a complete overhaul, the second with new features, the third with bug fixes only. Betas add `b1`, `b2` and so on.
 
 | Branch | Content | Version | Release on GitHub |
 | --- | --- | --- | --- |

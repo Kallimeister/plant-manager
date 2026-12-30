@@ -138,14 +138,13 @@ export class PMPlantCard extends HTMLElement {
   static getStubConfig(hass) {
     const plant = Object.values(hass?.entities || {}).find((e) => e.platform === "plant_manager");
     const hub = hass?.devices?.[plant?.device_id]?.config_entry_id;
+    // New cards start with every switch on. They are written out, because a missing one keeps its older meaning
+    // (see setConfig): cards that already exist must not change with an update.
+    const on = ["show_title", "show_header", "show_images", "hide_empty", "show_location", "show_species",
+      "show_forecast", "show_watered", "show_arrows", "show_reasons", "sort_urgent"];
     return {
       title: "Plants",
-      show_title: true,
-      show_header: true,
-      show_images: true,
-      hide_empty: true,
-      show_location: true,
-      show_species: true,
+      ...Object.fromEntries(on.map((key) => [key, true])),
       icon_colors: {},
       ...(hub ? { hub, plants: [] } : { plants: [{ entity: "" }] }),
     };
