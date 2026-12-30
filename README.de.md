@@ -19,16 +19,47 @@ Aus Sensoren werden Pflanzen: Der Plant Manager fasst die Messwerte eines Pflanz
 
 ## Was dabei ist
 
+- **Pfeile zeigen auf einen Blick, was einer Pflanze fehlt:** zu niedrig, zu hoch oder kritisch, für jeden Messwert, siehe [Was die Pfeile bedeuten](#was-die-pfeile-bedeuten). Beim Licht zählt die Menge eines ganzen Tages und nicht der augenblickliche Wert.
 - **Integration `plant_manager`**: ein Gerät je Pflanze mit Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. Die Grenzwerte kommen aus der Art.
 - **Dashboard-Karte `custom:pm-plant-card`**: zeigt einzelne Pflanzen oder automatisch alle Pflanzen eines Hubs oder Raums. Sie wird mit der Integration geliefert und automatisch geladen, mit grafischem Editor.
 - **Hubs** gruppieren Pflanzen, zum Beispiel nach Räumen. Pflanzen lassen sich zwischen ihnen verschieben, und jeder Hub zählt, wie viele Pflanzen Wasser brauchen.
-- **Licht** wird an der Menge eines ganzen Tages gemessen und nicht am augenblicklichen Wert.
 - **Gießen** erkennt die Integration am Anstieg der Bodenfeuchte. Sensoren, die nichts mehr melden, fallen auf.
 - **Blueprint**: Benachrichtigung über Pflanzen außerhalb ihrer Grenzwerte, täglich oder auf Wunsch von Hand. Die Integration legt ihn selbst in deiner Sprache ab.
 - **Sensor-Vorschläge**: Pflanzensensoren, die schon in Home Assistant sind, erscheinen unter „Entdeckt“, bis sie einer Pflanze gehören.
 - **Bilder** lädst du direkt im Dialog hoch.
 - **Arten** kommen aus der Datenbank [MiFloraDB](https://github.com/khronimo/MiFloraDB) mit rund 5.500 Arten, die du einmal selbst herunterlädst und [importierst](#pflanzendatenbank-importieren), oder einzeln über [Open Plantbook](https://open.plantbook.io). Du kannst sie auch selbst anlegen. Für einzelne Pflanzen gehen auch eigene Grenzwerte.
-- **Sprachen:** Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch (Brasilien) und Spanisch. Alle außer Deutsch und Englisch sind maschinell übersetzt und nicht von Muttersprachlern geprüft. Weitere lassen sich in [einer Datei](languages.json) ergänzen.
+- **Sprachen:** Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch (Brasilien) und Spanisch. Alle Texte sind maschinell erstellt, auch die deutschen und englischen. Neue Sprachen und Korrekturen kannst du [über GitHub vorschlagen](#sprache-ergänzen).
+
+## Was die Pfeile bedeuten
+
+| Pfeil | Bedeutung | Grenze |
+| --- | --- | --- |
+| einer nach unten, orange | zu niedrig | unter `low1` |
+| zwei nach unten, rot | kritisch niedrig | unter `low2` |
+| einer nach oben, orange | zu hoch | über `high1` |
+| zwei nach oben, rot | kritisch hoch | über `high2` |
+
+Automationen können das Attribut `chevron_level` jedes Sensors nutzen: `-2`, `-1`, `0`, `1` oder `2`. Die Namen der Grenzen kommen aus den [Artenprofilen](#artenprofile).
+
+### Licht
+
+Der augenblickliche Lichtwert sagt wenig: Nachts ist es immer dunkel, mittags fast immer hell. Bewertet wird deshalb so:
+
+- **Zu dunkel** richtet sich nach der **Lichtmenge am Tag** in mmol/m², gemittelt über die letzten 7 vollen Tage. Einzelne trübe Tage ändern die Bewertung kaum. Nach dem Anlegen einer Pflanze braucht es mindestens 3 volle Tage mit Messwerten, bis dahin gibt es keinen Pfeil und die Karte zeigt den aktuellen Wert in lx. Hatte der Sensor vorher schon eine Statistik in Home Assistant, zählt sie mit.
+- **Zu hell** richtet sich nach der **hellsten Stunde** der letzten 24 Stunden in lx.
+- **Grundwert:** Viele Sensoren melden auch im Dunkeln Licht. Die im Schnitt dunkelste Uhrzeit gilt als Grundwert und wird von der Lichtmenge abgezogen, so zählt die Nacht nicht mit. Brennt eine Lampe rund um die Uhr, wird ihr Licht deshalb auch nicht gezählt.
+- **Umrechnung:** 1 lx entspricht 0,0185 µmol/m² je Sekunde, das gilt für Sonnenlicht. Bei LED-Pflanzenlampen weicht es ab.
+- **Woher der Grenzwert kommt:** Gemessen wird immer die Tagesmenge. Verglichen wird sie mit der kleinsten Tagesmenge der Art in mmol/m², die in MiFloraDB schon enthalten ist.
+- **Arten ohne eigene Tagesmenge:** Kennt eine Art nur einen kleinsten Lux-Wert, fehlt die Angabe, wie lange er am Tag erreicht werden soll. Dann gilt als Näherung 1 lx = 1 mmol/m² am Tag, aus mindestens 1000 lx werden also mindestens 1000 mmol/m². Das passt zu MiFloraDB: Dort haben rund 5.500 Arten beide Angaben, und ihr Verhältnis liegt im Mittel (Median) bei 1,0 und bei 80 % der Arten zwischen etwa 0,7 und 1,5.
+
+Die Karte zeigt die Zahl, zu der der Pfeil gehört. Zeigst du mit der Maus darauf, stehen dort auch die Grenze und die Zahl der Tage. Im Winter sind viele Zimmerpflanzen nach diesen Werten zu dunkel, auch am Fenster.
+
+Die Rechnung nutzt die Langzeitstatistik von Home Assistant. Der **Recorder** muss dafür laufen, das ist die Voreinstellung.
+
+### Gegossen und keine Daten
+
+- **Gegossen:** Steigt die Bodenfeuchte um mindestens 5 Prozentpunkte über den höchsten Wert der letzten 24 Stunden und bleibt sie mindestens zwei Stunden dort, gilt die Pflanze als gegossen. Das steht deshalb erst nach ein bis zwei Stunden in der Karte und ist auf etwa eine Stunde genau. Kleine Mengen, die der Sensor kaum bemerkt, fehlen.
+- **Keine Daten seit …:** Meldet kein Sensor einer Pflanze seit 24 Stunden etwas, zeigt die Karte den Zeitpunkt des letzten Werts. Meist ist die Batterie leer oder der Sensor außer Reichweite.
 
 ## Installation
 
@@ -122,7 +153,7 @@ Jede Pflanze ist danach ein Gerät mit fünf Sensoren: Feuchtigkeit, Leitfähigk
 
 | Attribut | Sensor | Bedeutung |
 | --- | --- | --- |
-| `last_watered` | Feuchtigkeit | wann zuletzt gegossen wurde, siehe [unten](#gegossen-und-keine-daten) |
+| `last_watered` | Feuchtigkeit | wann zuletzt gegossen wurde, siehe [Gegossen und keine Daten](#gegossen-und-keine-daten) |
 | `no_data_since` | alle | nur vorhanden, wenn die Pflanze keine Daten mehr bekommt: Zeitpunkt des letzten Werts |
 | `light_sum` | Licht | Lichtmenge am Tag in mmol/m², Schnitt der letzten Tage |
 | `light_days` | Licht | aus wie vielen Tagen der Schnitt stammt |
@@ -195,7 +226,7 @@ Die Symbole erklären sich, wenn du mit der Maus darauf zeigst.
 | **Pflanzen ohne bekannte Entitäten ausblenden** | `hide_empty` | blendet einzeln ausgewählte Pflanzen aus, für die es keine Sensoren gibt |
 | **Standort anzeigen** | `show_location` | Standort rechts neben dem Namen |
 | **Art anzeigen** | `show_species` | lateinischer Name unter dem Pflanzennamen, bei neuen Karten eingeschaltet |
-| **Anzeigen, wann zuletzt gegossen wurde** | `show_watered` | Zeile „Gegossen vor 3 Tagen“ unter den Werten, siehe [unten](#gegossen-und-keine-daten) |
+| **Anzeigen, wann zuletzt gegossen wurde** | `show_watered` | Zeile „Gegossen vor 3 Tagen“ unter den Werten, siehe [Gegossen und keine Daten](#gegossen-und-keine-daten) |
 | **Nach Dringlichkeit sortieren** | `sort_urgent` | Pflanzen mit kritischen Werten zuerst, danach Pflanzen ohne Daten, dann die mit Warnungen. Bei mehreren Problemen weiter oben, bei Gleichstand gilt die Reihenfolge der Karte. |
 | **Messwerte in der Karte** | `hide_values` | je ein Schalter für Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. In YAML stehen die ausgeblendeten: `moisture`, `temp`, `light`, `conduct`, `battery`. Ausgeblendete Werte zählen nicht für die Dringlichkeit. Gemessen und gemeldet werden sie weiter. |
 | **Pflanzen der Karte**, **Hub** | `hub` | Kennung des Hubs, am einfachsten im Editor wählen |
@@ -275,36 +306,6 @@ Unter **Einstellungen → Geräte & Dienste → Plant Manager** ist jede Pflanze
 - **Bearbeiten:** Zahnrad an der Pflanze.
 - **Verschieben:** Zahnrad an der Pflanze, im Feld **Hub** einen anderen wählen oder **Neuen Hub anlegen**. Entitäts-IDs, Verlauf, Langzeitstatistik, Bereich, Labels, eigene Namen und Bild bleiben erhalten, Karten und Automationen funktionieren weiter. Die Pflanzen beider Hubs sind dabei kurz nicht verfügbar.
 - **Löschen:** Menü mit den drei Punkten an der Pflanze. Ihr Sensor wird danach wieder unter **Entdeckt** vorgeschlagen.
-
-## Was die Pfeile bedeuten
-
-| Pfeil | Bedeutung | Grenze |
-| --- | --- | --- |
-| einer nach unten, orange | zu niedrig | unter `low1` |
-| zwei nach unten, rot | kritisch niedrig | unter `low2` |
-| einer nach oben, orange | zu hoch | über `high1` |
-| zwei nach oben, rot | kritisch hoch | über `high2` |
-
-Automationen können das Attribut `chevron_level` jedes Sensors nutzen: `-2`, `-1`, `0`, `1` oder `2`.
-
-### Licht
-
-Der augenblickliche Lichtwert sagt wenig: Nachts ist es immer dunkel, mittags fast immer hell. Bewertet wird deshalb so:
-
-- **Zu dunkel** richtet sich nach der **Lichtmenge am Tag** in mmol/m², gemittelt über die letzten 7 vollen Tage. Einzelne trübe Tage ändern die Bewertung kaum. Nach dem Anlegen einer Pflanze braucht es mindestens 3 volle Tage mit Messwerten, bis dahin gibt es keinen Pfeil und die Karte zeigt den aktuellen Wert in lx. Hatte der Sensor vorher schon eine Statistik in Home Assistant, zählt sie mit.
-- **Zu hell** richtet sich nach der **hellsten Stunde** der letzten 24 Stunden in lx.
-- **Grundwert:** Viele Sensoren melden auch im Dunkeln Licht. Die im Schnitt dunkelste Uhrzeit gilt als Grundwert und wird von der Lichtmenge abgezogen, so zählt die Nacht nicht mit. Brennt eine Lampe rund um die Uhr, wird ihr Licht deshalb auch nicht gezählt.
-- **Umrechnung:** 1 lx entspricht 0,0185 µmol/m² je Sekunde, das gilt für Sonnenlicht. Bei LED-Pflanzenlampen weicht es ab.
-- **Arten nur mit Lux-Werten:** Ihr kleinster Wert wird umgerechnet, als würde er 15 Stunden am Tag erreicht. 1 lx entspricht dann rund 1 mmol/m².
-
-Die Karte zeigt die Zahl, zu der der Pfeil gehört. Zeigst du mit der Maus darauf, stehen dort auch die Grenze und die Zahl der Tage. Im Winter sind viele Zimmerpflanzen nach diesen Werten zu dunkel, auch am Fenster.
-
-Die Rechnung nutzt die Langzeitstatistik von Home Assistant. Der **Recorder** muss dafür laufen, das ist die Voreinstellung.
-
-### Gegossen und keine Daten
-
-- **Gegossen:** Steigt die Bodenfeuchte um mindestens 5 Prozentpunkte über den höchsten Wert der letzten 24 Stunden und bleibt sie mindestens zwei Stunden dort, gilt die Pflanze als gegossen. Das steht deshalb erst nach ein bis zwei Stunden in der Karte und ist auf etwa eine Stunde genau. Kleine Mengen, die der Sensor kaum bemerkt, fehlen.
-- **Keine Daten seit …:** Meldet kein Sensor einer Pflanze seit 24 Stunden etwas, zeigt die Karte den Zeitpunkt des letzten Werts. Meist ist die Batterie leer oder der Sensor außer Reichweite.
 
 ## Einstellungen der Integration
 
@@ -441,11 +442,14 @@ Es ändern sich die Anzeigenamen der Sensoren (zum Beispiel „Feuchtigkeit“ s
 
 ## Sprache ergänzen
 
+Alle Sprachen sind mit KI erstellt und nicht von Muttersprachlern geprüft. Neue Sprachen und Korrekturen kommen über GitHub:
+
+- **Ohne Git-Kenntnisse:** [Issue mit Vorlage öffnen](https://github.com/Kallimeister/plant-manager/issues/new?template=translation.yml) und die Texte dort einfügen.
+- **Als Pull Request:** so wie hier beschrieben.
+
 1. In [`languages.json`](languages.json) den Block `en` kopieren, nach dem Sprachkürzel benennen (zum Beispiel `sv`) und die Texte übersetzen. Fehlende Texte erscheinen auf Englisch. Die Bezeichnungen der Grenzwerte stehen einmal im Block `limits`. Mit `also` gelten die Texte für weitere Kürzel, zum Beispiel `pt` bei `pt-BR`.
 2. `npm install` und `npm run build` ausführen. Das schreibt die Karte, den Blueprint der Sprache und die Dateien unter `translations/`, die Home Assistant verlangt.
-3. Einen Pull Request öffnen.
-
-Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch und Spanisch sind mit KI übersetzt. Korrekturen sind willkommen.
+3. Einen Pull Request gegen den Branch `beta` öffnen.
 
 ## Entwicklung
 

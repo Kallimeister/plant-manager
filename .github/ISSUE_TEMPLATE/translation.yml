@@ -1,0 +1,32 @@
+name: New language or correction / Neue Sprache oder Korrektur
+description: Suggest a translation, no knowledge of Git needed. / Übersetzung vorschlagen, ohne Git-Kenntnisse.
+title: "Translation: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        All texts are in [languages.json](https://github.com/Kallimeister/plant-manager/blob/HEAD/languages.json). They were all created with AI, so every correction helps.
+        Alle Texte stehen in [languages.json](https://github.com/Kallimeister/plant-manager/blob/HEAD/languages.json). Sie sind alle mit KI erstellt, jede Korrektur hilft.
+  - type: input
+    id: language
+    attributes:
+      label: Language / Sprache
+      placeholder: Svenska (sv)
+    validations:
+      required: true
+  - type: textarea
+    id: texts
+    attributes:
+      label: Texts / Texte
+      description: |
+        Correction: the current text and your suggestion. New language: paste the translated block "en" or attach it as a file.
+        Korrektur: jetziger Text und dein Vorschlag. Neue Sprache: den übersetzten Block „en“ einfügen oder als Datei anhängen.
+    validations:
+      required: true
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License / Lizenz
+      options:
+        - label: The texts may be published here under the MIT license. / Die Texte dürfen hier unter der MIT-Lizenz veröffentlicht werden.
+          required: true

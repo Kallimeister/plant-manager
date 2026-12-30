@@ -19,16 +19,47 @@ Turn your plant sensors into plants: Plant Manager combines the readings of a se
 
 ## What you get
 
+- **Arrows show at a glance what a plant is missing:** too low, too high or critical, for every reading, see [What the arrows mean](#what-the-arrows-mean). For light, the amount of a whole day counts, not the value of the moment.
 - **Integration `plant_manager`**: one device per plant with moisture, temperature, light, conductivity and battery. Limits come from the species.
 - **Dashboard card `custom:pm-plant-card`**: shows selected plants or automatically all plants of a hub or room. It ships with the integration and loads automatically. Visual editor included.
 - **Hubs** group plants, for example by room. Plants can be moved between them, and every hub counts how many plants need water.
-- **Light** is measured by the amount of a whole day, not by the value of the moment.
 - **Watering** is recognized by the rise in soil moisture. Sensors that stopped reporting are noticed.
 - **Blueprint**: notification about plants outside their limits, daily or by hand. The integration puts it in place itself, in your language.
 - **Sensor suggestions**: plant sensors that are already in Home Assistant appear under "Discovered" until they belong to a plant.
 - **Pictures** are uploaded right in the dialog.
 - **Species** come from the database [MiFloraDB](https://github.com/khronimo/MiFloraDB) with about 5,500 species, which you download once and [import](#import-a-plant-database), or one by one from [Open Plantbook](https://open.plantbook.io). You can also add your own. Single plants can also have their own limits.
-- **Languages:** Dutch, English, French, German, Italian, Polish, Portuguese (Brazil) and Spanish. All except German and English are machine translated and not checked by native speakers. Further ones can be added in [one file](languages.json).
+- **Languages:** Dutch, English, French, German, Italian, Polish, Portuguese (Brazil) and Spanish. All texts were created by machine, including the German and English ones. You can [suggest new languages and corrections on GitHub](#add-a-language).
+
+## What the arrows mean
+
+| Arrow | Meaning | Limit |
+| --- | --- | --- |
+| one down, orange | low | below `low1` |
+| two down, red | critically low | below `low2` |
+| one up, orange | high | above `high1` |
+| two up, red | critically high | above `high2` |
+
+Automations can use the attribute `chevron_level` of each sensor: `-2`, `-1`, `0`, `1` or `2`. The names of the limits come from the [species profiles](#species-profiles).
+
+### Light
+
+The light value of the moment says little: at night it is always dark, at noon nearly always bright. The rating therefore works like this:
+
+- **Too dark** depends on the **amount of light per day** in mmol/m², averaged over the last 7 full days. Single gloomy days hardly change the rating. After adding a plant it takes at least 3 full days with readings. Until then there is no arrow and the card shows the current value in lx. If the sensor already had statistics in Home Assistant, they count.
+- **Too bright** depends on the **brightest hour** of the last 24 hours in lx.
+- **Base value:** many sensors report light even in the dark. The time of day that is darkest on average counts as the base value and is subtracted from the amount of light, so the night does not count. If a lamp is on around the clock, its light is therefore not counted either.
+- **Conversion:** 1 lx equals 0.0185 µmol/m² per second, which applies to sunlight. It is different for LED grow lights.
+- **Where the limit comes from:** the amount per day is always what is measured. It is compared with the lowest amount per day of the species in mmol/m², which MiFloraDB already contains.
+- **Species without an amount per day:** if a species only has a lowest lux value, it is unknown for how long per day it should be reached. As an approximation, 1 lx then counts as 1 mmol/m² per day, so at least 1000 lx become at least 1000 mmol/m². This fits MiFloraDB: about 5,500 species there have both values, their ratio has a median of 1.0 and is between about 0.7 and 1.5 for 80 % of the species.
+
+The card shows the number the arrow belongs to. Point at it with the mouse to see the limit and the number of days as well. In winter many houseplants are too dark by these values, even at the window.
+
+The calculation uses the long-term statistics of Home Assistant. This needs the **Recorder**, which is on by default.
+
+### Watered and no data
+
+- **Watered:** if soil moisture rises by at least 5 percentage points above the highest value of the last 24 hours and stays there for at least two hours, the plant counts as watered. The card therefore shows it after one to two hours, accurate to about one hour. Small amounts that the sensor hardly notices are missing.
+- **No data since …:** if no sensor of a plant has reported anything for 24 hours, the card shows the time of the last value. Usually the battery is empty or the sensor is out of range.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -124,7 +155,7 @@ Each plant then is a device with five sensors: moisture, conductivity, temperatu
 
 | Attribute | Sensor | Meaning |
 | --- | --- | --- |
-| `last_watered` | moisture | when the plant was last watered, see [below](#watered-and-no-data) |
+| `last_watered` | moisture | when the plant was last watered, see [Watered and no data](#watered-and-no-data) |
 | `no_data_since` | all | only present if the plant no longer gets data: time of the last value |
 | `light_sum` | light | amount of light per day in mmol/m², average of the last days |
 | `light_days` | light | number of days in the average |
@@ -197,7 +228,7 @@ The icons explain themselves when you point at them with the mouse.
 | **Hide plants with no known entities** | `hide_empty` | hides plants selected one by one that have no sensors |
 | **Show location** | `show_location` | location to the right of the name |
 | **Show species** | `show_species` | Latin name below the plant name, switched on for new cards |
-| **Show when it was last watered** | `show_watered` | line "Watered 3 days ago" below the values, see [below](#watered-and-no-data) |
+| **Show when it was last watered** | `show_watered` | line "Watered 3 days ago" below the values, see [Watered and no data](#watered-and-no-data) |
 | **Sort by urgency** | `sort_urgent` | plants with critical values first, then plants without data, then those with warnings. Several problems move a plant further up, in case of a tie the order of the card applies. |
 | **Values in the card** | `hide_values` | one switch each for moisture, temperature, light, conductivity and battery. In YAML you list the hidden ones: `moisture`, `temp`, `light`, `conduct`, `battery`. Hidden values do not count for the urgency. They are still measured and reported. |
 | **Plants on the card**, **Hub** | `hub` | ID of the hub, easiest to choose in the editor |
@@ -277,36 +308,6 @@ Under **Settings → Devices & services → Plant Manager** each plant is its ow
 - **Edit:** gear icon of the plant.
 - **Move:** gear icon of the plant, choose another one in the field **Hub** or **Create a new hub**. Entity IDs, history, long-term statistics, area, labels, own names and the picture are kept, cards and automations keep working. The plants of both hubs are unavailable for a moment.
 - **Delete:** three-dot menu of the plant. Its sensor is then suggested again under **Discovered**.
-
-## What the arrows mean
-
-| Arrow | Meaning | Limit |
-| --- | --- | --- |
-| one down, orange | low | below `low1` |
-| two down, red | critically low | below `low2` |
-| one up, orange | high | above `high1` |
-| two up, red | critically high | above `high2` |
-
-Automations can use the attribute `chevron_level` of each sensor: `-2`, `-1`, `0`, `1` or `2`.
-
-### Light
-
-The light value of the moment says little: at night it is always dark, at noon nearly always bright. The rating therefore works like this:
-
-- **Too dark** depends on the **amount of light per day** in mmol/m², averaged over the last 7 full days. Single gloomy days hardly change the rating. After adding a plant it takes at least 3 full days with readings. Until then there is no arrow and the card shows the current value in lx. If the sensor already had statistics in Home Assistant, they count.
-- **Too bright** depends on the **brightest hour** of the last 24 hours in lx.
-- **Base value:** many sensors report light even in the dark. The time of day that is darkest on average counts as the base value and is subtracted from the amount of light, so the night does not count. If a lamp is on around the clock, its light is therefore not counted either.
-- **Conversion:** 1 lx equals 0.0185 µmol/m² per second, which applies to sunlight. It is different for LED grow lights.
-- **Species with lux values only:** their lowest value is converted as if it was reached for 15 hours a day. 1 lx then equals about 1 mmol/m².
-
-The card shows the number the arrow belongs to. Point at it with the mouse to see the limit and the number of days as well. In winter many houseplants are too dark by these values, even at the window.
-
-The calculation uses the long-term statistics of Home Assistant. This needs the **Recorder**, which is on by default.
-
-### Watered and no data
-
-- **Watered:** if soil moisture rises by at least 5 percentage points above the highest value of the last 24 hours and stays there for at least two hours, the plant counts as watered. The card therefore shows it after one to two hours, accurate to about one hour. Small amounts that the sensor hardly notices are missing.
-- **No data since …:** if no sensor of a plant has reported anything for 24 hours, the card shows the time of the last value. Usually the battery is empty or the sensor is out of range.
 
 ## Settings of the integration
 
@@ -443,11 +444,14 @@ The display names of the sensors change to the language of Home Assistant unless
 
 ## Add a language
 
+All languages were created with AI and not checked by native speakers. New languages and corrections come in through GitHub:
+
+- **Without knowing Git:** [open an issue with the template](https://github.com/Kallimeister/plant-manager/issues/new?template=translation.yml) and paste the texts there.
+- **As a pull request:** as described here.
+
 1. Copy the block `en` in [`languages.json`](languages.json), name it after the language code (for example `sv`) and translate the texts. Missing texts appear in English. The names of the limits are kept once in the block `limits`. With `also` the texts apply to further codes, for example `pt` for `pt-BR`.
 2. Run `npm install` and `npm run build`. This writes the card and the files Home Assistant expects under `translations/`, and the blueprint of the language.
-3. Open a pull request.
-
-Dutch, French, Italian, Polish, Portuguese and Spanish were translated with AI. Corrections are welcome.
+3. Open a pull request against the branch `beta`.
 
 ## Development
 
