@@ -4,7 +4,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
 
-## [2.0.0b4] - unreleased
+## [2.0.0b4] - 2026-12-30
 
 ### Added
 
