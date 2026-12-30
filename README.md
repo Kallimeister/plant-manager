@@ -565,7 +565,7 @@ All languages were created with AI and not checked by native speakers. New langu
 
 1. Copy the block `en` in [`languages.json`](languages.json), name it after the language code (for example `sv`) enter the name of the language under `name` and translate the texts. Missing texts appear in English. The names of the limits are kept once in the block `limits`. With `also` the texts apply to further codes, for example `pt` for `pt-BR`.
 2. Run `npm install` and `npm run build`. This writes the card and the files Home Assistant expects under `translations/`, and the blueprint of the language.
-3. Open a pull request against the branch `beta`.
+3. Open a pull request against the branch `dev`.
 
 ## Development
 
@@ -585,12 +585,15 @@ Version numbers have three parts, for example `2.1.3`: the first goes up with a 
 
 | Branch | Content | Version | Release on GitHub |
 | --- | --- | --- | --- |
-| `beta` | new changes for testing | `2.1.0b1`, `2.1.0b2` | pre-release |
+| `dev` | changes being collected for the next beta | not released | none |
+| `beta` | latest beta, only changes when one is released | `2.1.0b1`, `2.1.0b2` | pre-release |
 | `main` | latest stable state | `2.1.0` | latest release |
 
-1. Collect changes on `beta` and add them to the changelog in a section for the next beta, for example `2.1.0b2`, with `unreleased` instead of a date. It only lists what is new since the version before.
-2. Set the beta number in `manifest.json` and the date in the changelog, run `npm run build` and push. Under **Actions → Release → Run workflow**, choose the branch `beta`.
-3. Once the beta works well: remove the `b1` in `manifest.json`, add a section to the changelog that combines all changes since the last stable release, build and merge `beta` into `main`. Run **Release** on `main`.
+1. **Collect:** changes go to `dev`. The first one after a release raises the beta number in `manifest.json` and starts a section for it in the changelog, for example `2.1.0b3`, with `unreleased` instead of a date. It only lists what is new since the version before.
+2. **Preview:** before a beta, list all changes, new defaults and what they mean for existing installations, and have the list approved.
+3. **Beta:** set the date in the changelog, run `npm run build`, merge `dev` into `beta` and push. Under **Actions → Release → Run workflow**, choose the branch `beta`. Publish it with a short list of what to test. Fixes for problems found in it are collected for the next beta (`b2`, `b3`), new ideas wait for the next version.
+4. **Stable:** at the earliest after two days of use without errors, and with approval. The content is the tested state of the last beta. Only remove the `b1` in `manifest.json`, add a section to the changelog that combines all changes since the last stable release, build and merge into `main`. Run **Release** on `main`, then bring `dev` and `beta` up to date.
+5. **Urgent bug in the stable version:** fix only this bug on a branch from `main` and release it from `main` with the third number raised, for example `2.0.1`, without waiting for the current beta. Then merge `main` into `dev`.
 
 The workflow checks everything, uses the changelog section of the version as release notes, rejects a beta section that repeats older entries and refuses a version that does not match the branch.
 

@@ -563,7 +563,7 @@ Alle Sprachen sind mit KI erstellt und nicht von Muttersprachlern geprüft. Neue
 
 1. In [`languages.json`](languages.json) den Block `en` kopieren, nach dem Sprachkürzel benennen (zum Beispiel `sv`), bei `name` den Namen der Sprache eintragen und die Texte übersetzen. Fehlende Texte erscheinen auf Englisch. Die Bezeichnungen der Grenzwerte stehen einmal im Block `limits`. Mit `also` gelten die Texte für weitere Kürzel, zum Beispiel `pt` bei `pt-BR`.
 2. `npm install` und `npm run build` ausführen. Das schreibt die Karte, den Blueprint der Sprache und die Dateien unter `translations/`, die Home Assistant verlangt.
-3. Einen Pull Request gegen den Branch `beta` öffnen.
+3. Einen Pull Request gegen den Branch `dev` öffnen.
 
 ## Entwicklung
 
@@ -583,12 +583,15 @@ Versionsnummern bestehen aus drei Zahlen, zum Beispiel `2.1.3`: Die erste steigt
 
 | Branch | Inhalt | Version | Release auf GitHub |
 | --- | --- | --- | --- |
-| `beta` | neue Änderungen zum Testen | `2.1.0b1`, `2.1.0b2` | Vorabversion |
+| `dev` | Änderungen, die für die nächste Beta gesammelt werden | nicht veröffentlicht | keins |
+| `beta` | letzte Beta, ändert sich nur bei einer Veröffentlichung | `2.1.0b1`, `2.1.0b2` | Vorabversion |
 | `main` | letzter stabiler Stand | `2.1.0` | neueste Version |
 
-1. Änderungen auf `beta` sammeln und im Changelog in einem Abschnitt für die nächste Beta eintragen, zum Beispiel `2.1.0b2`, mit `unreleased` statt Datum. Dort steht nur, was seit der Version davor neu ist.
-2. In `manifest.json` die Beta-Nummer und im Changelog das Datum setzen, `npm run build` ausführen und hochladen. Unter **Actions → Release → Run workflow** den Branch `beta` wählen.
-3. Läuft die Beta gut: in `manifest.json` das `b1` entfernen, im Changelog einen Abschnitt mit allen Änderungen seit der letzten stabilen Version anlegen, bauen und `beta` nach `main` übernehmen. Den Ablauf **Release** auf `main` starten.
+1. **Sammeln:** Änderungen kommen nach `dev`. Die erste nach einer Veröffentlichung erhöht die Beta-Nummer in `manifest.json` und beginnt im Changelog einen Abschnitt dafür, zum Beispiel `2.1.0b3`, mit `unreleased` statt Datum. Dort steht nur, was seit der Version davor neu ist.
+2. **Vorschau:** Vor einer Beta alle Änderungen, neuen Voreinstellungen und Folgen für bestehende Installationen auflisten und die Liste freigeben lassen.
+3. **Beta:** Im Changelog das Datum setzen, `npm run build` ausführen, `dev` nach `beta` übernehmen und hochladen. Unter **Actions → Release → Run workflow** den Branch `beta` wählen. Zur Beta gehört eine kurze Prüfliste. Korrekturen für gefundene Fehler kommen gesammelt in die nächste Beta (`b2`, `b3`), neue Ideen erst in die nächste Version.
+4. **Stabil:** Frühestens nach zwei Tagen Nutzung ohne Fehler und nach Freigabe. Der Inhalt ist der geprüfte Stand der letzten Beta. Nur in `manifest.json` das `b1` entfernen, im Changelog einen Abschnitt mit allen Änderungen seit der letzten stabilen Version anlegen, bauen und nach `main` übernehmen. Den Ablauf **Release** auf `main` starten, danach `dev` und `beta` angleichen.
+5. **Dringender Fehler in der stabilen Version:** Nur diesen Fehler auf einem Branch von `main` beheben und von `main` mit erhöhter dritter Zahl veröffentlichen, zum Beispiel `2.0.1`, ohne auf die laufende Beta zu warten. Danach `main` nach `dev` übernehmen.
 
 Der Ablauf prüft alles, nimmt den Abschnitt der Version aus dem Changelog als Beschreibung, weist einen Beta-Abschnitt mit wiederholten Einträgen zurück und lehnt eine Version ab, die nicht zum Branch passt.
 
