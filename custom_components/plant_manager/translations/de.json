@@ -384,6 +384,32 @@
       "options": {
         "new_hub": "Neuen Hub anlegen …"
       }
+    },
+    "check_plants": {
+      "options": {
+        "all": "Alle Pflanzen",
+        "mine": "Meine Pflanzen"
+      }
+    }
+  },
+  "services": {
+    "check_plants": {
+      "name": "Pflanzen prüfen",
+      "description": "Schickt dir sofort eine Nachricht über Pflanzen außerhalb ihrer Grenzwerte. Dafür muss eine Automation aus dem Blueprint laufen, in der bei deinem Empfänger deine Person eingetragen ist.",
+      "fields": {
+        "plants": {
+          "name": "Pflanzen",
+          "description": "Welche Pflanzen geprüft werden."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "check_needs_user": {
+      "message": "Diese Aktion muss ein Benutzer starten, zum Beispiel mit einem Button auf dem Dashboard, denn die Nachricht geht nur an ihn. Automationen lösen stattdessen das Ereignis plant_manager_check aus."
+    },
+    "check_no_automation": {
+      "message": "Es läuft keine Automation mit dem Blueprint des Plant Managers. Bitte erst eine anlegen oder einschalten."
     }
   }
 }

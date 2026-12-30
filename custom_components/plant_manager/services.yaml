@@ -1,0 +1,12 @@
+check_plants:
+  fields:
+    plants:
+      required: true
+      default: all
+      example: mine
+      selector:
+        select:
+          translation_key: check_plants
+          options:
+            - all
+            - mine

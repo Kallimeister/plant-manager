@@ -384,6 +384,32 @@
       "options": {
         "new_hub": "Criar um novo hub …"
       }
+    },
+    "check_plants": {
+      "options": {
+        "all": "Todas as plantas",
+        "mine": "Minhas plantas"
+      }
+    }
+  },
+  "services": {
+    "check_plants": {
+      "name": "Verificar plantas",
+      "description": "Envia a você imediatamente uma mensagem sobre plantas fora dos limites. Para isso, é preciso ter uma automação ativa criada com o blueprint em que a sua pessoa esteja definida no seu destinatário.",
+      "fields": {
+        "plants": {
+          "name": "Plantas",
+          "description": "Quais plantas são verificadas."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "check_needs_user": {
+      "message": "Esta ação precisa ser iniciada por um usuário, por exemplo com um botão no painel, porque a mensagem é enviada somente a ele. Automações disparam em vez disso o evento plant_manager_check."
+    },
+    "check_no_automation": {
+      "message": "Nenhuma automação com o blueprint do Plant Manager está ativa. Crie uma ou ative-a primeiro."
     }
   }
 }

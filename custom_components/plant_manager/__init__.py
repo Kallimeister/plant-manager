@@ -27,6 +27,7 @@ from .database import database_path
 from .discovery import async_scan
 from .hubs import place_waiting, reassign, shared_options
 from .pictures import PictureStore
+from .services import async_setup_services
 from .storage import custom_db_path, load_and_merge_profiles, plant_store
 
 _LOGGER = logging.getLogger(__name__)
@@ -56,6 +57,8 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
         "reloading": set(),
         "placements": {},
     }
+
+    async_setup_services(hass)
 
     # Offene Seiten behalten nach einem Update das alte Skript. Es fragt nach dem Neustart hier nach
     # der Version und bietet dann das Neuladen an (src/pm-version-check.js)

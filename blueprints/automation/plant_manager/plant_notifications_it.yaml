@@ -152,6 +152,16 @@ blueprint:
               options:
                 - {value: area, label: "Aree"}
                 - {value: hub, label: "Hub"}
+        max_length:
+          name: "Lunghezza massima del messaggio"
+          description: "In caratteri. Se il messaggio è più lungo, vengono omesse prima le misurazioni, poi i nomi sono sostituiti dal numero di piante, a partire dalla luce. Nessuna riga viene omessa del tutto. 0 = non accorciare mai."
+          default: 400
+          selector:
+            number:
+              min: 0
+              max: 4000
+              step: 10
+              mode: box
     texts:
       name: "Testi"
       icon: mdi:message-text-outline
@@ -204,6 +214,12 @@ blueprint:
           default: "Nessun valore"
           selector:
             text: {}
+        text_count:
+          name: "Numero al posto dei nomi"
+          description: "{count} viene sostituito dal numero."
+          default: "{count} piante"
+          selector:
+            text: {}
         text_ok:
           name: "Tutto a posto"
           default: "Tutte le piante stanno bene."
@@ -212,7 +228,7 @@ blueprint:
 
 # Tells the integration whether this file was changed by hand, only then it stays as it is after an update
 variables:
-  blueprint_checksum: "acf7a0b0f541da47"
+  blueprint_checksum: "7bc55ea037be541e"
 
 mode: parallel
 max: 10
@@ -248,6 +264,8 @@ actions:
       text_no_area: !input text_no_area
       text_ok: !input text_ok
       text_missing: !input text_missing
+      text_count: !input text_count
+      max_length: !input max_length
       text_levels:
         "-2": !input text_critical_low
         "-1": !input text_low
@@ -314,6 +332,7 @@ actions:
       # One entry per message to send
       messages: >-
         {%- set icons = {'moisture': '💧', 'conductivity': '⚡', 'temperature': '🌡️', 'illuminance': '☀️', 'battery': '🔋', 'silent': '📡'} -%}
+        {%- set important = ['moisture', 'temperature', 'conductivity', 'battery', 'silent', 'illuminance'] -%}
         {%- set ns = namespace(list=[]) -%}
         {%- for r in recipients -%}
           {%- set mine = scope != '' and user_id != '' and r.person | default('', true) != ''
@@ -328,32 +347,57 @@ actions:
             {%- set groups = seen | map(attribute=split_by) | unique | list if per_area else [''] if seen else [] -%}
             {%- for group in groups -%}
               {%- set items = seen | selectattr(split_by, 'eq', group) | list if per_area else seen -%}
-              {%- set blocks = namespace(list=[]) -%}
+              {#- Every line in three lengths: number of plants, names, names with values. "rank" is its importance #}
+              {%- set msg = namespace(lines=[], order=[], length=0, last=none) -%}
               {%- for levels in [[-2, 2], [-1, 1], [9]] -%}
-                {%- set lines = namespace(list=[]) -%}
+                {%- set block = loop.index0 -%}
                 {%- for level in levels -%}
                   {%- for metric in metrics + ['silent'] -%}
                     {%- set hits = items | selectattr('level', 'eq', level) | selectattr('metric', 'eq', metric)
-                        | map(attribute='text') | sort | list -%}
+                        | sort(attribute='text') | list -%}
                     {%- if hits -%}
                       {%- set mark = '🚨' if level in [-2, 2] else '❔' if level == 9 else '⚠️' -%}
                       {%- set label = text_missing if level == 9 else text_levels[level | string] -%}
-                      {%- set lines.list = lines.list + [mark ~ icons[metric] ~ ' ' ~ label ~ ': ' ~ hits | join(', ')] -%}
+                      {%- set start = mark ~ icons[metric] ~ ' ' ~ label ~ ': ' -%}
+                      {%- set names = start ~ hits | map(attribute='plant') | join(', ') -%}
+                      {%- set number = start ~ text_count | replace('{count}', hits | length) -%}
+                      {%- set lengths = [number if hits | length > 1 and number | length < names | length else names,
+                          names, start ~ hits | map(attribute='text') | join(', ')] -%}
+                      {%- set rank = (10 if metric == 'illuminance' else 0) + block -%}
+                      {%- set gap = '' if msg.last is none else '\n' if msg.last == block else '\n\n' -%}
+                      {%- set msg.last = block -%}
+                      {%- set msg.order = msg.order + [{'rank': rank * 100 + important.index(metric), 'line': msg.lines | length}] -%}
+                      {%- set msg.lines = msg.lines + [{'gap': gap, 'lengths': lengths, 'size': 0}] -%}
+                      {%- set msg.length = msg.length + (gap ~ lengths[0]) | length -%}
                     {%- endif -%}
                   {%- endfor -%}
                 {%- endfor -%}
-                {%- if lines.list -%}{%- set blocks.list = blocks.list + [lines.list | join('\n')] -%}{%- endif -%}
+              {%- endfor -%}
+              {#- Start with the shortest text. First names, then values, each for the most important lines that fit #}
+              {%- for size in [1, 2] -%}
+                {%- for entry in msg.order | sort(attribute='rank') -%}
+                  {%- set line = msg.lines[entry.line] -%}
+                  {%- set more = line.lengths[size] | length - line.lengths[line.size] | length -%}
+                  {%- if line.size == size - 1 and (max_length | int(0) <= 0 or msg.length + more <= max_length | int) -%}
+                    {%- set msg.length = msg.length + more -%}
+                    {%- set msg.lines = msg.lines[:entry.line] + [dict(line, size=size)] + msg.lines[entry.line + 1:] -%}
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- endfor -%}
+              {%- set text = namespace(value='') -%}
+              {%- for line in msg.lines -%}
+                {%- set text.value = text.value ~ line.gap ~ line.lengths[line.size] -%}
               {%- endfor -%}
               {%- set ok = (all_ok == 'always' or (all_ok == 'manual' and manual))
                   and items | selectattr('level', 'eq', 8) | list | length == 0 -%}
-              {%- if blocks.list or ok -%}
+              {%- if text.value or ok -%}
                 {%- set area = text_all_areas if not per_area else text_no_area if group == ''
                     else items | map(attribute=split_by ~ '_name') | first -%}
                 {%- set ns.list = ns.list + [{
                     'entities': r.entities | default([], true),
                     'action': r.action | default('', true) | trim,
                     'title': title | replace('{area}', area) | replace('{date}', now().strftime(date_format)),
-                    'message': blocks.list | join('\n\n') if blocks.list else '✅ ' ~ text_ok | replace('{area}', area)}] -%}
+                    'message': text.value or '✅ ' ~ text_ok | replace('{area}', area)}] -%}
               {%- endif -%}
             {%- endfor -%}
           {%- endif -%}

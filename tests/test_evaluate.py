@@ -121,3 +121,39 @@ def test_last_watered(values, index):
 def test_last_watered_after_a_gap():
     rows = {0.0: 20.0, 3600.0: 20.0, 90 * 3600.0: 40.0, 91 * 3600.0: 41.0, 92 * 3600.0: 41.0}
     assert ev.last_watered(rows) == 90 * 3600.0
+
+
+# ---------- Forecast for the next watering ----------
+def drying(*phases):
+    """Daily means, one list for each phase: (start, loss per day, days)."""
+    values = [start - loss * day for start, loss, count in phases for day in range(count)]
+    return {day: value for day, value in enumerate(values, 1)}
+
+
+def until_dry(days, low1=15, level=None):
+    return ev.days_until_dry(days, days[max(days)] if level is None else level, max(days) + 1, {"low1": low1})
+
+
+def test_forecast_from_the_current_phase():
+    days = drying((20, 1, 3), (40, 2, 8))  # the first phase is too short to count
+    assert until_dry(days) == round((days[max(days)] - 15) / 2)
+
+
+def test_forecast_right_after_watering_uses_earlier_phases():
+    earlier = [(40, 2, 10), (40, 2, 10)]
+    assert until_dry(drying(*earlier, (45, 9, 1))) == 15
+    # Watered today: the daily means do not show it yet
+    assert until_dry(drying(*earlier), level=45) == 15
+
+
+def test_forecast_mixes_current_and_earlier_rate():
+    days = drying((40, 1, 10), (50, 3, 8))
+    assert until_dry(days) == round((days[max(days)] - 15) / 2)
+
+
+def test_no_forecast():
+    steady = drying((40, 0, 12))
+    assert until_dry(steady) is None  # no trend
+    assert until_dry(drying((40, 2, 3))) is None  # new plant
+    assert until_dry(drying((20, 1, 9))) is None  # already too dry
+    assert ev.days_until_dry(drying((40, 2, 9)), 24, 10, {}) is None  # no limit

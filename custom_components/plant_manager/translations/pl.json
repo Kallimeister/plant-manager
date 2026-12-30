@@ -384,6 +384,32 @@
       "options": {
         "new_hub": "Utwórz nowy hub …"
       }
+    },
+    "check_plants": {
+      "options": {
+        "all": "Wszystkie rośliny",
+        "mine": "Moje rośliny"
+      }
+    }
+  },
+  "services": {
+    "check_plants": {
+      "name": "Sprawdź rośliny",
+      "description": "Od razu wysyła Ci wiadomość o roślinach poza ich wartościami granicznymi. Wymaga to działającej automatyzacji z blueprintu, w której przy Twoim odbiorcy podano Twoją osobę.",
+      "fields": {
+        "plants": {
+          "name": "Rośliny",
+          "description": "Które rośliny są sprawdzane."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "check_needs_user": {
+      "message": "Tę akcję musi uruchomić użytkownik, na przykład przyciskiem na pulpicie, ponieważ wiadomość trafia tylko do niego. Automatyzacje wywołują zamiast tego zdarzenie plant_manager_check."
+    },
+    "check_no_automation": {
+      "message": "Nie działa żadna automatyzacja z blueprintem Plant Manager. Najpierw utwórz ją lub włącz."
     }
   }
 }

@@ -4,6 +4,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
 
+## [2.0.0b6] - unreleased
+
+### Added
+
+- Card setting "Show light as": amount of light per day in mmol/m² or current brightness in lx, for the whole card.
+- When sorted by urgency, the card names the reason below each plant, for example "Critical: too dry, too dark".
+- Forecast for the next watering in the card, with its own switch, and as the attribute `water_in_days` of the moisture sensor.
+- Action "Check plants" for buttons on the dashboard, for all plants or your own ones, without a script. The instructions have an example to copy. Scripts that fire the event `plant_manager_check` keep working.
+- Notifications are shortened to a maximum length that you can set (400 characters by default). If there is not enough room, a line only has the names or the number of plants instead of all readings, starting with light. No line is left out.
+
+### Changed
+
+- The card no longer mixes units for light. Plants without a rating show a dash instead of the current value in lx, with a hint when you point at it.
+- Sorting by urgency goes by the most important value: moisture, then temperature, conductivity, light and battery. Before, only the number of problems counted.
+
+### Fixed
+
+- Card editor: the color fields were black when a card with own colors was opened.
+- Long locations next to the name are also aligned to the right when they take several lines.
+
 ## [2.0.0b5] - 2026-12-30
 
 ### Added

@@ -11,6 +11,7 @@ const DEFAULT_CFG = {
   show_location: true,
   show_species: false,
   show_watered: false,
+  show_forecast: false,
   sort_urgent: false,
   icon_colors: {},
   plants: [],
@@ -81,8 +82,10 @@ export class PMPlantCardEditor extends HTMLElement {
       show_location: config?.show_location !== false,
       show_species: !!config?.show_species,
       show_watered: !!config?.show_watered,
+      show_forecast: !!config?.show_forecast,
       sort_urgent: !!config?.sort_urgent,
       hide_values: config?.hide_values || [],
+      light_as: config?.light_as === "lux" ? "lux" : "amount",
       icon_colors: config?.icon_colors || {},
       hub: config?.hub || "",
       area: config?.area || "",
@@ -109,11 +112,11 @@ export class PMPlantCardEditor extends HTMLElement {
   }
 
   _emit() {
-    const { hub, area, order, hidden, names, hide_values, ...rest } = this._config;
+    const { hub, area, order, hidden, names, hide_values, light_as, ...rest } = this._config;
     const cfg = {
       type: "custom:pm-plant-card", ...rest,
       ...(hub && { hub }), ...(area && { area }), ...(order.length && { order }), ...(hidden.length && { hidden }),
-      ...(hide_values.length && { hide_values }),
+      ...(hide_values.length && { hide_values }), ...(light_as === "lux" && { light_as }),
       ...(Object.keys(names).length && { names }),
     };
     this._emitted = JSON.stringify(cfg);
@@ -287,7 +290,8 @@ export class PMPlantCardEditor extends HTMLElement {
     const probe = document.createElement("span");
     probe.style.color = "var(--primary-color)";
     if (color) probe.style.color = color;
-    this.shadowRoot.append(probe);
+    // Not into the editor: Home Assistant sets the configuration before the editor is on the page, colors are empty there
+    document.body.append(probe);
     const canvas = document.createElement("canvas").getContext("2d");
     canvas.fillStyle = getComputedStyle(probe).color;
     probe.remove();
@@ -500,6 +504,7 @@ export class PMPlantCardEditor extends HTMLElement {
       ["show_location", t("show_location"), cfg.show_location !== false],
       ["show_species",  t("show_species"),  !!cfg.show_species         ],
       ["show_watered",  t("show_watered"),  !!cfg.show_watered         ],
+      ["show_forecast", t("show_forecast"), !!cfg.show_forecast        ],
       ["sort_urgent",   t("sort_urgent"),   !!cfg.sort_urgent          ],
       null,
       ...VALUES.map((k) => [k, t(`hdr_${k}`), !cfg.hide_values.includes(k)]),
@@ -561,6 +566,7 @@ export class PMPlantCardEditor extends HTMLElement {
         <div id="titleHost"></div>
         <div id="toggleGrid"></div>
         <div id="colors"></div>
+        <div id="lightHost"></div>
         <div id="sourceHost"></div>
         <div id="hubList"></div>
         <div id="single">
@@ -637,6 +643,30 @@ export class PMPlantCardEditor extends HTMLElement {
     titleForm.addEventListener("keydown", (e) => { if (e.key === "Enter") commitTitle(); });
     titleForm.addEventListener("focusout", commitTitle);
     this.shadowRoot.getElementById("titleHost").append(titleForm);
+
+    // Light: amount per day or current brightness, for the whole card
+    const lightForm = document.createElement("ha-form");
+    lightForm.hass = this._makeHassProxy();
+    lightForm.schema = [{
+      name: "light_as",
+      required: true,
+      selector: { select: { mode: "dropdown", options: [
+        { value: "amount", label: t("light_amount") },
+        { value: "lux", label: t("light_lux") },
+      ] } },
+    }];
+    lightForm.data = { light_as: cfg.light_as };
+    lightForm.computeLabel = () => t("lbl_light_as");
+    lightForm.computeHelper = () => t("light_as_help");
+    lightForm.addEventListener("value-changed", (e) => {
+      e.stopPropagation();
+      const light_as = e.detail?.value?.light_as || "amount";
+      if (light_as === this._config.light_as) return;
+      this._config = { ...this._config, light_as };
+      lightForm.data = { light_as };
+      this._emit();
+    });
+    this.shadowRoot.getElementById("lightHost").append(lightForm);
 
     // Source: all plants of a hub or room, or plants selected one by one
     const group = { hub: { config_entry: { integration: "plant_manager" } }, area: { area: { device: { integration: "plant_manager" } } } };

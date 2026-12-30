@@ -66,14 +66,39 @@
       "reload": "Neu laden",
       "own_name": "Name nur für diese Karte (leer: Name der Pflanze)",
       "show_watered": "Anzeigen, wann zuletzt gegossen wurde",
+      "show_forecast": "Prognose für das nächste Gießen anzeigen",
       "sort_urgent": "Nach Dringlichkeit sortieren",
       "watered": "Gegossen {when}",
+      "water_now": "Jetzt gießen",
+      "water_today": "Gießen etwa heute",
+      "water_tomorrow": "Gießen etwa morgen",
+      "water_days": "Gießen in etwa {count} Tagen",
+      "water_week": "Gießen in etwa 4 bis 7 Tagen",
+      "water_later": "Gießen erst in über einer Woche",
+      "water_tip": "Geschätzt aus dem Feuchteverlauf, bis zur Warngrenze von {limit} %.",
       "no_data_since": "Keine Daten seit {when}",
+      "reason_critical": "Kritisch: {list}",
+      "reason_warning": "Warnung: {list}",
+      "why_moisture_low": "zu trocken",
+      "why_moisture_high": "zu nass",
+      "why_temp_low": "zu kalt",
+      "why_temp_high": "zu warm",
+      "why_conduct_low": "zu wenig Dünger",
+      "why_conduct_high": "zu viel Dünger",
+      "why_light_low": "zu dunkel",
+      "why_light_high": "zu hell",
+      "why_battery_low": "Batterie schwach",
+      "why_battery_high": "Batteriewert zu hoch",
       "light_tip": "Licht am Tag, Schnitt aus {days} Tagen: {value} mmol/m². Nötig: mindestens {limit}.",
       "light_tip_ok": "Licht am Tag, Schnitt aus {days} Tagen: {value} mmol/m².",
       "light_tip_high": "Hellste Stunde: {value} lx. Höchstens: {limit} lx.",
-      "unit_light_day": "mmol/Tag",
-      "values_shown": "Messwerte in der Karte"
+      "light_tip_wait": "Noch keine Bewertung, dafür braucht es mindestens 3 volle Tage mit Messwerten.",
+      "light_tip_lux": "Der Pfeil richtet sich nicht nach diesem Augenblickswert.",
+      "values_shown": "Messwerte in der Karte",
+      "lbl_light_as": "Licht anzeigen als",
+      "light_amount": "Lichtmenge am Tag (mmol/m²)",
+      "light_lux": "Aktuelle Helligkeit (lx)",
+      "light_as_help": "Pfeil und Benachrichtigungen bleiben gleich, sie richten sich nach der Lichtmenge am Tag."
     },
     "integration": {
       "title": "Plant Manager",
@@ -379,6 +404,32 @@
           "options": {
             "new_hub": "Neuen Hub anlegen …"
           }
+        },
+        "check_plants": {
+          "options": {
+            "all": "Alle Pflanzen",
+            "mine": "Meine Pflanzen"
+          }
+        }
+      },
+      "services": {
+        "check_plants": {
+          "name": "Pflanzen prüfen",
+          "description": "Schickt dir sofort eine Nachricht über Pflanzen außerhalb ihrer Grenzwerte. Dafür muss eine Automation aus dem Blueprint laufen, in der bei deinem Empfänger deine Person eingetragen ist.",
+          "fields": {
+            "plants": {
+              "name": "Pflanzen",
+              "description": "Welche Pflanzen geprüft werden."
+            }
+          }
+        }
+      },
+      "exceptions": {
+        "check_needs_user": {
+          "message": "Diese Aktion muss ein Benutzer starten, zum Beispiel mit einem Button auf dem Dashboard, denn die Nachricht geht nur an ihn. Automationen lösen stattdessen das Ereignis plant_manager_check aus."
+        },
+        "check_no_automation": {
+          "message": "Es läuft keine Automation mit dem Blueprint des Plant Managers. Bitte erst eine anlegen oder einschalten."
         }
       }
     },
@@ -434,6 +485,8 @@
       "split_by_hint": "Gilt nur, wenn „Nachrichten trennen“ eingeschaltet ist.",
       "split_area": "Räumen",
       "split_hub": "Hubs",
+      "max_length": "Höchstlänge der Nachricht",
+      "max_length_hint": "In Zeichen. Wird es länger, fallen zuerst Messwerte weg, dann stehen statt der Namen nur Anzahlen da, bei Licht zuerst. Keine Zeile fällt ganz weg. 0 = nie kürzen.",
       "s_texts": "Texte",
       "title": "Titel",
       "title_hint": "{area} wird durch den Raum oder den Hub ersetzt, {date} durch das Datum.",
@@ -454,6 +507,9 @@
       "text_high_default": "Hoch",
       "text_missing": "Kein Messwert",
       "text_missing_default": "Kein Messwert",
+      "text_count": "Anzahl statt Namen",
+      "text_count_default": "{count} Pflanzen",
+      "text_count_hint": "{count} wird durch die Anzahl ersetzt.",
       "text_ok": "Alles in Ordnung",
       "text_ok_default": "Alle Pflanzen sind in Ordnung.",
       "metrics_hint": "Licht wird bei der täglichen Prüfung nur gemeldet, wenn sich die Bewertung geändert hat."
@@ -548,14 +604,39 @@
       "reload": "Reload",
       "own_name": "Name for this card only (empty: name of the plant)",
       "show_watered": "Show when it was last watered",
+      "show_forecast": "Show forecast for the next watering",
       "sort_urgent": "Sort by urgency",
       "watered": "Watered {when}",
+      "water_now": "Water now",
+      "water_today": "Water around today",
+      "water_tomorrow": "Water around tomorrow",
+      "water_days": "Water in about {count} days",
+      "water_week": "Water in about 4 to 7 days",
+      "water_later": "Water in more than a week",
+      "water_tip": "Estimated from the course of the moisture, down to the warning limit of {limit} %.",
       "no_data_since": "No data since {when}",
+      "reason_critical": "Critical: {list}",
+      "reason_warning": "Warning: {list}",
+      "why_moisture_low": "too dry",
+      "why_moisture_high": "too wet",
+      "why_temp_low": "too cold",
+      "why_temp_high": "too warm",
+      "why_conduct_low": "too little fertilizer",
+      "why_conduct_high": "too much fertilizer",
+      "why_light_low": "too dark",
+      "why_light_high": "too bright",
+      "why_battery_low": "battery low",
+      "why_battery_high": "battery value too high",
       "light_tip": "Light per day, average of {days} days: {value} mmol/m². Needed: at least {limit}.",
       "light_tip_ok": "Light per day, average of {days} days: {value} mmol/m².",
       "light_tip_high": "Brightest hour: {value} lx. At most: {limit} lx.",
-      "unit_light_day": "mmol/day",
-      "values_shown": "Values in the card"
+      "light_tip_wait": "Not rated yet, this takes at least 3 full days with readings.",
+      "light_tip_lux": "The arrow does not go by this value of the moment.",
+      "values_shown": "Values in the card",
+      "lbl_light_as": "Show light as",
+      "light_amount": "Amount of light per day (mmol/m²)",
+      "light_lux": "Current brightness (lx)",
+      "light_as_help": "The arrow and notifications stay the same, they go by the amount of light per day."
     },
     "integration": {
       "title": "Plant Manager",
@@ -861,6 +942,32 @@
           "options": {
             "new_hub": "Create a new hub …"
           }
+        },
+        "check_plants": {
+          "options": {
+            "all": "All plants",
+            "mine": "My plants"
+          }
+        }
+      },
+      "services": {
+        "check_plants": {
+          "name": "Check plants",
+          "description": "Sends you a message about plants outside their limits right away. This needs a running automation from the blueprint in which your person is set for your recipient.",
+          "fields": {
+            "plants": {
+              "name": "Plants",
+              "description": "Which plants are checked."
+            }
+          }
+        }
+      },
+      "exceptions": {
+        "check_needs_user": {
+          "message": "This action has to be started by a user, for example with a button on the dashboard, because the message only goes to them. Automations fire the event plant_manager_check instead."
+        },
+        "check_no_automation": {
+          "message": "No automation with the Plant Manager blueprint is running. Please create one or switch it on first."
         }
       }
     },
@@ -916,6 +1023,8 @@
       "split_by_hint": "Only used if “Separate messages” is on.",
       "split_area": "Areas",
       "split_hub": "Hubs",
+      "max_length": "Maximum length of a message",
+      "max_length_hint": "In characters. If a message gets longer, readings are left out first, then names are replaced by numbers of plants, starting with light. No line is left out completely. 0 = never shorten.",
       "s_texts": "Texts",
       "title": "Title",
       "title_hint": "{area} is replaced by the area or the hub, {date} by the date.",
@@ -936,6 +1045,9 @@
       "text_high_default": "High",
       "text_missing": "No value",
       "text_missing_default": "No value",
+      "text_count": "Number instead of names",
+      "text_count_default": "{count} plants",
+      "text_count_hint": "{count} is replaced by the number.",
       "text_ok": "Everything is fine",
       "text_ok_default": "All plants are fine.",
       "metrics_hint": "The daily check only reports light when its rating has changed."
@@ -1030,14 +1142,39 @@
       "reload": "Recharger",
       "own_name": "Nom pour cette carte uniquement (vide : nom de la plante)",
       "show_watered": "Afficher le dernier arrosage",
+      "show_forecast": "Afficher la prévision du prochain arrosage",
       "sort_urgent": "Trier par urgence",
       "watered": "Arrosée {when}",
+      "water_now": "À arroser maintenant",
+      "water_today": "À arroser vers aujourd’hui",
+      "water_tomorrow": "À arroser vers demain",
+      "water_days": "À arroser dans environ {count} jours",
+      "water_week": "À arroser dans environ 4 à 7 jours",
+      "water_later": "À arroser dans plus d’une semaine",
+      "water_tip": "Estimation d’après l’évolution de l’humidité, jusqu’à la limite d’avertissement de {limit} %.",
       "no_data_since": "Aucune donnée depuis {when}",
+      "reason_critical": "Critique : {list}",
+      "reason_warning": "Attention : {list}",
+      "why_moisture_low": "trop sèche",
+      "why_moisture_high": "trop humide",
+      "why_temp_low": "trop froid",
+      "why_temp_high": "trop chaud",
+      "why_conduct_low": "trop peu d'engrais",
+      "why_conduct_high": "trop d'engrais",
+      "why_light_low": "trop sombre",
+      "why_light_high": "trop lumineux",
+      "why_battery_low": "pile faible",
+      "why_battery_high": "valeur de la pile trop élevée",
       "light_tip": "Lumière par jour, moyenne de {days} jours : {value} mmol/m². Minimum nécessaire : {limit}.",
       "light_tip_ok": "Lumière par jour, moyenne de {days} jours : {value} mmol/m².",
       "light_tip_high": "Heure la plus lumineuse : {value} lx. Maximum : {limit} lx.",
-      "unit_light_day": "mmol/jour",
-      "values_shown": "Valeurs affichées dans la carte"
+      "light_tip_wait": "Pas encore d'évaluation, il faut au moins 3 jours complets de mesures.",
+      "light_tip_lux": "La flèche ne dépend pas de cette valeur instantanée.",
+      "values_shown": "Valeurs affichées dans la carte",
+      "lbl_light_as": "Afficher la lumière comme",
+      "light_amount": "Quantité de lumière par jour (mmol/m²)",
+      "light_lux": "Luminosité actuelle (lx)",
+      "light_as_help": "La flèche et les notifications ne changent pas, elles dépendent de la quantité de lumière par jour."
     },
     "integration": {
       "title": "Plant Manager",
@@ -1343,6 +1480,32 @@
           "options": {
             "new_hub": "Créer un nouveau hub …"
           }
+        },
+        "check_plants": {
+          "options": {
+            "all": "Toutes les plantes",
+            "mine": "Mes plantes"
+          }
+        }
+      },
+      "services": {
+        "check_plants": {
+          "name": "Vérifier les plantes",
+          "description": "Vous envoie immédiatement un message sur les plantes hors de leurs limites. Il faut pour cela une automatisation active créée à partir du blueprint, dans laquelle votre personne est indiquée pour votre destinataire.",
+          "fields": {
+            "plants": {
+              "name": "Plantes",
+              "description": "Les plantes à vérifier."
+            }
+          }
+        }
+      },
+      "exceptions": {
+        "check_needs_user": {
+          "message": "Cette action doit être lancée par un utilisateur, par exemple avec un bouton du tableau de bord, car le message n'est envoyé qu'à lui. Les automatisations déclenchent plutôt l'événement plant_manager_check."
+        },
+        "check_no_automation": {
+          "message": "Aucune automatisation utilisant le blueprint de Plant Manager n'est active. Veuillez d'abord en créer une ou l'activer."
         }
       }
     },
@@ -1398,6 +1561,8 @@
       "split_by_hint": "Utilisé seulement si « Séparer les messages » est activé.",
       "split_area": "Pièces",
       "split_hub": "Hubs",
+      "max_length": "Longueur maximale du message",
+      "max_length_hint": "En caractères. Si le message est plus long, les mesures sont d'abord omises, puis les noms sont remplacés par le nombre de plantes, en commençant par la lumière. Aucune ligne n'est supprimée. 0 = ne jamais raccourcir.",
       "s_texts": "Textes",
       "title": "Titre",
       "title_hint": "{area} est remplacé par la pièce ou le hub, {date} par la date.",
@@ -1418,6 +1583,9 @@
       "text_high_default": "Élevé",
       "text_missing": "Aucune valeur",
       "text_missing_default": "Aucune valeur",
+      "text_count": "Nombre au lieu des noms",
+      "text_count_default": "{count} plantes",
+      "text_count_hint": "{count} est remplacé par le nombre.",
       "text_ok": "Tout va bien",
       "text_ok_default": "Toutes les plantes vont bien.",
       "metrics_hint": "La vérification quotidienne ne signale la lumière que si son évaluation a changé."
@@ -1515,14 +1683,39 @@
       "reload": "Recargar",
       "own_name": "Nombre solo para esta tarjeta (vacío: nombre de la planta)",
       "show_watered": "Mostrar cuándo se regó por última vez",
+      "show_forecast": "Mostrar la previsión del próximo riego",
       "sort_urgent": "Ordenar por urgencia",
       "watered": "Regada {when}",
+      "water_now": "Regar ahora",
+      "water_today": "Regar aproximadamente hoy",
+      "water_tomorrow": "Regar aproximadamente mañana",
+      "water_days": "Regar en unos {count} días",
+      "water_week": "Regar en unos 4 a 7 días",
+      "water_later": "Regar dentro de más de una semana",
+      "water_tip": "Estimado a partir de la evolución de la humedad, hasta el límite de aviso del {limit} %.",
       "no_data_since": "Sin datos desde {when}",
+      "reason_critical": "Crítico: {list}",
+      "reason_warning": "Aviso: {list}",
+      "why_moisture_low": "demasiado seca",
+      "why_moisture_high": "demasiado húmeda",
+      "why_temp_low": "demasiado frío",
+      "why_temp_high": "demasiado calor",
+      "why_conduct_low": "poco fertilizante",
+      "why_conduct_high": "demasiado fertilizante",
+      "why_light_low": "demasiado oscuro",
+      "why_light_high": "demasiada luz",
+      "why_battery_low": "batería baja",
+      "why_battery_high": "valor de batería demasiado alto",
       "light_tip": "Luz al día, media de {days} días: {value} mmol/m². Necesario: al menos {limit}.",
       "light_tip_ok": "Luz al día, media de {days} días: {value} mmol/m².",
       "light_tip_high": "Hora más luminosa: {value} lx. Como máximo: {limit} lx.",
-      "unit_light_day": "mmol/día",
-      "values_shown": "Valores en la tarjeta"
+      "light_tip_wait": "Aún sin valoración, hacen falta al menos 3 días completos con mediciones.",
+      "light_tip_lux": "La flecha no depende de este valor momentáneo.",
+      "values_shown": "Valores en la tarjeta",
+      "lbl_light_as": "Mostrar la luz como",
+      "light_amount": "Cantidad de luz al día (mmol/m²)",
+      "light_lux": "Luminosidad actual (lx)",
+      "light_as_help": "La flecha y las notificaciones no cambian, dependen de la cantidad de luz al día."
     },
     "integration": {
       "title": "Plant Manager",
@@ -1828,6 +2021,32 @@
           "options": {
             "new_hub": "Crear un nuevo hub …"
           }
+        },
+        "check_plants": {
+          "options": {
+            "all": "Todas las plantas",
+            "mine": "Mis plantas"
+          }
+        }
+      },
+      "services": {
+        "check_plants": {
+          "name": "Comprobar plantas",
+          "description": "Te envía enseguida un mensaje sobre las plantas fuera de sus límites. Para ello debe estar activa una automatización creada con el blueprint en la que tu persona esté indicada en tu destinatario.",
+          "fields": {
+            "plants": {
+              "name": "Plantas",
+              "description": "Qué plantas se comprueban."
+            }
+          }
+        }
+      },
+      "exceptions": {
+        "check_needs_user": {
+          "message": "Esta acción debe iniciarla un usuario, por ejemplo con un botón del panel, porque el mensaje solo se le envía a él. Las automatizaciones lanzan en su lugar el evento plant_manager_check."
+        },
+        "check_no_automation": {
+          "message": "No hay ninguna automatización activa con el blueprint de Plant Manager. Crea una o actívala primero."
         }
       }
     },
@@ -1883,6 +2102,8 @@
       "split_by_hint": "Solo se usa si «Separar los mensajes» está activado.",
       "split_area": "Áreas",
       "split_hub": "Hubs",
+      "max_length": "Longitud máxima del mensaje",
+      "max_length_hint": "En caracteres. Si el mensaje es más largo, primero se omiten las mediciones y después los nombres se sustituyen por el número de plantas, empezando por la luz. Ninguna línea se omite por completo. 0 = no acortar nunca.",
       "s_texts": "Textos",
       "title": "Título",
       "title_hint": "{area} se sustituye por el área o el hub, {date} por la fecha.",
@@ -1903,6 +2124,9 @@
       "text_high_default": "Alto",
       "text_missing": "Sin valor",
       "text_missing_default": "Sin valor",
+      "text_count": "Número en lugar de nombres",
+      "text_count_default": "{count} plantas",
+      "text_count_hint": "{count} se sustituye por el número.",
       "text_ok": "Todo está bien",
       "text_ok_default": "Todas las plantas están bien.",
       "metrics_hint": "La comprobación diaria solo avisa de la luz cuando su valoración ha cambiado."
@@ -1997,14 +2221,39 @@
       "reload": "Ricarica",
       "own_name": "Nome solo per questa scheda (vuoto: nome della pianta)",
       "show_watered": "Mostra l’ultima annaffiatura",
+      "show_forecast": "Mostra la previsione della prossima annaffiatura",
       "sort_urgent": "Ordina per urgenza",
       "watered": "Annaffiata {when}",
+      "water_now": "Annaffiare ora",
+      "water_today": "Annaffiare all’incirca oggi",
+      "water_tomorrow": "Annaffiare all’incirca domani",
+      "water_days": "Annaffiare tra circa {count} giorni",
+      "water_week": "Annaffiare tra circa 4-7 giorni",
+      "water_later": "Annaffiare tra più di una settimana",
+      "water_tip": "Stima in base all’andamento dell’umidità, fino al limite di avviso del {limit} %.",
       "no_data_since": "Nessun dato dal {when}",
+      "reason_critical": "Critico: {list}",
+      "reason_warning": "Avviso: {list}",
+      "why_moisture_low": "troppo secca",
+      "why_moisture_high": "troppo bagnata",
+      "why_temp_low": "troppo freddo",
+      "why_temp_high": "troppo caldo",
+      "why_conduct_low": "poco fertilizzante",
+      "why_conduct_high": "troppo fertilizzante",
+      "why_light_low": "troppo buio",
+      "why_light_high": "troppa luce",
+      "why_battery_low": "batteria scarica",
+      "why_battery_high": "valore della batteria troppo alto",
       "light_tip": "Luce al giorno, media di {days} giorni: {value} mmol/m². Necessari: almeno {limit}.",
       "light_tip_ok": "Luce al giorno, media di {days} giorni: {value} mmol/m².",
       "light_tip_high": "Ora più luminosa: {value} lx. Massimo: {limit} lx.",
-      "unit_light_day": "mmol/giorno",
-      "values_shown": "Valori nella scheda"
+      "light_tip_wait": "Non ancora valutata, servono almeno 3 giorni completi di misurazioni.",
+      "light_tip_lux": "La freccia non dipende da questo valore momentaneo.",
+      "values_shown": "Valori nella scheda",
+      "lbl_light_as": "Mostra la luce come",
+      "light_amount": "Quantità di luce al giorno (mmol/m²)",
+      "light_lux": "Luminosità attuale (lx)",
+      "light_as_help": "La freccia e le notifiche non cambiano, dipendono dalla quantità di luce al giorno."
     },
     "integration": {
       "title": "Plant Manager",
@@ -2310,6 +2559,32 @@
           "options": {
             "new_hub": "Crea un nuovo hub …"
           }
+        },
+        "check_plants": {
+          "options": {
+            "all": "Tutte le piante",
+            "mine": "Le mie piante"
+          }
+        }
+      },
+      "services": {
+        "check_plants": {
+          "name": "Controlla le piante",
+          "description": "Ti invia subito un messaggio sulle piante fuori dai loro limiti. Serve un'automazione attiva creata dal blueprint in cui la tua persona è indicata nel tuo destinatario.",
+          "fields": {
+            "plants": {
+              "name": "Piante",
+              "description": "Quali piante vengono controllate."
+            }
+          }
+        }
+      },
+      "exceptions": {
+        "check_needs_user": {
+          "message": "Questa azione deve essere avviata da un utente, ad esempio con un pulsante nella plancia, perché il messaggio arriva solo a lui. Le automazioni generano invece l'evento plant_manager_check."
+        },
+        "check_no_automation": {
+          "message": "Nessuna automazione con il blueprint di Plant Manager è attiva. Creane una o attivala prima."
         }
       }
     },
@@ -2365,6 +2640,8 @@
       "split_by_hint": "Vale solo se “Separa i messaggi” è attivo.",
       "split_area": "Aree",
       "split_hub": "Hub",
+      "max_length": "Lunghezza massima del messaggio",
+      "max_length_hint": "In caratteri. Se il messaggio è più lungo, vengono omesse prima le misurazioni, poi i nomi sono sostituiti dal numero di piante, a partire dalla luce. Nessuna riga viene omessa del tutto. 0 = non accorciare mai.",
       "s_texts": "Testi",
       "title": "Titolo",
       "title_hint": "{area} viene sostituito dall’area o dall’hub, {date} dalla data.",
@@ -2385,6 +2662,9 @@
       "text_high_default": "Alto",
       "text_missing": "Nessun valore",
       "text_missing_default": "Nessun valore",
+      "text_count": "Numero al posto dei nomi",
+      "text_count_default": "{count} piante",
+      "text_count_hint": "{count} viene sostituito dal numero.",
       "text_ok": "Tutto a posto",
       "text_ok_default": "Tutte le piante stanno bene.",
       "metrics_hint": "Il controllo giornaliero segnala la luce solo quando la valutazione è cambiata."
@@ -2479,14 +2759,39 @@
       "reload": "Herladen",
       "own_name": "Naam alleen voor deze kaart (leeg: naam van de plant)",
       "show_watered": "Tonen wanneer er voor het laatst water is gegeven",
+      "show_forecast": "Voorspelling voor de volgende watergift tonen",
       "sort_urgent": "Sorteren op urgentie",
       "watered": "Water gekregen: {when}",
+      "water_now": "Nu water geven",
+      "water_today": "Ongeveer vandaag water geven",
+      "water_tomorrow": "Ongeveer morgen water geven",
+      "water_days": "Over ongeveer {count} dagen water geven",
+      "water_week": "Over ongeveer 4 tot 7 dagen water geven",
+      "water_later": "Pas over meer dan een week water geven",
+      "water_tip": "Geschat op basis van het vochtverloop, tot de waarschuwingsgrens van {limit} %.",
       "no_data_since": "Geen gegevens sinds {when}",
+      "reason_critical": "Kritiek: {list}",
+      "reason_warning": "Waarschuwing: {list}",
+      "why_moisture_low": "te droog",
+      "why_moisture_high": "te nat",
+      "why_temp_low": "te koud",
+      "why_temp_high": "te warm",
+      "why_conduct_low": "te weinig mest",
+      "why_conduct_high": "te veel mest",
+      "why_light_low": "te donker",
+      "why_light_high": "te licht",
+      "why_battery_low": "batterij zwak",
+      "why_battery_high": "batterijwaarde te hoog",
       "light_tip": "Licht per dag, gemiddelde van {days} dagen: {value} mmol/m². Nodig: minstens {limit}.",
       "light_tip_ok": "Licht per dag, gemiddelde van {days} dagen: {value} mmol/m².",
       "light_tip_high": "Helderste uur: {value} lx. Hoogstens: {limit} lx.",
-      "unit_light_day": "mmol/dag",
-      "values_shown": "Waarden in de kaart"
+      "light_tip_wait": "Nog niet beoordeeld, daarvoor zijn minstens 3 volledige dagen met metingen nodig.",
+      "light_tip_lux": "De pijl gaat niet uit van deze momentopname.",
+      "values_shown": "Waarden in de kaart",
+      "lbl_light_as": "Licht tonen als",
+      "light_amount": "Hoeveelheid licht per dag (mmol/m²)",
+      "light_lux": "Huidige helderheid (lx)",
+      "light_as_help": "De pijl en meldingen blijven gelijk, ze gaan uit van de hoeveelheid licht per dag."
     },
     "integration": {
       "title": "Plant Manager",
@@ -2792,6 +3097,32 @@
           "options": {
             "new_hub": "Nieuwe hub aanmaken …"
           }
+        },
+        "check_plants": {
+          "options": {
+            "all": "Alle planten",
+            "mine": "Mijn planten"
+          }
+        }
+      },
+      "services": {
+        "check_plants": {
+          "name": "Planten controleren",
+          "description": "Stuurt je meteen een bericht over planten buiten hun grenswaarden. Daarvoor moet een automatisering van de blueprint actief zijn waarin bij jouw ontvanger jouw persoon is ingevuld.",
+          "fields": {
+            "plants": {
+              "name": "Planten",
+              "description": "Welke planten worden gecontroleerd."
+            }
+          }
+        }
+      },
+      "exceptions": {
+        "check_needs_user": {
+          "message": "Deze actie moet door een gebruiker worden gestart, bijvoorbeeld met een knop op het dashboard, omdat het bericht alleen naar die gebruiker gaat. Automatiseringen activeren in plaats daarvan de gebeurtenis plant_manager_check."
+        },
+        "check_no_automation": {
+          "message": "Er is geen automatisering met de blueprint van Plant Manager actief. Maak er eerst een aan of schakel deze in."
         }
       }
     },
@@ -2847,6 +3178,8 @@
       "split_by_hint": "Geldt alleen als ‘Berichten scheiden’ aanstaat.",
       "split_area": "Ruimtes",
       "split_hub": "Hubs",
+      "max_length": "Maximale lengte van het bericht",
+      "max_length_hint": "In tekens. Wordt het langer, dan vallen eerst de meetwaarden weg en worden daarna namen vervangen door aantallen, te beginnen met licht. Geen enkele regel valt helemaal weg. 0 = nooit inkorten.",
       "s_texts": "Teksten",
       "title": "Titel",
       "title_hint": "{area} wordt vervangen door de ruimte of de hub, {date} door de datum.",
@@ -2867,6 +3200,9 @@
       "text_high_default": "Hoog",
       "text_missing": "Geen waarde",
       "text_missing_default": "Geen waarde",
+      "text_count": "Aantal in plaats van namen",
+      "text_count_default": "{count} planten",
+      "text_count_hint": "{count} wordt vervangen door het aantal.",
       "text_ok": "Alles in orde",
       "text_ok_default": "Alle planten zijn in orde.",
       "metrics_hint": "De dagelijkse controle meldt licht alleen als de beoordeling is veranderd."
@@ -2961,14 +3297,39 @@
       "reload": "Odśwież",
       "own_name": "Nazwa tylko dla tej karty (puste: nazwa rośliny)",
       "show_watered": "Pokaż ostatnie podlewanie",
+      "show_forecast": "Pokaż prognozę następnego podlewania",
       "sort_urgent": "Sortuj według pilności",
       "watered": "Podlano: {when}",
+      "water_now": "Podlej teraz",
+      "water_today": "Podlewanie mniej więcej dzisiaj",
+      "water_tomorrow": "Podlewanie mniej więcej jutro",
+      "water_days": "Podlewanie za około {count} dni",
+      "water_week": "Podlewanie za około 4 do 7 dni",
+      "water_later": "Podlewanie za ponad tydzień",
+      "water_tip": "Oszacowano na podstawie przebiegu wilgotności, do progu ostrzeżenia {limit} %.",
       "no_data_since": "Brak danych od {when}",
+      "reason_critical": "Krytyczne: {list}",
+      "reason_warning": "Ostrzeżenie: {list}",
+      "why_moisture_low": "za sucho",
+      "why_moisture_high": "za mokro",
+      "why_temp_low": "za zimno",
+      "why_temp_high": "za ciepło",
+      "why_conduct_low": "za mało nawozu",
+      "why_conduct_high": "za dużo nawozu",
+      "why_light_low": "za ciemno",
+      "why_light_high": "za jasno",
+      "why_battery_low": "słaba bateria",
+      "why_battery_high": "zbyt wysoka wartość baterii",
       "light_tip": "Światło na dzień, średnia z {days} dni: {value} mmol/m². Potrzeba co najmniej {limit}.",
       "light_tip_ok": "Światło na dzień, średnia z {days} dni: {value} mmol/m².",
       "light_tip_high": "Najjaśniejsza godzina: {value} lx. Najwyżej: {limit} lx.",
-      "unit_light_day": "mmol/dzień",
-      "values_shown": "Wartości na karcie"
+      "light_tip_wait": "Jeszcze bez oceny, potrzeba co najmniej 3 pełnych dni z pomiarami.",
+      "light_tip_lux": "Strzałka nie zależy od tej chwilowej wartości.",
+      "values_shown": "Wartości na karcie",
+      "lbl_light_as": "Pokazuj światło jako",
+      "light_amount": "Ilość światła na dzień (mmol/m²)",
+      "light_lux": "Aktualna jasność (lx)",
+      "light_as_help": "Strzałka i powiadomienia się nie zmieniają, zależą od ilości światła na dzień."
     },
     "integration": {
       "title": "Plant Manager",
@@ -3274,6 +3635,32 @@
           "options": {
             "new_hub": "Utwórz nowy hub …"
           }
+        },
+        "check_plants": {
+          "options": {
+            "all": "Wszystkie rośliny",
+            "mine": "Moje rośliny"
+          }
+        }
+      },
+      "services": {
+        "check_plants": {
+          "name": "Sprawdź rośliny",
+          "description": "Od razu wysyła Ci wiadomość o roślinach poza ich wartościami granicznymi. Wymaga to działającej automatyzacji z blueprintu, w której przy Twoim odbiorcy podano Twoją osobę.",
+          "fields": {
+            "plants": {
+              "name": "Rośliny",
+              "description": "Które rośliny są sprawdzane."
+            }
+          }
+        }
+      },
+      "exceptions": {
+        "check_needs_user": {
+          "message": "Tę akcję musi uruchomić użytkownik, na przykład przyciskiem na pulpicie, ponieważ wiadomość trafia tylko do niego. Automatyzacje wywołują zamiast tego zdarzenie plant_manager_check."
+        },
+        "check_no_automation": {
+          "message": "Nie działa żadna automatyzacja z blueprintem Plant Manager. Najpierw utwórz ją lub włącz."
         }
       }
     },
@@ -3329,6 +3716,8 @@
       "split_by_hint": "Działa tylko, gdy włączono „Osobne wiadomości”.",
       "split_area": "Obszarów",
       "split_hub": "Hubów",
+      "max_length": "Maksymalna długość wiadomości",
+      "max_length_hint": "W znakach. Gdy wiadomość jest dłuższa, najpierw znikają pomiary, potem zamiast nazw pojawia się liczba roślin, zaczynając od światła. Żaden wiersz nie znika całkowicie. 0 = nigdy nie skracaj.",
       "s_texts": "Teksty",
       "title": "Tytuł",
       "title_hint": "{area} zostanie zastąpione obszarem lub hubem, a {date} datą.",
@@ -3349,6 +3738,9 @@
       "text_high_default": "Wysoki poziom",
       "text_missing": "Brak wartości",
       "text_missing_default": "Brak wartości",
+      "text_count": "Liczba zamiast nazw",
+      "text_count_default": "Liczba roślin: {count}",
+      "text_count_hint": "{count} zostanie zastąpione liczbą.",
       "text_ok": "Wszystko w porządku",
       "text_ok_default": "Wszystkie rośliny mają się dobrze.",
       "metrics_hint": "Codzienna kontrola zgłasza światło tylko wtedy, gdy zmieniła się jego ocena."
@@ -3446,14 +3838,39 @@
       "reload": "Recarregar",
       "own_name": "Nome apenas para este cartão (vazio: nome da planta)",
       "show_watered": "Mostrar quando foi regada pela última vez",
+      "show_forecast": "Mostrar a previsão da próxima rega",
       "sort_urgent": "Ordenar por urgência",
       "watered": "Regada {when}",
+      "water_now": "Regar agora",
+      "water_today": "Regar por volta de hoje",
+      "water_tomorrow": "Regar por volta de amanhã",
+      "water_days": "Regar em cerca de {count} dias",
+      "water_week": "Regar em cerca de 4 a 7 dias",
+      "water_later": "Regar em mais de uma semana",
+      "water_tip": "Estimado a partir da evolução da umidade, até o limite de aviso de {limit} %.",
       "no_data_since": "Sem dados desde {when}",
+      "reason_critical": "Crítico: {list}",
+      "reason_warning": "Aviso: {list}",
+      "why_moisture_low": "seca demais",
+      "why_moisture_high": "úmida demais",
+      "why_temp_low": "frio demais",
+      "why_temp_high": "quente demais",
+      "why_conduct_low": "pouco fertilizante",
+      "why_conduct_high": "fertilizante demais",
+      "why_light_low": "escuro demais",
+      "why_light_high": "claro demais",
+      "why_battery_low": "bateria fraca",
+      "why_battery_high": "valor da bateria alto demais",
       "light_tip": "Luz por dia, média de {days} dias: {value} mmol/m². Necessário: pelo menos {limit}.",
       "light_tip_ok": "Luz por dia, média de {days} dias: {value} mmol/m².",
       "light_tip_high": "Hora mais clara: {value} lx. No máximo: {limit} lx.",
-      "unit_light_day": "mmol/dia",
-      "values_shown": "Valores no cartão"
+      "light_tip_wait": "Ainda sem avaliação, são necessários pelo menos 3 dias completos com medições.",
+      "light_tip_lux": "A seta não depende deste valor momentâneo.",
+      "values_shown": "Valores no cartão",
+      "lbl_light_as": "Mostrar a luz como",
+      "light_amount": "Quantidade de luz por dia (mmol/m²)",
+      "light_lux": "Luminosidade atual (lx)",
+      "light_as_help": "A seta e as notificações não mudam, elas dependem da quantidade de luz por dia."
     },
     "integration": {
       "title": "Plant Manager",
@@ -3759,6 +4176,32 @@
           "options": {
             "new_hub": "Criar um novo hub …"
           }
+        },
+        "check_plants": {
+          "options": {
+            "all": "Todas as plantas",
+            "mine": "Minhas plantas"
+          }
+        }
+      },
+      "services": {
+        "check_plants": {
+          "name": "Verificar plantas",
+          "description": "Envia a você imediatamente uma mensagem sobre plantas fora dos limites. Para isso, é preciso ter uma automação ativa criada com o blueprint em que a sua pessoa esteja definida no seu destinatário.",
+          "fields": {
+            "plants": {
+              "name": "Plantas",
+              "description": "Quais plantas são verificadas."
+            }
+          }
+        }
+      },
+      "exceptions": {
+        "check_needs_user": {
+          "message": "Esta ação precisa ser iniciada por um usuário, por exemplo com um botão no painel, porque a mensagem é enviada somente a ele. Automações disparam em vez disso o evento plant_manager_check."
+        },
+        "check_no_automation": {
+          "message": "Nenhuma automação com o blueprint do Plant Manager está ativa. Crie uma ou ative-a primeiro."
         }
       }
     },
@@ -3814,6 +4257,8 @@
       "split_by_hint": "Só vale se “Separar as mensagens” estiver ativado.",
       "split_area": "Áreas",
       "split_hub": "Hubs",
+      "max_length": "Tamanho máximo da mensagem",
+      "max_length_hint": "Em caracteres. Se a mensagem for maior, primeiro as medições são omitidas e depois os nomes são substituídos pelo número de plantas, começando pela luz. Nenhuma linha é omitida por completo. 0 = nunca encurtar.",
       "s_texts": "Textos",
       "title": "Título",
       "title_hint": "{area} é substituído pela área ou pelo hub, {date} pela data.",
@@ -3834,6 +4279,9 @@
       "text_high_default": "Alto",
       "text_missing": "Sem valor",
       "text_missing_default": "Sem valor",
+      "text_count": "Número em vez de nomes",
+      "text_count_default": "{count} plantas",
+      "text_count_hint": "{count} é substituído pelo número.",
       "text_ok": "Tudo está bem",
       "text_ok_default": "Todas as plantas estão bem.",
       "metrics_hint": "A verificação diária só avisa sobre a luz quando a avaliação mudou."

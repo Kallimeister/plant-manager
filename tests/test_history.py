@@ -88,6 +88,18 @@ async def test_history(recorder_mock, hass, hub):
     assert value(hass, "moisture").attributes["last_watered"] == watered.isoformat()
 
 
+async def test_forecast(recorder_mock, hass, hub):
+    """One point per day, 16 % now: the warning limit of 11 % is five days away."""
+    statistics(hass, "sensor.soil", "%", [16 + hours / 24 for hours in range(12 * 24, 0, -1)])
+    await get_instance(hass).async_block_till_done()
+    hass.states.async_set("sensor.soil", "16", {"unit_of_measurement": "%"})
+    await add_plant(hass, hub, src_moisture="sensor.soil", species=SPECIES)
+    assert value(hass, "moisture").attributes["water_in_days"] == 5
+    hass.states.async_set("sensor.soil", "10", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    assert value(hass, "moisture").attributes["water_in_days"] is None
+
+
 async def test_new_plant_is_not_rated(recorder_mock, hass, hub):
     hass.states.async_set("sensor.lux", "3")
     await add_plant(hass, hub, src_light="sensor.lux", own_limits={"light_sum_low1": 200})

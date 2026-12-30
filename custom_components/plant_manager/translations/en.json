@@ -384,6 +384,32 @@
       "options": {
         "new_hub": "Create a new hub …"
       }
+    },
+    "check_plants": {
+      "options": {
+        "all": "All plants",
+        "mine": "My plants"
+      }
+    }
+  },
+  "services": {
+    "check_plants": {
+      "name": "Check plants",
+      "description": "Sends you a message about plants outside their limits right away. This needs a running automation from the blueprint in which your person is set for your recipient.",
+      "fields": {
+        "plants": {
+          "name": "Plants",
+          "description": "Which plants are checked."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "check_needs_user": {
+      "message": "This action has to be started by a user, for example with a button on the dashboard, because the message only goes to them. Automations fire the event plant_manager_check instead."
+    },
+    "check_no_automation": {
+      "message": "No automation with the Plant Manager blueprint is running. Please create one or switch it on first."
     }
   }
 }

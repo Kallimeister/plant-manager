@@ -12,7 +12,7 @@ const ICONS = {
   battery: "mdi:battery",
 };
 export const VALUES = Object.keys(ICONS);
-const UNITS = { moisture: "%", temp: "°C", light: "lx", conduct: "µS/cm", battery: "%" };
+const UNITS = { moisture: "%", temp: "°C", light: "mmol/m²", conduct: "µS/cm", battery: "%" };
 
 if (!window.__PM_PLANT_BASE_LOGGED) {
   window.__PM_PLANT_BASE_LOGGED = true;
@@ -79,11 +79,28 @@ function shortDate(hass, iso) {
   return new Date(iso).toLocaleString(hass?.locale?.language || "en", { day: "numeric", month: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-// Critical values first, then plants without data, then warnings. More problems count more.
-function urgency(states, silent) {
-  if (silent) return 50;
-  const levels = states.map((s) => Math.abs(Number(s?.attributes?.chevron_level) || 0));
-  return levels.filter((l) => l === 2).length * 100 + levels.filter((l) => l === 1).length;
+// Exact days only as far as the forecast is reliable
+function forecast(days) {
+  if (days <= 1) return t(days < 1 ? "water_today" : "water_tomorrow");
+  if (days <= 3) return t("water_days", { count: days });
+  return t(days <= 7 ? "water_week" : "water_later");
+}
+
+// Critical values first, then plants without data, then warnings. Within these the most important value decides,
+// further problems only count if it is the same: a critically dry plant is always above one that only lacks light.
+const IMPORTANCE = ["moisture", "temp", "conduct", "light", "battery"];
+function problems(hass, ids, shown) {
+  const found = { 1: [], 2: [] };
+  for (const key of IMPORTANCE.filter((k) => shown.includes(k))) {
+    const level = Number(hass.states[ids[key]]?.attributes?.chevron_level) || 0;
+    if (level) found[Math.min(2, Math.abs(level))].push({ key, dir: level < 0 ? "low" : "high" });
+  }
+  return found;
+}
+function urgency(found, silent) {
+  if (silent) return 48; // more than all warnings (31), less than any critical value (64)
+  const sum = (list) => list.reduce((n, { key }) => n + (16 >> IMPORTANCE.indexOf(key)), 0);
+  return sum(found[2]) * 64 + sum(found[1]);
 }
 
 // All plants of a hub (config entry of the integration) or of a room (area of the plant device, in any hub),
@@ -155,8 +172,10 @@ export class PMPlantCard extends HTMLElement {
       show_location: cfg?.show_location !== false,
       show_species: !!cfg?.show_species,
       show_watered: !!cfg?.show_watered,
+      show_forecast: !!cfg?.show_forecast,
       sort_urgent: !!cfg?.sort_urgent,
       hide_values: cfg?.hide_values || [],
+      light_as: cfg?.light_as === "lux" ? "lux" : "amount",
       icon_colors: cfg?.icon_colors || {},
       hub: cfg?.hub || "",
       area: cfg?.area || "",
@@ -207,11 +226,12 @@ export class PMPlantCard extends HTMLElement {
       };
       const known = Object.values(ids).filter(Boolean);
       const noData = known.map((id) => this._hass.states[id]?.attributes?.no_data_since).find(Boolean);
-      return { p, base, ids, known, noData, urgency: urgency(shown.map((k) => this._hass.states[ids[k]]), noData) };
+      const found = problems(this._hass, ids, shown);
+      return { p, base, ids, known, noData, found, urgency: urgency(found, noData) };
     });
     // The sort is stable: equally urgent plants keep the order of the card
     if (this._config.sort_urgent) plants.sort((a, b) => b.urgency - a.urgency);
-    for (const { p, base, ids, known, noData } of plants) {
+    for (const { p, base, ids, known, noData, found } of plants) {
       if (this._config.hide_empty && known.length === 0) continue;
 
       const firstE = known.find(e => !!e);
@@ -228,16 +248,25 @@ export class PMPlantCard extends HTMLElement {
         let num = st ? fmt(this._hass, st.state, frac) : null;
         let unit = eid ? unitOf(this._hass, eid, unitFallback) : unitFallback;
         let tip = "";
-        // Light is judged by the amount per day, so the number shown has to be the one the arrow belongs to
-        const { light_sum: sum, light_days: days, rated_value: value, limits, chevron_level: level } = st?.attributes || {};
-        if (sum != null) {
-          num = fmt(this._hass, value);
-          if (level > 0) {
-            tip = t("light_tip_high", { value: num, limit: fmt(this._hass, limits?.high1 ?? limits?.high2) });
+        // Light is judged by the amount per day. The whole card shows either this amount or the current value,
+        // never both units side by side. Sensors of other integrations have no amount and stay as they are.
+        const { light_sum: sum, light_days: days, light_peak: peak, limits, chevron_level: level } = st?.attributes || {};
+        if (st?.attributes.device_class === "illuminance" && level !== undefined) {
+          const lux = this._config.light_as === "lux";
+          const amount = fmt(this._hass, sum ?? NaN);
+          if (!amount) {
+            tip = t("light_tip_wait") + (num && !lux ? ` (${num} ${unit})` : "");
+          } else if (level > 0) {
+            tip = t("light_tip_high", { value: fmt(this._hass, peak), limit: fmt(this._hass, limits?.high1 ?? limits?.high2) });
           } else {
-            unit = t("unit_light_day");
             const limit = fmt(this._hass, limits?.low1 ?? limits?.low2 ?? NaN);
-            tip = t(limit ? "light_tip" : "light_tip_ok", { value: num, limit, days });
+            tip = t(limit ? "light_tip" : "light_tip_ok", { value: amount, limit, days });
+          }
+          if (!lux) {
+            num = amount;
+            unit = UNITS.light;
+          } else if (amount) {
+            tip = `${t("light_tip_lux")} ${tip}`;
           }
         }
         return `
@@ -256,9 +285,21 @@ export class PMPlantCard extends HTMLElement {
       };
 
       const watered = this._config.show_watered && this._hass.states[ids.moisture]?.attributes?.last_watered;
+      const soil = this._hass.states[ids.moisture]?.attributes;
+      const dryIn = soil?.water_in_days;
+      // Too dry is already named as the reason if the card is sorted by urgency
+      const dry = Number(soil?.chevron_level) < 0 && !(this._config.sort_urgent && shown.includes("moisture"));
+      const next = this._config.show_forecast && !noData && (dry ? t("water_now") : dryIn != null && forecast(dryIn));
+      const nextTip = dry ? "" : t("water_tip", { limit: fmt(this._hass, soil?.limits?.low1 ?? soil?.limits?.low2) });
+      // Why the plant is where it is in the order
+      const reason = (level, cls, icon, text) => this._config.sort_urgent && !noData && found[level].length > 0
+        && `<div class="note ${cls}"><ha-icon icon="${icon}"></ha-icon><span>${esc(t(text, { list: found[level].map(({ key, dir }) => t(`why_${key}_${dir}`)).join(", ") }))}</span></div>`;
       const notes = [
+        reason(2, "note--critical", "mdi:alert-circle-outline", "reason_critical"),
+        reason(1, "note--warning", "mdi:alert-outline", "reason_warning"),
         noData && `<div class="note note--silent"><ha-icon icon="mdi:access-point-off"></ha-icon>${esc(t("no_data_since", { when: shortDate(this._hass, noData) }))}</div>`,
         watered && `<div class="note" title="${esc(shortDate(this._hass, watered))}"><ha-icon icon="mdi:watering-can-outline"></ha-icon>${esc(t("watered", { when: daysAgo(this._hass, watered) }))}</div>`,
+        next && `<div class="note" ${nextTip ? `title="${esc(nextTip)}"` : ""}><ha-icon icon="mdi:calendar-clock"></ha-icon>${esc(next)}</div>`,
       ].filter(Boolean).join("");
 
       rows.push(`
@@ -274,7 +315,7 @@ export class PMPlantCard extends HTMLElement {
             ${this._config.show_images !== false ? `<div class="thumb ${img ? "" : "thumb--empty"}" ${img ? `style="background-image:url('${esc(cssUrl(img))}')" data-image="${esc(img)}"` : ""}></div>` : ``}
             <div class="metrics">
               <div class="icons5">${icons}</div>
-              <div class="vals5">${shown.map((k) => mkCell(ids[k], UNITS[k], k === "temp" ? 1 : 0)).join("")}</div>
+              <div class="vals5">${shown.map((k) => mkCell(ids[k], k === "light" && this._config.light_as === "lux" ? "lx" : UNITS[k], k === "temp" ? 1 : 0)).join("")}</div>
               <div class="chevs5">${shown.map((k) => mkChev(ids[k])).join("")}</div>
             </div>
           </div>
@@ -300,7 +341,7 @@ export class PMPlantCard extends HTMLElement {
         .title-block { display:flex; flex-direction:column; gap:2px; }
         .title-row .name { font-weight:600; }
         .species { font-size:.9em; color: var(--secondary-text-color); opacity:.9; }
-        .title-row .loc { margin-left:auto; font-size:.9em; color: var(--secondary-text-color); opacity:.9; }
+        .title-row .loc { margin-left:auto; text-align:end; font-size:.9em; color: var(--secondary-text-color); opacity:.9; }
         .row2.with-thumb { display:grid; grid-template-columns: var(--thumb-size) 1fr; gap: 8px; align-items: stretch; }
         .row2.no-thumb { display:block; }
         .thumb { width: var(--thumb-size); height: var(--thumb-size); border-radius: 8px; background-size: cover; background-position: center; background-color: transparent; }
@@ -308,7 +349,7 @@ export class PMPlantCard extends HTMLElement {
         .vals5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:2px 8px; text-align:center; }
         .val { display:flex; flex-direction:column; align-items:center; gap:2px; cursor: pointer; }
         .val .num { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .val .unit { font-size:.85em; color: var(--secondary-text-color); opacity:.9; line-height:1; }
+        .val .unit { font-size:.85em; color: var(--secondary-text-color); opacity:.9; line-height:1; white-space:nowrap; }
 
         /* Chevron-Zeile */
         .chevs5 { display:grid; grid-template-columns: repeat(var(--values), minmax(0,1fr)); gap:0 8px; text-align:center; margin-top:1px; }
@@ -316,7 +357,9 @@ export class PMPlantCard extends HTMLElement {
         .chev { --mdc-icon-size:18px; }
         .notes { display:flex; flex-wrap:wrap; gap:2px 16px; margin-top:4px; font-size:.9em; color: var(--secondary-text-color); }
         .note { display:flex; align-items:center; gap:4px; --mdc-icon-size:16px; }
-        .note--silent { color: var(--error-color, #ff5252); }
+        .note ha-icon { flex: none; }
+        .note--silent, .note--critical { color: var(--error-color, #ff5252); }
+        .note--warning { color: var(--warning-color, #ffa000); }
         .chev--lvl1 { color: var(--warning-color, #ffa000); }
         .chev--lvl2 { color: var(--error-color, #ff5252); }
       </style>`;

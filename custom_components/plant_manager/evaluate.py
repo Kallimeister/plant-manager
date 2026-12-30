@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Mapping
 from datetime import datetime, tzinfo
+from statistics import linear_regression, median
 from typing import Any
 
 HOUR = 3600
@@ -29,6 +30,14 @@ DAY_MIN_HOURS = 18  # Tage mit größeren Lücken zählen nicht
 # Prozentpunkte und für mindestens zwei Stunden. Tägliche Schwankungen und Aussetzer bleiben darunter.
 WATERED_RISE = 5
 WATERED_WINDOW = DAY
+
+# Prognose für das nächste Gießen aus Tagesmitteln. Verfahren und Grenzen sind an der Langzeitstatistik von
+# 20 Sensoren erprobt, siehe README
+DRYING_NEW = 2  # Anstieg zum Vortag in Prozentpunkten, ab dem eine neue Trockenphase beginnt
+DRYING_DAYS = 7  # so viele Tage gehen in die aktuelle Rate ein
+DRYING_MIN_DAYS = 4  # vorher zählen nur frühere Trockenphasen
+DRYING_MIN_RATE = 0.1  # Prozentpunkte am Tag, darunter ist kein Trend erkennbar
+DAY_MEAN_HOURS = 6  # so viele Stunden braucht ein Tagesmittel
 
 LEVELS = ("low1", "low2", "high1", "high2")
 
@@ -156,3 +165,67 @@ def last_watered(hours: Mapping[float, float]) -> float | None:
         if min(value, rows[index + 1][1]) - highest >= WATERED_RISE:
             found = start
     return found
+
+
+def day_means(hours: Mapping[float, float], zone: tzinfo) -> dict[int, float]:
+    """Tagesmittel je Kalendertag (als fortlaufende Tagesnummer). Tage mit wenigen Werten fehlen."""
+    days: dict[int, list[float]] = defaultdict(list)
+    for start, value in hours.items():
+        days[datetime.fromtimestamp(start, zone).toordinal()].append(value)
+    return {day: sum(v) / len(v) for day, v in days.items() if len(v) >= DAY_MEAN_HOURS}
+
+
+def _drying(days: Mapping[int, float]) -> list[list[tuple[int, float]]]:
+    """Trockenphasen, die laufende zuletzt. Der Tag des Gießens und der danach zählen nicht mit."""
+    phases: list[list[tuple[int, float]]] = [[]]
+    last: float | None = None
+    settling = False
+    for day, value in sorted(days.items()):
+        if last is not None and value - last >= DRYING_NEW:
+            phases.append([])
+            settling = True
+        elif settling:
+            settling = False
+        else:
+            phases[-1].append((day, value))
+        last = value
+    return phases
+
+
+def _rate(phase: list[tuple[int, float]]) -> float:
+    """Prozentpunkte, die am Tag verloren gehen."""
+    return -linear_regression([day for day, _ in phase], [value for _, value in phase]).slope
+
+
+def days_until_dry(
+    days: Mapping[int, float], level: float, today: int, limits: Mapping[str, float]
+) -> int | None:
+    """Tage, bis die Bodenfeuchte die Warngrenze erreicht, oder None ohne Grenze oder Trend.
+
+    Nach dem Gießen gilt die mittlere Rate früherer Trockenphasen, später der Schnitt aus ihr und der
+    aktuellen. Das trifft besser als eine von beiden allein.
+    """
+    target = limits.get("low1", limits.get("low2"))
+    if target is None or level < target:
+        return None
+    # Der heutige Tag ist unvollständig. Er zeigt nur, ob seit gestern gegossen wurde
+    full = {day: value for day, value in days.items() if day < today}
+    *earlier, phase = _drying(full)
+    if full and level - full[max(full)] >= DRYING_NEW:
+        earlier, phase = [*earlier, phase], []
+    rates = [
+        rate for old in earlier
+        if len(old) >= DRYING_MIN_DAYS and (rate := _rate(old)) > DRYING_MIN_RATE
+    ]
+    usual = median(rates) if rates else None
+    if len(phase) >= DRYING_MIN_DAYS:
+        rate = _rate(phase[-DRYING_DAYS:])
+        if rate <= DRYING_MIN_RATE:
+            return None
+        if usual:
+            rate = (rate + usual) / 2
+    elif usual:
+        rate = usual
+    else:
+        return None
+    return round((level - target) / rate)

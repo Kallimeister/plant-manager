@@ -23,7 +23,8 @@ from .storage import make_uid
 
 SILENT_AFTER = timedelta(hours=24)  # so lange darf kein Sensor der Pflanze schweigen
 CHECK_INTERVAL = timedelta(minutes=15)
-FIRST_LOOK_BACK = timedelta(days=60)  # so weit zurück wird das letzte Gießen gesucht
+FIRST_LOOK_BACK = timedelta(days=60)  # so weit zurück werden Gießen und frühere Trockenphasen gesucht
+LEVEL_HOURS = 6  # die Prognose geht vom Mittel der letzten Stunden aus, einzelne Werte schwanken
 
 
 async def async_setup_entry(
@@ -153,6 +154,8 @@ class PlantValue(RestoreEntity, SensorEntity):
         self._changed = changed
         self._light: dict[str, float] = {}
         self._watered: datetime | None = None
+        self._days: dict[int, float] = {}  # Tagesmittel der Bodenfeuchte
+        self._dry_in: int | None = None
         self._added = False
 
         profiles = hass.data[DOMAIN]["profiles"]
@@ -254,11 +257,27 @@ class PlantValue(RestoreEntity, SensorEntity):
     def set_history(self, hours: dict[float, float], now: datetime) -> None:
         if self.kind == "light":
             self._light = evaluate.light(hours, now, dt_util.get_default_time_zone())
-        elif (found := evaluate.last_watered(hours)) and (
-            self._watered is None or found > self._watered.timestamp()
-        ):
-            self._watered = dt_util.utc_from_timestamp(found)
+        else:
+            if (found := evaluate.last_watered(hours)) and (
+                self._watered is None or found > self._watered.timestamp()
+            ):
+                self._watered = dt_util.utc_from_timestamp(found)
+            self._forecast(hours, now)
         self.check()
+
+    def _forecast(self, hours: dict[float, float], now: datetime) -> None:
+        """Prognose für das nächste Gießen. Nach dem Start kommen nur noch die letzten Tage dazu."""
+        zone = dt_util.get_default_time_zone()
+        today = now.astimezone(zone).toordinal()
+        means = evaluate.day_means(hours, zone)
+        if self._days and hours:  # der erste gelesene Tag ist angeschnitten
+            means.pop(datetime.fromtimestamp(min(hours), zone).toordinal(), None)
+        first = today - FIRST_LOOK_BACK.days
+        self._days = {day: mean for day, mean in {**self._days, **means}.items() if day >= first}
+        recent = [v for start, v in hours.items() if start >= now.timestamp() - (LEVEL_HOURS + 1) * evaluate.HOUR]
+        self._dry_in = evaluate.days_until_dry(
+            self._days, sum(recent) / len(recent), today, self._limits
+        ) if recent else None
 
     @callback
     def check(self) -> None:
@@ -293,6 +312,8 @@ class PlantValue(RestoreEntity, SensorEntity):
             attributes["no_data_since"] = since.isoformat()
         if self.kind == "moisture":
             attributes["last_watered"] = self._watered and self._watered.isoformat()
+            # Unter der Grenze ist die Prognose überholt, ohne Messwerte bald auch
+            attributes["water_in_days"] = self._dry_in if value is not None and level >= 0 and not since else None
         if self.kind == "light" and "sum" in self._light:
             bright = level > 0
             attributes |= {

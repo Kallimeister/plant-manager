@@ -23,8 +23,8 @@ Aus Sensoren werden Pflanzen: Der Plant Manager fasst die Messwerte eines Pflanz
 - **Integration `plant_manager`**: ein Gerät je Pflanze mit Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. Die Grenzwerte kommen aus der Art.
 - **Dashboard-Karte `custom:pm-plant-card`**: zeigt einzelne Pflanzen oder automatisch alle Pflanzen eines Hubs oder Raums. Sie wird mit der Integration geliefert und automatisch geladen, mit grafischem Editor.
 - **Hubs** gruppieren Pflanzen, zum Beispiel nach Räumen. Pflanzen lassen sich zwischen ihnen verschieben, und jeder Hub zählt, wie viele Pflanzen Wasser brauchen.
-- **Gießen** erkennt die Integration am Anstieg der Bodenfeuchte. Sensoren, die nichts mehr melden, fallen auf.
-- **Blueprint**: Benachrichtigung über Pflanzen außerhalb ihrer Grenzwerte, täglich oder auf Wunsch von Hand. Die Integration legt ihn selbst in deiner Sprache ab.
+- **Gießen** erkennt die Integration am Anstieg der Bodenfeuchte und schätzt, [wann es das nächste Mal nötig ist](#prognose-für-das-nächste-gießen). Sensoren, die nichts mehr melden, fallen auf.
+- **Blueprint**: Benachrichtigung über Pflanzen außerhalb ihrer Grenzwerte, täglich oder auf Wunsch [mit einem Button auf dem Dashboard](#prüfung-von-hand-mit-buttons-auf-dem-dashboard). Die Integration legt ihn selbst in deiner Sprache ab.
 - **Sensor-Vorschläge**: Pflanzensensoren, die schon in Home Assistant sind, erscheinen unter „Entdeckt“, bis sie einer Pflanze gehören.
 - **Bilder** lädst du direkt im Dialog hoch.
 - **Arten** kommen aus der Datenbank [MiFloraDB](https://github.com/khronimo/MiFloraDB) mit rund 5.500 Arten, die du einmal selbst herunterlädst und [importierst](#pflanzendatenbank-importieren), oder einzeln über [Open Plantbook](https://open.plantbook.io). Du kannst sie auch selbst anlegen. Für einzelne Pflanzen gehen auch eigene Grenzwerte.
@@ -45,14 +45,14 @@ Automationen können das Attribut `chevron_level` jedes Sensors nutzen: `-2`, `-
 
 Der augenblickliche Lichtwert sagt wenig: Nachts ist es immer dunkel, mittags fast immer hell. Bewertet wird deshalb so:
 
-- **Zu dunkel** richtet sich nach der **Lichtmenge am Tag** in mmol/m², gemittelt über die letzten 7 vollen Tage. Einzelne trübe Tage ändern die Bewertung kaum. Nach dem Anlegen einer Pflanze braucht es mindestens 3 volle Tage mit Messwerten, bis dahin gibt es keinen Pfeil und die Karte zeigt den aktuellen Wert in lx. Hatte der Sensor vorher schon eine Statistik in Home Assistant, zählt sie mit.
+- **Zu dunkel** richtet sich nach der **Lichtmenge am Tag** in mmol/m², gemittelt über die letzten 7 vollen Tage. Einzelne trübe Tage ändern die Bewertung kaum. Nach dem Anlegen einer Pflanze braucht es mindestens 3 volle Tage mit Messwerten, bis dahin gibt es keinen Pfeil und die Karte zeigt statt der Lichtmenge einen Strich. Hatte der Sensor vorher schon eine Statistik in Home Assistant, zählt sie mit.
 - **Zu hell** richtet sich nach der **hellsten Stunde** der letzten 24 Stunden in lx.
 - **Grundwert:** Viele Sensoren melden auch im Dunkeln Licht. Die im Schnitt dunkelste Uhrzeit gilt als Grundwert und wird von der Lichtmenge abgezogen, so zählt die Nacht nicht mit. Brennt eine Lampe rund um die Uhr, wird ihr Licht deshalb auch nicht gezählt.
 - **Umrechnung:** 1 lx entspricht 0,0185 µmol/m² je Sekunde, das gilt für Sonnenlicht. Bei LED-Pflanzenlampen weicht es ab.
 - **Woher der Grenzwert kommt:** Gemessen wird immer die Tagesmenge. Verglichen wird sie mit der kleinsten Tagesmenge der Art in mmol/m², die in MiFloraDB schon enthalten ist.
 - **Arten ohne eigene Tagesmenge:** Kennt eine Art nur einen kleinsten Lux-Wert, fehlt die Angabe, wie lange er am Tag erreicht werden soll. Dann gilt als Näherung 1 lx = 1 mmol/m² am Tag, aus mindestens 1000 lx werden also mindestens 1000 mmol/m². Das passt zu MiFloraDB: Dort haben rund 5.500 Arten beide Angaben, und ihr Verhältnis liegt im Mittel (Median) bei 1,0 und bei 80 % der Arten zwischen etwa 0,7 und 1,5.
 
-Die Karte zeigt die Zahl, zu der der Pfeil gehört. Zeigst du mit der Maus darauf, stehen dort auch die Grenze und die Zahl der Tage. Im Winter sind viele Zimmerpflanzen nach diesen Werten zu dunkel, auch am Fenster.
+Die Karte zeigt die Lichtmenge am Tag. Mit der Einstellung **Licht anzeigen als** zeigt sie stattdessen die aktuelle Helligkeit in lx. An Pfeil und Benachrichtigungen ändert das nichts. Zeigst du mit der Maus auf die Zahl, stehen dort in beiden Fällen die Lichtmenge, die Grenze und die Zahl der Tage. Meldet der Pfeil „zu hell“, steht dort die hellste Stunde. Im Winter sind viele Zimmerpflanzen nach diesen Werten zu dunkel, auch am Fenster.
 
 Die Rechnung nutzt die Langzeitstatistik von Home Assistant. Der **Recorder** muss dafür laufen, das ist die Voreinstellung.
 
@@ -60,6 +60,22 @@ Die Rechnung nutzt die Langzeitstatistik von Home Assistant. Der **Recorder** mu
 
 - **Gegossen:** Steigt die Bodenfeuchte um mindestens 5 Prozentpunkte über den höchsten Wert der letzten 24 Stunden und bleibt sie mindestens zwei Stunden dort, gilt die Pflanze als gegossen. Das steht deshalb erst nach ein bis zwei Stunden in der Karte und ist auf etwa eine Stunde genau. Kleine Mengen, die der Sensor kaum bemerkt, fehlen.
 - **Keine Daten seit …:** Meldet kein Sensor einer Pflanze seit 24 Stunden etwas, zeigt die Karte den Zeitpunkt des letzten Werts. Meist ist die Batterie leer oder der Sensor außer Reichweite.
+
+### Prognose für das nächste Gießen
+
+Mit **Prognose für das nächste Gießen anzeigen** schätzt die Karte, wann die Bodenfeuchte die Warngrenze der Pflanze erreicht. Grundlage ist, wie schnell die Erde trocknet: der Mittelwert (Median) früherer Trockenphasen der letzten 60 Tage, einige Tage nach dem Gießen zur Hälfte auch die aktuelle Trockenphase.
+
+Je weiter weg, desto ungenauer wird die Schätzung. Deshalb nennt die Karte nur auf kurze Sicht einzelne Tage. Nachgerechnet mit Messwerten von 20 Sensoren aus 6 bis 18 Monaten:
+
+| Anzeige | So oft traf sie zu |
+| --- | --- |
+| Gießen etwa heute, etwa morgen, in etwa 2 oder 3 Tagen | in rund 80 % der Fälle höchstens 2 Tage daneben |
+| Gießen in etwa 4 bis 7 Tagen | in gut der Hälfte der Fälle, sonst meist später |
+| Gießen erst in über einer Woche | in rund 85 % der Fälle |
+
+- **Jetzt gießen** steht da, wenn die Feuchtigkeit schon unter der Grenze liegt. Ist die Karte nach Dringlichkeit sortiert, nennt stattdessen der Grund „zu trocken“.
+- **Keine Prognose** gibt es bei neuen Pflanzen ohne Verlauf (etwa eine Woche lang), ohne Grenzwert, ohne Daten und wenn die Erde nicht erkennbar trocknet.
+- Kommt der Termin immer zu früh oder zu spät, passt die Warngrenze der Art nicht zur Pflanze. Dafür gibt es **Eigene Grenzwerte**. Heizung, Sommer oder Umtopfen ändern das Trocknen ebenfalls, daran passt sich die Prognose nach und nach an.
 
 ## Installation
 
@@ -154,6 +170,7 @@ Jede Pflanze ist danach ein Gerät mit fünf Sensoren: Feuchtigkeit, Leitfähigk
 | Attribut | Sensor | Bedeutung |
 | --- | --- | --- |
 | `last_watered` | Feuchtigkeit | wann zuletzt gegossen wurde, siehe [Gegossen und keine Daten](#gegossen-und-keine-daten) |
+| `water_in_days` | Feuchtigkeit | Tage bis zur Warngrenze, siehe [Prognose für das nächste Gießen](#prognose-für-das-nächste-gießen). Leer ohne Prognose. |
 | `no_data_since` | alle | nur vorhanden, wenn die Pflanze keine Daten mehr bekommt: Zeitpunkt des letzten Werts |
 | `light_sum` | Licht | Lichtmenge am Tag in mmol/m², Schnitt der letzten Tage |
 | `light_days` | Licht | aus wie vielen Tagen der Schnitt stammt |
@@ -227,12 +244,25 @@ Die Symbole erklären sich, wenn du mit der Maus darauf zeigst.
 | **Standort anzeigen** | `show_location` | Standort rechts neben dem Namen |
 | **Art anzeigen** | `show_species` | lateinischer Name unter dem Pflanzennamen, bei neuen Karten eingeschaltet |
 | **Anzeigen, wann zuletzt gegossen wurde** | `show_watered` | Zeile „Gegossen vor 3 Tagen“ unter den Werten, siehe [Gegossen und keine Daten](#gegossen-und-keine-daten) |
-| **Nach Dringlichkeit sortieren** | `sort_urgent` | Pflanzen mit kritischen Werten zuerst, danach Pflanzen ohne Daten, dann die mit Warnungen. Bei mehreren Problemen weiter oben, bei Gleichstand gilt die Reihenfolge der Karte. |
+| **Prognose für das nächste Gießen anzeigen** | `show_forecast` | Zeile „Gießen in etwa 2 Tagen“ unter den Werten, siehe [Prognose für das nächste Gießen](#prognose-für-das-nächste-gießen) |
+| **Nach Dringlichkeit sortieren** | `sort_urgent` | die dringendsten zuerst, mit einer Zeile, die den Grund nennt, siehe [Dringlichkeit](#dringlichkeit) |
 | **Messwerte in der Karte** | `hide_values` | je ein Schalter für Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. In YAML stehen die ausgeblendeten: `moisture`, `temp`, `light`, `conduct`, `battery`. Ausgeblendete Werte zählen nicht für die Dringlichkeit. Gemessen und gemeldet werden sie weiter. |
+| **Licht anzeigen als** | `light_as` | **Lichtmenge am Tag (mmol/m²)** (`amount`, voreingestellt) oder **Aktuelle Helligkeit (lx)** (`lux`), für alle Pflanzen der Karte. Die Bewertung bleibt gleich, siehe [Licht](#licht). Sensoren, die nicht zum Plant Manager gehören, behalten ihren eigenen Wert. |
 | **Pflanzen der Karte**, **Hub** | `hub` | Kennung des Hubs, am einfachsten im Editor wählen |
 | **Pflanzen der Karte**, **Raum** | `area` | ID des Bereichs. Ohne `hub` und `area` gilt die Liste `plants`. |
 | in der Liste des Hubs oder Raums | `order`, `hidden`, `names` | Geräte-IDs der Pflanzen in deiner Reihenfolge, die der ausgeblendeten und je Geräte-ID ein eigener Name. Sie bleiben gültig, wenn du eine Pflanze umbenennst. |
 | **Farben anpassen** | `icon_colors` | eine Farbe je Symbol: `moisture`, `temp`, `light`, `conduct`, `battery`. Beim Einschalten sind Farben vorgeschlagen, die du je Symbol ändern kannst. Ausgeschaltet gilt die Standardfarbe deines Designs. |
+
+#### Dringlichkeit
+
+Mit **Nach Dringlichkeit sortieren** steht unter jeder auffälligen Pflanze der Grund, zum Beispiel „Kritisch: zu trocken, zu dunkel“ in Rot und „Warnung: zu wenig Dünger“ in Orange. Sortiert wird so:
+
+1. Pflanzen mit kritischen Werten
+2. Pflanzen ohne Daten
+3. Pflanzen mit Warnungen
+4. alle übrigen
+
+Innerhalb einer Stufe entscheidet der wichtigste Wert: Feuchtigkeit, dann Temperatur, Leitfähigkeit, Licht und Batterie. Eine kritisch trockene Pflanze steht also immer über einer, der nur Licht fehlt. Erst wenn der wichtigste Wert gleich ist, zählen die weiteren. Bei Gleichstand gilt die Reihenfolge der Karte. Ausgeblendete Messwerte zählen nicht mit und werden nicht genannt.
 
 Bei einzeln ausgewählten Pflanzen fügt **Pflanze hinzufügen** eine weitere hinzu. Je Pflanze gibt es:
 
@@ -398,8 +428,10 @@ Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue P
 | **Nachricht senden, wenn alles in Ordnung ist** | nur bei Prüfungen von Hand, immer oder nie |
 | **Nachrichten trennen** | sonst kommt alles in einer gemeinsamen Nachricht |
 | **Getrennt nach** | eine Nachricht je Raum oder je Hub |
+| **Höchstlänge der Nachricht** | in Zeichen, voreingestellt sind 400, siehe [Lange Nachrichten](#lange-nachrichten). Mit 0 wird nie gekürzt. |
 | **Titel**, **Datumsformat** | `{area}` steht für den Raum oder Hub, `{date}` für das Datum |
 | **Statt Raum oder Hub in einer gemeinsamen Nachricht**, **Pflanzen ohne Raum** | Bezeichnungen, wenn es keinen Raum gibt |
+| **Anzahl statt Namen** | Text, wenn für die Namen kein Platz ist. `{count}` steht für die Anzahl. |
 | **Kritisch zu niedrig**, **Niedrig**, **Kritisch zu hoch**, **Hoch**, **Kein Messwert**, **Alles in Ordnung** | Texte der Nachricht |
 
 | Feld je Empfänger | Bedeutung |
@@ -409,12 +441,83 @@ Der Blueprint meldet Pflanzen, deren Werte außerhalb der Grenzen liegen. Neue P
 | **Oder eine Aktion** | zum Beispiel `notify.familie`. Die Aktion muss es geben, sonst bricht der Lauf dort ab. |
 | **Nur Pflanzen aus diesem Hub**, **Weiterer Hub**, **Noch ein Hub** | bis zu drei Hubs |
 | **Nur Pflanzen aus diesen Räumen** | nach dem Bereich des Pflanzengeräts. Sind auch Hubs gewählt, zählt jede Pflanze, die in einem davon ist. Ohne Hub und Raum kommen alle Pflanzen. |
-| **Täglich trotzdem alle Pflanzen melden** | die Auswahl gilt dann nur für die Prüfung von Hand mit `scope: mine` |
-| **Person** | nur für Prüfungen von Hand mit `scope` nötig |
+| **Täglich trotzdem alle Pflanzen melden** | die Auswahl gilt dann nur für die Prüfung von Hand mit **Meine Pflanzen** |
+| **Person** | nur für [Prüfungen von Hand](#prüfung-von-hand-mit-buttons-auf-dem-dashboard) nötig: Sie sagt, wem die Meldung gehört, wenn du einen Button drückst |
 
 **Licht** meldet die tägliche Prüfung nur, wenn sich die Bewertung seit der letzten geändert hat, denn sie bleibt oft wochenlang gleich. Prüfungen von Hand nennen es immer.
 
-**Prüfung von Hand:** Löse dieses Ereignis aus, zum Beispiel mit einem Skript auf dem Dashboard. Ohne `scope` geht die Meldung an alle wie bei der täglichen Prüfung. Mit `scope: mine` oder `scope: all` bekommt sie nur, wer das Skript startet: `mine` meldet die eigenen Hubs und Räume, `all` alle Pflanzen. Dafür muss beim Empfänger die Person eingetragen sein.
+#### Lange Nachrichten
+
+Handys zeigen lange Benachrichtigungen nicht vollständig an. Android begrenzt die Höhe einer aufgeklappten Benachrichtigung, wie viel Text hineinpasst, hängt also von Gerät und Schriftgröße ab. Der Blueprint kürzt deshalb selbst, Zeile für Zeile und nur so weit wie nötig:
+
+1. mit Namen und Messwerten: „Kritisch niedrig: Efeu: 4 < 15 %, Monstera: 12 < 15 %“
+2. nur mit Namen: „Kritisch niedrig: Efeu, Monstera“
+3. nur mit der Anzahl: „Kritisch niedrig: 9 Pflanzen“
+
+Der Platz geht zuerst an die Namen, danach an die Messwerte, jeweils in dieser Reihenfolge: kritische Werte, Warnungen, Pflanzen ohne Messwert, zuletzt Licht. Innerhalb davon kommt Feuchtigkeit zuerst. Keine Zeile fällt ganz weg, sehr kurze Höchstlängen werden deshalb überschritten.
+
+Wird bei dir trotzdem etwas abgeschnitten, trage eine kleinere **Höchstlänge der Nachricht** ein. Bleibt viel Platz frei, eine größere.
+
+### Prüfung von Hand mit Buttons auf dem Dashboard
+
+Die Aktion **Pflanzen prüfen** (`plant_manager.check_plants`) schickt dir sofort eine Nachricht. Nur wer den Button drückt, bekommt sie. Im Feld **Pflanzen** wählst du:
+
+- **Alle Pflanzen:** alle Pflanzen aus allen Hubs.
+- **Meine Pflanzen:** nur die aus deinen Hubs und Räumen, so wie sie bei dir als Empfänger eingetragen sind.
+
+![Zwei Buttons: Alle Pflanzen prüfen und Meine Pflanzen](docs/images/buttons-de.png)
+
+**Vorher:** In der Automation aus dem Blueprint muss es einen Empfänger für dich geben, bei dem als **Person** deine Person eingetragen ist. Diese Person muss unter **Einstellungen → Personen** mit deinem Benutzer verbunden sein.
+
+**Beide Buttons zum Kopieren:**
+
+1. Dashboard öffnen, oben rechts auf den Stift und dann auf **Karte hinzufügen**.
+2. Im Reiter **Nach Karte** ganz unten **Manuell** wählen, den Inhalt durch dieses Beispiel ersetzen und speichern.
+
+```yaml
+type: horizontal-stack
+cards:
+  - type: button
+    name: Alle Pflanzen prüfen
+    icon: mdi:flower
+    icon_height: 32px
+    tap_action:
+      action: perform-action
+      perform_action: plant_manager.check_plants
+      data:
+        plants: all
+  - type: button
+    name: Meine Pflanzen
+    icon: mdi:flower-outline
+    icon_height: 32px
+    tap_action:
+      action: perform-action
+      perform_action: plant_manager.check_plants
+      data:
+        plants: mine
+```
+
+**Oder einzeln zusammenklicken:**
+
+1. **Karte hinzufügen** und im Reiter **Nach Karte** die Karte **Button** wählen. Die Entität bleibt leer.
+2. **Name** und **Symbol** eintragen, zum Beispiel `mdi:flower`.
+3. Unter **Interaktionen → Bei Antippen** die Option **Aktion ausführen** wählen, dann die Aktion **Plant Manager: Pflanzen prüfen** und bei **Pflanzen** alle oder meine.
+
+Genauso geht es mit jeder anderen Karte, die beim Antippen eine Aktion ausführen kann.
+
+**Es kommt nichts an?** Fehlt die Automation oder ist sie ausgeschaltet, sagt das eine Meldung am unteren Rand. Kommt weder diese noch eine Nachricht, fehlt beim Empfänger meist die Person, oder unter **Nachricht senden, wenn alles in Ordnung ist** steht „Nie“.
+
+<details>
+<summary>In Skripten und Automationen</summary>
+
+Die Aktion braucht einen Benutzer, der sie startet. In Automationen löst du stattdessen das Ereignis `plant_manager_check` aus. Ohne weitere Angaben geht die Meldung dann an alle Empfänger wie bei der täglichen Prüfung:
+
+```yaml
+actions:
+  - event: plant_manager_check
+```
+
+Skripte, die das Ereignis mit `scope: mine` oder `scope: all` auslösen, funktionieren weiter und tun dasselbe wie die Aktion:
 
 ```yaml
 actions:
@@ -422,6 +525,7 @@ actions:
     event_data:
       scope: mine
 ```
+</details>
 
 ## Umstieg von Plant Card 1.0.0
 

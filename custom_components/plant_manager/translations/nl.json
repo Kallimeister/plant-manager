@@ -384,6 +384,32 @@
       "options": {
         "new_hub": "Nieuwe hub aanmaken …"
       }
+    },
+    "check_plants": {
+      "options": {
+        "all": "Alle planten",
+        "mine": "Mijn planten"
+      }
+    }
+  },
+  "services": {
+    "check_plants": {
+      "name": "Planten controleren",
+      "description": "Stuurt je meteen een bericht over planten buiten hun grenswaarden. Daarvoor moet een automatisering van de blueprint actief zijn waarin bij jouw ontvanger jouw persoon is ingevuld.",
+      "fields": {
+        "plants": {
+          "name": "Planten",
+          "description": "Welke planten worden gecontroleerd."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "check_needs_user": {
+      "message": "Deze actie moet door een gebruiker worden gestart, bijvoorbeeld met een knop op het dashboard, omdat het bericht alleen naar die gebruiker gaat. Automatiseringen activeren in plaats daarvan de gebeurtenis plant_manager_check."
+    },
+    "check_no_automation": {
+      "message": "Er is geen automatisering met de blueprint van Plant Manager actief. Maak er eerst een aan of schakel deze in."
     }
   }
 }

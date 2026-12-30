@@ -1,0 +1,7 @@
+{
+  "services": {
+    "check_plants": {
+      "service": "mdi:flower-outline"
+    }
+  }
+}

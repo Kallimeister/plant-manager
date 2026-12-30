@@ -23,8 +23,8 @@ Turn your plant sensors into plants: Plant Manager combines the readings of a se
 - **Integration `plant_manager`**: one device per plant with moisture, temperature, light, conductivity and battery. Limits come from the species.
 - **Dashboard card `custom:pm-plant-card`**: shows selected plants or automatically all plants of a hub or room. It ships with the integration and loads automatically. Visual editor included.
 - **Hubs** group plants, for example by room. Plants can be moved between them, and every hub counts how many plants need water.
-- **Watering** is recognized by the rise in soil moisture. Sensors that stopped reporting are noticed.
-- **Blueprint**: notification about plants outside their limits, daily or by hand. The integration puts it in place itself, in your language.
+- **Watering** is recognized by the rise in soil moisture, and the integration estimates [when it is needed next](#forecast-for-the-next-watering). Sensors that stopped reporting are noticed.
+- **Blueprint**: notification about plants outside their limits, daily or on request [with a button on your dashboard](#check-by-hand-with-buttons-on-the-dashboard). The integration puts it in place itself, in your language.
 - **Sensor suggestions**: plant sensors that are already in Home Assistant appear under "Discovered" until they belong to a plant.
 - **Pictures** are uploaded right in the dialog.
 - **Species** come from the database [MiFloraDB](https://github.com/khronimo/MiFloraDB) with about 5,500 species, which you download once and [import](#import-a-plant-database), or one by one from [Open Plantbook](https://open.plantbook.io). You can also add your own. Single plants can also have their own limits.
@@ -45,14 +45,14 @@ Automations can use the attribute `chevron_level` of each sensor: `-2`, `-1`, `0
 
 The light value of the moment says little: at night it is always dark, at noon nearly always bright. The rating therefore works like this:
 
-- **Too dark** depends on the **amount of light per day** in mmol/m², averaged over the last 7 full days. Single gloomy days hardly change the rating. After adding a plant it takes at least 3 full days with readings. Until then there is no arrow and the card shows the current value in lx. If the sensor already had statistics in Home Assistant, they count.
+- **Too dark** depends on the **amount of light per day** in mmol/m², averaged over the last 7 full days. Single gloomy days hardly change the rating. After adding a plant it takes at least 3 full days with readings. Until then there is no arrow and the card shows a dash instead of the amount. If the sensor already had statistics in Home Assistant, they count.
 - **Too bright** depends on the **brightest hour** of the last 24 hours in lx.
 - **Base value:** many sensors report light even in the dark. The time of day that is darkest on average counts as the base value and is subtracted from the amount of light, so the night does not count. If a lamp is on around the clock, its light is therefore not counted either.
 - **Conversion:** 1 lx equals 0.0185 µmol/m² per second, which applies to sunlight. It is different for LED grow lights.
 - **Where the limit comes from:** the amount per day is always what is measured. It is compared with the lowest amount per day of the species in mmol/m², which MiFloraDB already contains.
 - **Species without an amount per day:** if a species only has a lowest lux value, it is unknown for how long per day it should be reached. As an approximation, 1 lx then counts as 1 mmol/m² per day, so at least 1000 lx become at least 1000 mmol/m². This fits MiFloraDB: about 5,500 species there have both values, their ratio has a median of 1.0 and is between about 0.7 and 1.5 for 80 % of the species.
 
-The card shows the number the arrow belongs to. Point at it with the mouse to see the limit and the number of days as well. In winter many houseplants are too dark by these values, even at the window.
+The card shows the amount of light per day. With the setting **Show light as** it shows the current brightness in lx instead. This does not change the arrow or the notifications. Point at the number with the mouse to see the amount, the limit and the number of days in both cases. If the arrow says "too bright", you see the brightest hour. In winter many houseplants are too dark by these values, even at the window.
 
 The calculation uses the long-term statistics of Home Assistant. This needs the **Recorder**, which is on by default.
 
@@ -60,6 +60,22 @@ The calculation uses the long-term statistics of Home Assistant. This needs the 
 
 - **Watered:** if soil moisture rises by at least 5 percentage points above the highest value of the last 24 hours and stays there for at least two hours, the plant counts as watered. The card therefore shows it after one to two hours, accurate to about one hour. Small amounts that the sensor hardly notices are missing.
 - **No data since …:** if no sensor of a plant has reported anything for 24 hours, the card shows the time of the last value. Usually the battery is empty or the sensor is out of range.
+
+### Forecast for the next watering
+
+With **Show forecast for the next watering**, the card estimates when soil moisture reaches the warning limit of the plant. It is based on how fast the soil dries: the median of earlier dry spells of the last 60 days and, a few days after watering, half of it the current one.
+
+The further away, the less accurate the estimate. That is why the card only names single days for the near future. Calculated with readings of 20 sensors from 6 to 18 months:
+
+| Display | How often it was right |
+| --- | --- |
+| Water around today, around tomorrow, in about 2 or 3 days | off by 2 days at most in about 80 % of cases |
+| Water in about 4 to 7 days | in a little more than half of the cases, otherwise mostly later |
+| Water in more than a week | in about 85 % of cases |
+
+- **Water now** is shown when moisture is already below the limit. If the card is sorted by urgency, the reason "too dry" says so instead.
+- **There is no forecast** for new plants without a history (for about a week), without a limit, without data and if the soil is not drying noticeably.
+- If the forecast is always too early or too late, the warning limit of the species does not fit the plant. **Own limits** are made for that. Heating, summer or repotting change the drying as well, the forecast adapts to it gradually.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -156,6 +172,7 @@ Each plant then is a device with five sensors: moisture, conductivity, temperatu
 | Attribute | Sensor | Meaning |
 | --- | --- | --- |
 | `last_watered` | moisture | when the plant was last watered, see [Watered and no data](#watered-and-no-data) |
+| `water_in_days` | moisture | days until the warning limit, see [Forecast for the next watering](#forecast-for-the-next-watering). Empty without a forecast. |
 | `no_data_since` | all | only present if the plant no longer gets data: time of the last value |
 | `light_sum` | light | amount of light per day in mmol/m², average of the last days |
 | `light_days` | light | number of days in the average |
@@ -229,12 +246,25 @@ The icons explain themselves when you point at them with the mouse.
 | **Show location** | `show_location` | location to the right of the name |
 | **Show species** | `show_species` | Latin name below the plant name, switched on for new cards |
 | **Show when it was last watered** | `show_watered` | line "Watered 3 days ago" below the values, see [Watered and no data](#watered-and-no-data) |
-| **Sort by urgency** | `sort_urgent` | plants with critical values first, then plants without data, then those with warnings. Several problems move a plant further up, in case of a tie the order of the card applies. |
+| **Show forecast for the next watering** | `show_forecast` | line "Water in about 2 days" below the values, see [Forecast for the next watering](#forecast-for-the-next-watering) |
+| **Sort by urgency** | `sort_urgent` | the most urgent ones first, with a line that names the reason, see [Urgency](#urgency) |
 | **Values in the card** | `hide_values` | one switch each for moisture, temperature, light, conductivity and battery. In YAML you list the hidden ones: `moisture`, `temp`, `light`, `conduct`, `battery`. Hidden values do not count for the urgency. They are still measured and reported. |
+| **Show light as** | `light_as` | **Amount of light per day (mmol/m²)** (`amount`, default) or **Current brightness (lx)** (`lux`), for all plants on the card. The rating stays the same, see [Light](#light). Sensors that do not belong to the Plant Manager keep their own value. |
 | **Plants on the card**, **Hub** | `hub` | ID of the hub, easiest to choose in the editor |
 | **Plants on the card**, **Room** | `area` | ID of the area. Without `hub` and `area` the list `plants` applies. |
 | in the list of the hub or room | `order`, `hidden`, `names` | device IDs of the plants in the order you chose, those of the hidden ones, and an own name per device ID. They stay valid when you rename a plant. |
 | **Customize colors** | `icon_colors` | one color per icon: `moisture`, `temp`, `light`, `conduct`, `battery`. When you switch it on, colors are suggested and you can change each one. Switched off, the standard color of your theme applies. |
+
+#### Urgency
+
+With **Sort by urgency**, the reason is shown below every plant that needs attention, for example "Critical: too dry, too dark" in red and "Warning: too little fertilizer" in orange. The order is:
+
+1. plants with critical values
+2. plants without data
+3. plants with warnings
+4. all others
+
+Within a level the most important value decides: moisture, then temperature, conductivity, light and battery. So a critically dry plant is always above one that only lacks light. Further values only count if the most important one is the same. If everything is equal, the order of the card applies. Hidden values do not count and are not named.
 
 For plants selected one by one, **Add plant** adds another one. Each plant has:
 
@@ -400,8 +430,10 @@ The blueprint reports plants with values outside their limits. New plants are in
 | **Send a message if everything is fine** | only for checks by hand, always or never |
 | **Separate messages** | otherwise everything comes in one message |
 | **Separated by** | one message per area or per hub |
+| **Maximum length of a message** | in characters, 400 by default, see [Long messages](#long-messages). With 0 messages are never shortened. |
 | **Title**, **Date format** | `{area}` stands for the area or hub, `{date}` for the date |
 | **Instead of the area or hub in a combined message**, **Plants without an area** | labels if there is no area |
+| **Number instead of names** | text if there is no room for the names. `{count}` stands for the number. |
 | **Critically low**, **Low**, **Critically high**, **High**, **No value**, **Everything is fine** | texts of the message |
 
 | Field per recipient | Meaning |
@@ -411,12 +443,83 @@ The blueprint reports plants with values outside their limits. New plants are in
 | **Or an action** | for example `notify.family`. The action has to exist, otherwise the run stops there. |
 | **Only plants of this hub**, **Another hub**, **One more hub** | up to three hubs |
 | **Only plants in these areas** | based on the area of the plant device. If hubs are chosen as well, every plant in one of them counts. Without hub and area a recipient gets all plants. |
-| **Still report all plants every day** | the selection then only applies to checks by hand with `scope: mine` |
-| **Person** | only needed for checks by hand with `scope` |
+| **Still report all plants every day** | the selection then only applies to checks by hand with **My plants** |
+| **Person** | only needed for [checks by hand](#check-by-hand-with-buttons-on-the-dashboard): it tells who gets the message when you press a button |
 
 **Light** is only reported by the daily check if its rating has changed since the last one, because it often stays the same for weeks. Checks by hand always include it.
 
-**Check by hand:** fire this event, for example with a script on your dashboard. Without `scope` everybody is notified as in the daily check. With `scope: mine` or `scope: all` only the person who starts the script is notified: `mine` reports their own hubs and areas, `all` reports all plants. This needs the person to be set for the recipient.
+#### Long messages
+
+Phones do not show long notifications completely. Android limits the height of an expanded notification, so how much text fits depends on the device and the font size. That is why the blueprint shortens messages itself, line by line and only as far as needed:
+
+1. with names and readings: "Critically low: Ivy: 4 < 15 %, Monstera: 12 < 15 %"
+2. only with names: "Critically low: Ivy, Monstera"
+3. only with the number: "Critically low: 9 plants"
+
+The room goes to the names first and then to the readings, each in this order: critical values, warnings, plants without a value, light last. Within these, moisture comes first. No line is left out completely, so very small maximum lengths are exceeded.
+
+If something is still cut off, enter a smaller **Maximum length of a message**. If a lot of room stays free, enter a larger one.
+
+### Check by hand with buttons on the dashboard
+
+The action **Check plants** (`plant_manager.check_plants`) sends you a message right away. Only the person who presses the button gets it. In the field **Plants** you choose:
+
+- **All plants:** all plants of all hubs.
+- **My plants:** only those of your hubs and areas, as set for you as a recipient.
+
+![Two buttons: Check all plants and My plants](docs/images/buttons-en.png)
+
+**Before you start:** the automation from the blueprint needs a recipient for you with your **Person** set. This person has to be linked to your user under **Settings → People**.
+
+**Both buttons to copy:**
+
+1. Open your dashboard, click the pencil at the top right and then **Add card**.
+2. In the tab **By card**, choose **Manual** at the very bottom, replace the content with this example and save.
+
+```yaml
+type: horizontal-stack
+cards:
+  - type: button
+    name: Check all plants
+    icon: mdi:flower
+    icon_height: 32px
+    tap_action:
+      action: perform-action
+      perform_action: plant_manager.check_plants
+      data:
+        plants: all
+  - type: button
+    name: My plants
+    icon: mdi:flower-outline
+    icon_height: 32px
+    tap_action:
+      action: perform-action
+      perform_action: plant_manager.check_plants
+      data:
+        plants: mine
+```
+
+**Or put them together one by one:**
+
+1. **Add card** and choose the **Button** card in the tab **By card**. Leave the entity empty.
+2. Enter **Name** and **Icon**, for example `mdi:flower`.
+3. Under **Interactions → Tap behavior**, choose **Perform action**, then the action **Plant Manager: Check plants** and all or my plants in **Plants**.
+
+Any other card that can perform an action when tapped works the same way.
+
+**Nothing arrives?** If the automation is missing or switched off, a message at the bottom of the screen says so. If you see neither this nor a notification, the person is probably missing for the recipient, or **Send a message if everything is fine** is set to "Never".
+
+<details>
+<summary>In scripts and automations</summary>
+
+The action needs a user who starts it. In automations, fire the event `plant_manager_check` instead. Without further details, the message then goes to all recipients like in the daily check:
+
+```yaml
+actions:
+  - event: plant_manager_check
+```
+
+Scripts that fire the event with `scope: mine` or `scope: all` keep working and do the same as the action:
 
 ```yaml
 actions:
@@ -424,6 +527,7 @@ actions:
     event_data:
       scope: mine
 ```
+</details>
 
 ## Coming from Plant Card 1.0.0
 
