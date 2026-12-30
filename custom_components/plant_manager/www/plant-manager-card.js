@@ -78,6 +78,8 @@ var languages_default = {
       own_name: "Name nur für diese Karte (leer: Name der Pflanze)",
       show_watered: "Anzeigen, wann zuletzt gegossen wurde",
       show_forecast: "Prognose für das nächste Gießen anzeigen",
+      show_arrows: "Pfeile anzeigen",
+      show_reasons: "Warnungen als Text anzeigen",
       sort_urgent: "Nach Dringlichkeit sortieren",
       watered: "Gegossen {when}",
       water_now: "Jetzt gießen",
@@ -616,6 +618,8 @@ var languages_default = {
       own_name: "Name for this card only (empty: name of the plant)",
       show_watered: "Show when it was last watered",
       show_forecast: "Show forecast for the next watering",
+      show_arrows: "Show arrows",
+      show_reasons: "Show warnings as text",
       sort_urgent: "Sort by urgency",
       watered: "Watered {when}",
       water_now: "Water now",
@@ -1154,6 +1158,8 @@ var languages_default = {
       own_name: "Nom pour cette carte uniquement (vide : nom de la plante)",
       show_watered: "Afficher le dernier arrosage",
       show_forecast: "Afficher la prévision du prochain arrosage",
+      show_arrows: "Afficher les flèches",
+      show_reasons: "Afficher les avertissements sous forme de texte",
       sort_urgent: "Trier par urgence",
       watered: "Arrosée {when}",
       water_now: "À arroser maintenant",
@@ -1695,6 +1701,8 @@ var languages_default = {
       own_name: "Nombre solo para esta tarjeta (vacío: nombre de la planta)",
       show_watered: "Mostrar cuándo se regó por última vez",
       show_forecast: "Mostrar la previsión del próximo riego",
+      show_arrows: "Mostrar flechas",
+      show_reasons: "Mostrar avisos como texto",
       sort_urgent: "Ordenar por urgencia",
       watered: "Regada {when}",
       water_now: "Regar ahora",
@@ -2233,6 +2241,8 @@ var languages_default = {
       own_name: "Nome solo per questa scheda (vuoto: nome della pianta)",
       show_watered: "Mostra l’ultima annaffiatura",
       show_forecast: "Mostra la previsione della prossima annaffiatura",
+      show_arrows: "Mostra frecce",
+      show_reasons: "Mostra avvisi come testo",
       sort_urgent: "Ordina per urgenza",
       watered: "Annaffiata {when}",
       water_now: "Annaffiare ora",
@@ -2771,6 +2781,8 @@ var languages_default = {
       own_name: "Naam alleen voor deze kaart (leeg: naam van de plant)",
       show_watered: "Tonen wanneer er voor het laatst water is gegeven",
       show_forecast: "Voorspelling voor de volgende watergift tonen",
+      show_arrows: "Pijlen tonen",
+      show_reasons: "Waarschuwingen als tekst tonen",
       sort_urgent: "Sorteren op urgentie",
       watered: "Water gekregen: {when}",
       water_now: "Nu water geven",
@@ -3309,6 +3321,8 @@ var languages_default = {
       own_name: "Nazwa tylko dla tej karty (puste: nazwa rośliny)",
       show_watered: "Pokaż ostatnie podlewanie",
       show_forecast: "Pokaż prognozę następnego podlewania",
+      show_arrows: "Pokaż strzałki",
+      show_reasons: "Pokaż ostrzeżenia jako tekst",
       sort_urgent: "Sortuj według pilności",
       watered: "Podlano: {when}",
       water_now: "Podlej teraz",
@@ -3850,6 +3864,8 @@ var languages_default = {
       own_name: "Nome apenas para este cartão (vazio: nome da planta)",
       show_watered: "Mostrar quando foi regada pela última vez",
       show_forecast: "Mostrar a previsão da próxima rega",
+      show_arrows: "Mostrar setas",
+      show_reasons: "Mostrar avisos como texto",
       sort_urgent: "Ordenar por urgência",
       watered: "Regada {when}",
       water_now: "Regar agora",
@@ -4510,6 +4526,8 @@ var PMPlantCard = class extends HTMLElement {
       show_watered: !!cfg?.show_watered,
       show_forecast: !!cfg?.show_forecast,
       sort_urgent: !!cfg?.sort_urgent,
+      show_arrows: cfg?.show_arrows !== false,
+      show_reasons: !!cfg?.show_reasons,
       hide_values: cfg?.hide_values || [],
       light_as: cfg?.light_as === "lux" ? "lux" : "amount",
       icon_colors: cfg?.icon_colors || {},
@@ -4615,16 +4633,16 @@ var PMPlantCard = class extends HTMLElement {
       const watered = this._config.show_watered && this._hass.states[ids.moisture]?.attributes?.last_watered;
       const soil = this._hass.states[ids.moisture]?.attributes;
       const dryIn = soil?.water_in_days;
-      const dry = Number(soil?.chevron_level) < 0 && !(this._config.sort_urgent && shown.includes("moisture"));
+      const dry = Number(soil?.chevron_level) < 0 && !(this._config.show_reasons && shown.includes("moisture"));
       const next = this._config.show_forecast && !noData && (dry ? t("water_now") : dryIn != null && forecast(dryIn));
       const nextTip = dry ? "" : t("water_tip", { limit: fmt(this._hass, soil?.limits?.low1 ?? soil?.limits?.low2) });
-      const reason = (level, cls, icon, text) => this._config.sort_urgent && !noData && found[level].length > 0 && `<div class="note ${cls}"><ha-icon icon="${icon}"></ha-icon><span>${esc(t(text, { list: found[level].map(({ key, dir }) => t(`why_${key}_${dir}`)).join(", ") }))}</span></div>`;
+      const reason = (level, cls, icon, text) => this._config.show_reasons && !noData && found[level].length > 0 && `<div class="note ${cls}"><ha-icon icon="${icon}"></ha-icon><span>${esc(t(text, { list: found[level].map(({ key, dir }) => t(`why_${key}_${dir}`)).join(", ") }))}</span></div>`;
       const notes = [
         reason(2, "note--critical", "mdi:alert-circle-outline", "reason_critical"),
         reason(1, "note--warning", "mdi:alert-outline", "reason_warning"),
         noData && `<div class="note note--silent"><ha-icon icon="mdi:access-point-off"></ha-icon>${esc(t("no_data_since", { when: shortDate(this._hass, noData) }))}</div>`,
-        watered && `<div class="note" title="${esc(shortDate(this._hass, watered))}"><ha-icon icon="mdi:watering-can-outline"></ha-icon>${esc(t("watered", { when: daysAgo(this._hass, watered) }))}</div>`,
-        next && `<div class="note" ${nextTip ? `title="${esc(nextTip)}"` : ""}><ha-icon icon="mdi:calendar-clock"></ha-icon>${esc(next)}</div>`
+        next && `<div class="note" ${nextTip ? `title="${esc(nextTip)}"` : ""}><ha-icon icon="mdi:calendar-clock"></ha-icon>${esc(next)}</div>`,
+        watered && `<div class="note" title="${esc(shortDate(this._hass, watered))}"><ha-icon icon="mdi:watering-can-outline"></ha-icon>${esc(t("watered", { when: daysAgo(this._hass, watered) }))}</div>`
       ].filter(Boolean).join("");
       rows.push(`
         <div class="plant">
@@ -4640,7 +4658,7 @@ var PMPlantCard = class extends HTMLElement {
             <div class="metrics">
               <div class="icons5">${icons}</div>
               <div class="vals5">${shown.map((k) => mkCell(ids[k], k === "light" && this._config.light_as === "lux" ? "lx" : UNITS[k], k === "temp" ? 1 : 0)).join("")}</div>
-              <div class="chevs5">${shown.map((k) => mkChev(ids[k])).join("")}</div>
+              ${this._config.show_arrows ? `<div class="chevs5">${shown.map((k) => mkChev(ids[k])).join("")}</div>` : ""}
             </div>
           </div>
           ${notes ? `<div class="notes">${notes}</div>` : ""}
@@ -4719,6 +4737,8 @@ var DEFAULT_CFG = {
   show_species: false,
   show_watered: false,
   show_forecast: false,
+  show_arrows: true,
+  show_reasons: false,
   sort_urgent: false,
   icon_colors: {},
   plants: []
@@ -4781,6 +4801,8 @@ var PMPlantCardEditor = class extends HTMLElement {
       show_species: !!config?.show_species,
       show_watered: !!config?.show_watered,
       show_forecast: !!config?.show_forecast,
+      show_arrows: config?.show_arrows !== false,
+      show_reasons: !!config?.show_reasons,
       sort_urgent: !!config?.sort_urgent,
       hide_values: config?.hide_values || [],
       light_as: config?.light_as === "lux" ? "lux" : "amount",
@@ -5161,8 +5183,10 @@ var PMPlantCardEditor = class extends HTMLElement {
       ["hide_empty", t("hide_empty"), !!cfg.hide_empty],
       ["show_location", t("show_location"), cfg.show_location !== false],
       ["show_species", t("show_species"), !!cfg.show_species],
-      ["show_watered", t("show_watered"), !!cfg.show_watered],
       ["show_forecast", t("show_forecast"), !!cfg.show_forecast],
+      ["show_watered", t("show_watered"), !!cfg.show_watered],
+      ["show_arrows", t("show_arrows"), cfg.show_arrows !== false],
+      ["show_reasons", t("show_reasons"), !!cfg.show_reasons],
       ["sort_urgent", t("sort_urgent"), !!cfg.sort_urgent],
       null,
       ...VALUES.map((k) => [k, t(`hdr_${k}`), !cfg.hide_values.includes(k)]),

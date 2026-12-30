@@ -174,6 +174,8 @@ export class PMPlantCard extends HTMLElement {
       show_watered: !!cfg?.show_watered,
       show_forecast: !!cfg?.show_forecast,
       sort_urgent: !!cfg?.sort_urgent,
+      show_arrows: cfg?.show_arrows !== false,
+      show_reasons: !!cfg?.show_reasons,
       hide_values: cfg?.hide_values || [],
       light_as: cfg?.light_as === "lux" ? "lux" : "amount",
       icon_colors: cfg?.icon_colors || {},
@@ -287,19 +289,19 @@ export class PMPlantCard extends HTMLElement {
       const watered = this._config.show_watered && this._hass.states[ids.moisture]?.attributes?.last_watered;
       const soil = this._hass.states[ids.moisture]?.attributes;
       const dryIn = soil?.water_in_days;
-      // Too dry is already named as the reason if the card is sorted by urgency
-      const dry = Number(soil?.chevron_level) < 0 && !(this._config.sort_urgent && shown.includes("moisture"));
+      // Too dry is already named among the warnings as text
+      const dry = Number(soil?.chevron_level) < 0 && !(this._config.show_reasons && shown.includes("moisture"));
       const next = this._config.show_forecast && !noData && (dry ? t("water_now") : dryIn != null && forecast(dryIn));
       const nextTip = dry ? "" : t("water_tip", { limit: fmt(this._hass, soil?.limits?.low1 ?? soil?.limits?.low2) });
-      // Why the plant is where it is in the order
-      const reason = (level, cls, icon, text) => this._config.sort_urgent && !noData && found[level].length > 0
+      // The arrows in words
+      const reason = (level, cls, icon, text) => this._config.show_reasons && !noData && found[level].length > 0
         && `<div class="note ${cls}"><ha-icon icon="${icon}"></ha-icon><span>${esc(t(text, { list: found[level].map(({ key, dir }) => t(`why_${key}_${dir}`)).join(", ") }))}</span></div>`;
       const notes = [
         reason(2, "note--critical", "mdi:alert-circle-outline", "reason_critical"),
         reason(1, "note--warning", "mdi:alert-outline", "reason_warning"),
         noData && `<div class="note note--silent"><ha-icon icon="mdi:access-point-off"></ha-icon>${esc(t("no_data_since", { when: shortDate(this._hass, noData) }))}</div>`,
-        watered && `<div class="note" title="${esc(shortDate(this._hass, watered))}"><ha-icon icon="mdi:watering-can-outline"></ha-icon>${esc(t("watered", { when: daysAgo(this._hass, watered) }))}</div>`,
         next && `<div class="note" ${nextTip ? `title="${esc(nextTip)}"` : ""}><ha-icon icon="mdi:calendar-clock"></ha-icon>${esc(next)}</div>`,
+        watered && `<div class="note" title="${esc(shortDate(this._hass, watered))}"><ha-icon icon="mdi:watering-can-outline"></ha-icon>${esc(t("watered", { when: daysAgo(this._hass, watered) }))}</div>`,
       ].filter(Boolean).join("");
 
       rows.push(`
@@ -316,7 +318,7 @@ export class PMPlantCard extends HTMLElement {
             <div class="metrics">
               <div class="icons5">${icons}</div>
               <div class="vals5">${shown.map((k) => mkCell(ids[k], k === "light" && this._config.light_as === "lux" ? "lx" : UNITS[k], k === "temp" ? 1 : 0)).join("")}</div>
-              <div class="chevs5">${shown.map((k) => mkChev(ids[k])).join("")}</div>
+              ${this._config.show_arrows ? `<div class="chevs5">${shown.map((k) => mkChev(ids[k])).join("")}</div>` : ""}
             </div>
           </div>
           ${notes ? `<div class="notes">${notes}</div>` : ""}

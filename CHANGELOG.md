@@ -9,7 +9,7 @@ Every section only lists what is new: a beta compared to the version before it, 
 ### Added
 
 - Card setting "Show light as": amount of light per day in mmol/m² or current brightness in lx, for the whole card.
-- When sorted by urgency, the card names the reason below each plant, for example "Critical: too dry, too dark".
+- Warnings as text below each plant, for example "Critical: too dry, too dark", with their own switch. The arrows can be switched off as well. Both are independent of sorting by urgency.
 - Forecast for the next watering in the card, with its own switch, and as the attribute `water_in_days` of the moisture sensor.
 - Action "Check plants" for buttons on the dashboard, for all plants or your own ones, without a script. The instructions have an example to copy. Scripts that fire the event `plant_manager_check` keep working.
 - Notifications are shortened to the number of lines that your phone shows (10 by default, adjustable). If there is not enough room, a warning only has the names or the number of plants instead of all readings, starting with light. No kind of warning is left out.

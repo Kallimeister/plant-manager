@@ -73,7 +73,7 @@ Je weiter weg, desto ungenauer wird die Schätzung. Deshalb nennt die Karte nur 
 | Gießen in etwa 4 bis 7 Tagen | in gut der Hälfte der Fälle, sonst meist später |
 | Gießen erst in über einer Woche | in rund 85 % der Fälle |
 
-- **Jetzt gießen** steht da, wenn die Feuchtigkeit schon unter der Grenze liegt. Ist die Karte nach Dringlichkeit sortiert, nennt stattdessen der Grund „zu trocken“.
+- **Jetzt gießen** steht da, wenn die Feuchtigkeit schon unter der Grenze liegt. Sind die Warnungen als Text eingeschaltet, steht dort stattdessen „zu trocken“.
 - **Keine Prognose** gibt es bei neuen Pflanzen ohne Verlauf (etwa eine Woche lang), ohne Grenzwert, ohne Daten und wenn die Erde nicht erkennbar trocknet.
 - Kommt der Termin immer zu früh oder zu spät, passt die Warngrenze der Art nicht zur Pflanze. Dafür gibt es **Eigene Grenzwerte**. Heizung, Sommer oder Umtopfen ändern das Trocknen ebenfalls, daran passt sich die Prognose nach und nach an.
 
@@ -243,9 +243,11 @@ Die Symbole erklären sich, wenn du mit der Maus darauf zeigst.
 | **Pflanzen ohne bekannte Entitäten ausblenden** | `hide_empty` | blendet einzeln ausgewählte Pflanzen aus, für die es keine Sensoren gibt |
 | **Standort anzeigen** | `show_location` | Standort rechts neben dem Namen |
 | **Art anzeigen** | `show_species` | lateinischer Name unter dem Pflanzennamen, bei neuen Karten eingeschaltet |
-| **Anzeigen, wann zuletzt gegossen wurde** | `show_watered` | Zeile „Gegossen vor 3 Tagen“ unter den Werten, siehe [Gegossen und keine Daten](#gegossen-und-keine-daten) |
 | **Prognose für das nächste Gießen anzeigen** | `show_forecast` | Zeile „Gießen in etwa 2 Tagen“ unter den Werten, siehe [Prognose für das nächste Gießen](#prognose-für-das-nächste-gießen) |
-| **Nach Dringlichkeit sortieren** | `sort_urgent` | die dringendsten zuerst, mit einer Zeile, die den Grund nennt, siehe [Dringlichkeit](#dringlichkeit) |
+| **Anzeigen, wann zuletzt gegossen wurde** | `show_watered` | Zeile „Gegossen vor 3 Tagen“ unter den Werten, siehe [Gegossen und keine Daten](#gegossen-und-keine-daten) |
+| **Pfeile anzeigen** | `show_arrows` | Pfeile unter den Messwerten, siehe [Was die Pfeile bedeuten](#was-die-pfeile-bedeuten). Voreingestellt an. |
+| **Warnungen als Text anzeigen** | `show_reasons` | dasselbe in Worten unter der Pflanze, siehe [Dringlichkeit](#dringlichkeit). Voreingestellt aus. |
+| **Nach Dringlichkeit sortieren** | `sort_urgent` | die dringendsten zuerst, siehe [Dringlichkeit](#dringlichkeit). Voreingestellt aus. |
 | **Messwerte in der Karte** | `hide_values` | je ein Schalter für Feuchtigkeit, Temperatur, Licht, Leitfähigkeit und Batterie. In YAML stehen die ausgeblendeten: `moisture`, `temp`, `light`, `conduct`, `battery`. Ausgeblendete Werte zählen nicht für die Dringlichkeit. Gemessen und gemeldet werden sie weiter. |
 | **Licht anzeigen als** | `light_as` | **Lichtmenge am Tag (mmol/m²)** (`amount`, voreingestellt) oder **Aktuelle Helligkeit (lx)** (`lux`), für alle Pflanzen der Karte. Die Bewertung bleibt gleich, siehe [Licht](#licht). Sensoren, die nicht zum Plant Manager gehören, behalten ihren eigenen Wert. |
 | **Pflanzen der Karte**, **Hub** | `hub` | Kennung des Hubs, am einfachsten im Editor wählen |
@@ -255,7 +257,11 @@ Die Symbole erklären sich, wenn du mit der Maus darauf zeigst.
 
 #### Dringlichkeit
 
-Mit **Nach Dringlichkeit sortieren** steht unter jeder auffälligen Pflanze der Grund, zum Beispiel „Kritisch: zu trocken, zu dunkel“ in Rot und „Warnung: zu wenig Dünger“ in Orange. Sortiert wird so:
+Pfeile, Warnungen als Text und Sortierung lassen sich unabhängig voneinander ein- und ausschalten.
+
+Mit **Warnungen als Text anzeigen** steht unter jeder auffälligen Pflanze, was ihr fehlt, zum Beispiel „Kritisch: zu trocken, zu dunkel“ in Rot und „Warnung: zu wenig Dünger“ in Orange. Bei der Sortierung siehst du so auch, warum eine Pflanze oben steht.
+
+**Nach Dringlichkeit sortieren** ordnet so:
 
 1. Pflanzen mit kritischen Werten
 2. Pflanzen ohne Daten

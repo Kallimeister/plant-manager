@@ -73,7 +73,7 @@ The further away, the less accurate the estimate. That is why the card only name
 | Water in about 4 to 7 days | in a little more than half of the cases, otherwise mostly later |
 | Water in more than a week | in about 85 % of cases |
 
-- **Water now** is shown when moisture is already below the limit. If the card is sorted by urgency, the reason "too dry" says so instead.
+- **Water now** is shown when moisture is already below the limit. If warnings are shown as text, "too dry" says so instead.
 - **There is no forecast** for new plants without a history (for about a week), without a limit, without data and if the soil is not drying noticeably.
 - If the forecast is always too early or too late, the warning limit of the species does not fit the plant. **Own limits** are made for that. Heating, summer or repotting change the drying as well, the forecast adapts to it gradually.
 
@@ -245,9 +245,11 @@ The icons explain themselves when you point at them with the mouse.
 | **Hide plants with no known entities** | `hide_empty` | hides plants selected one by one that have no sensors |
 | **Show location** | `show_location` | location to the right of the name |
 | **Show species** | `show_species` | Latin name below the plant name, switched on for new cards |
-| **Show when it was last watered** | `show_watered` | line "Watered 3 days ago" below the values, see [Watered and no data](#watered-and-no-data) |
 | **Show forecast for the next watering** | `show_forecast` | line "Water in about 2 days" below the values, see [Forecast for the next watering](#forecast-for-the-next-watering) |
-| **Sort by urgency** | `sort_urgent` | the most urgent ones first, with a line that names the reason, see [Urgency](#urgency) |
+| **Show when it was last watered** | `show_watered` | line "Watered 3 days ago" below the values, see [Watered and no data](#watered-and-no-data) |
+| **Show arrows** | `show_arrows` | arrows below the readings, see [What the arrows mean](#what-the-arrows-mean). On by default. |
+| **Show warnings as text** | `show_reasons` | the same in words below the plant, see [Urgency](#urgency). Off by default. |
+| **Sort by urgency** | `sort_urgent` | the most urgent ones first, see [Urgency](#urgency). Off by default. |
 | **Values in the card** | `hide_values` | one switch each for moisture, temperature, light, conductivity and battery. In YAML you list the hidden ones: `moisture`, `temp`, `light`, `conduct`, `battery`. Hidden values do not count for the urgency. They are still measured and reported. |
 | **Show light as** | `light_as` | **Amount of light per day (mmol/m²)** (`amount`, default) or **Current brightness (lx)** (`lux`), for all plants on the card. The rating stays the same, see [Light](#light). Sensors that do not belong to the Plant Manager keep their own value. |
 | **Plants on the card**, **Hub** | `hub` | ID of the hub, easiest to choose in the editor |
@@ -257,7 +259,11 @@ The icons explain themselves when you point at them with the mouse.
 
 #### Urgency
 
-With **Sort by urgency**, the reason is shown below every plant that needs attention, for example "Critical: too dry, too dark" in red and "Warning: too little fertilizer" in orange. The order is:
+Arrows, warnings as text and sorting can be switched on and off independently of each other.
+
+With **Show warnings as text**, every plant that needs attention says what is wrong, for example "Critical: too dry, too dark" in red and "Warning: too little fertilizer" in orange. If the card is sorted, you also see why a plant is at the top.
+
+**Sort by urgency** uses this order:
 
 1. plants with critical values
 2. plants without data
