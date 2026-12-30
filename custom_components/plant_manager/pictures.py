@@ -5,7 +5,11 @@ die über den Pflanzendialog hochgeladen wurden, nie Dateien des Nutzers.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from io import BytesIO
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
 
 from aiohttp.web_request import FileField
 from multidict import CIMultiDict, CIMultiDictProxy
@@ -37,11 +41,57 @@ def _picture_id(path: str) -> str:
     return path.removeprefix(URL_PREFIX).partition("/")[0]
 
 
-def _prepare(hass: HomeAssistant, file_id: str) -> tuple[bytes, str]:
-    """Drehen, verkleinern und ohne Metadaten (auch Standort) neu speichern."""
+def _source(hass: HomeAssistant, path: str) -> tuple[str, Path] | None:
+    """Adresse und Datei eines Bilds, None wenn es keine Bilddatei von Home Assistant ist."""
+    if is_uploaded(path):
+        picture_id = _picture_id(path)
+        store = hass.data[IMAGE_DOMAIN]
+        return (f"{URL_PREFIX}{picture_id}/original", store.image_dir / picture_id / "original") if picture_id in store.data else None
+    folder = Path(hass.config.path("www")).resolve()
+    for start in (f"{hass.config.path('www')}/", "/config/www/", "/local/"):
+        if path.startswith(start):
+            file = (folder / path.removeprefix(start).partition("?")[0]).resolve()
+            if file.is_relative_to(folder) and file.is_file():
+                return "/local/" + quote(str(file.relative_to(folder))), file
+    return None
+
+
+def preview_url(hass: HomeAssistant, path: str) -> str | None:
+    """Adresse für den Zuschnitt im Dialog."""
+    source = _source(hass, path)
+    return source[0] if source else None
+
+
+def _cut(picture: Image.Image, crop: dict[str, float]) -> Image.Image:
+    """Quadrat ausschneiden, das der Nutzer im Dialog gewählt hat."""
+    width, height = picture.size
+    side = max(1, round(crop["size"] * min(width, height)))
+    left = min(round(crop["x"] * width), width - side)
+    top = min(round(crop["y"] * height), height - side)
+    return picture.crop((left, top, left + side, top + side))
+
+
+def _prepare_upload(hass: HomeAssistant, file_id: str) -> tuple[bytes, str]:
     try:
-        with process_uploaded_file(hass, file_id) as path, Image.open(path) as source:
+        with process_uploaded_file(hass, file_id) as path:
+            return _prepare(path)
+    except ValueError as err:  # Datei nicht mehr da
+        raise PictureError(str(err)) from err
+
+
+def _prepare_crop(hass: HomeAssistant, path: str, crop: dict[str, float]) -> tuple[bytes, str]:
+    if not (source := _source(hass, path)):
+        raise PictureError(path)
+    return _prepare(source[1], crop)
+
+
+def _prepare(path: Path, crop: dict[str, float] | None = None) -> tuple[bytes, str]:
+    """Drehen, zuschneiden, verkleinern und ohne Metadaten (auch Standort) neu speichern."""
+    try:
+        with Image.open(path) as source:
             picture = ImageOps.exif_transpose(source)
+            if crop:
+                picture = _cut(picture, crop)
             picture.thumbnail((MAX_EDGE, MAX_EDGE))
             alpha = picture.has_transparency_data
             picture = picture.convert("RGBA" if alpha else "RGB")
@@ -75,7 +125,14 @@ class PictureStore:
 
     async def async_add(self, file_id: str, name: str) -> str:
         """Hochgeladene Datei übernehmen und die Adresse des Bildes zurückgeben."""
-        content, kind = await self._hass.async_add_executor_job(_prepare, self._hass, file_id)
+        return await self._async_store(name, _prepare_upload, file_id)
+
+    async def async_crop(self, path: str, crop: dict[str, float], name: str) -> str:
+        """Ausschnitt als eigenes Bild ablegen, das Original bleibt unverändert."""
+        return await self._async_store(name, _prepare_crop, path, crop)
+
+    async def _async_store(self, name: str, prepare: Callable, *args: Any) -> str:
+        content, kind = await self._hass.async_add_executor_job(prepare, self._hass, *args)
         item = await self._hass.data[IMAGE_DOMAIN].async_create_item({
             "file": FileField(
                 "file", f"{slugify(name) or 'plant'}.{kind}", BytesIO(content), f"image/{kind}",
@@ -86,6 +143,11 @@ class PictureStore:
         self._new.add(item["id"])
         await self._async_save()
         return f"{URL_PREFIX}{item['id']}/512x512"
+
+    async def async_release(self, paths: list[str]) -> None:
+        """Dialog verworfen oder anderes Bild gewählt: Diese Bilder gehören zu keiner Eingabe mehr."""
+        self._new -= {_picture_id(path) for path in paths}
+        await self.async_cleanup()
 
     async def async_cleanup(self) -> None:
         """Eigene Bilder löschen, die keine Pflanze mehr benutzt."""

@@ -106,6 +106,21 @@ def _entity_select(device_class: str | None = None) -> selector.EntitySelector:
     return selector.EntitySelector(config)
 
 
+class CropSelector(selector.Selector):
+    """Quadratischer Ausschnitt eines Bilds, angezeigt von src/pm-picture-crop.js."""
+
+    selector_type = "plant_manager_crop"
+    CONFIG_SCHEMA = vol.Schema({vol.Required("url"): str})
+    DATA_SCHEMA = vol.Schema({
+        vol.Required("x"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+        vol.Required("y"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+        vol.Required("size"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=1)),
+    })
+
+    def __call__(self, data: Any) -> dict[str, float]:
+        return self.DATA_SCHEMA(data)
+
+
 # ---------- Pflanzenformular, gemeinsam für Anlegen, Bearbeiten und Vorschläge ----------
 class PlantFormMixin:
     """Fragt eine Pflanze ab und holt unbekannte Arten bei Open Plantbook."""
@@ -117,6 +132,7 @@ class PlantFormMixin:
     _found: dict[str, str]
     _placeholders: dict[str, str] | None = None
     _upload_label: str | None = None  # steht im Formular für das hochgeladene Bild
+    _uploads: tuple[str, ...] = ()  # in diesem Dialog hochgeladene Bilder
 
     def _target_entry(self, user_input: dict[str, Any]) -> ConfigEntry | None:
         raise NotImplementedError
@@ -286,6 +302,7 @@ class PlantFormMixin:
                 errors["image_upload"] = "picture_invalid"
                 return False
             self._input = {**self._input, "image_path": path}
+            self._uploads += (path,)
         return True
 
     async def _async_finish(self, species: str):
@@ -300,7 +317,59 @@ class PlantFormMixin:
             "location_note": (data.get("location_note") or "").strip(),
             "sources": {kind: data.get(f"src_{kind}") for kind in SENSOR_KINDS},
         }
-        hub = None
+        if picture and picture != self._defaults.get("image_path"):
+            return await self.async_step_picture()
+        return await self._async_choose_hub()
+
+    async def async_step_picture(self, user_input: dict[str, Any] | None = None):
+        """Neues Bild ansehen und auf das Format der Karte zuschneiden."""
+        errors: dict[str, str] = {}
+        store = self.hass.data[DOMAIN]["pictures"]
+        path, name = self._plant["image_path"], self._plant["name"]
+        if user_input is not None:
+            file_id, crop = user_input.get("image_upload"), user_input.get("crop")
+            try:
+                if file_id:
+                    path = await store.async_add(file_id, name)
+                elif crop:
+                    path = await store.async_crop(path, crop, name)
+            except pictures.PictureError:
+                errors["image_upload" if file_id else "base"] = "picture_invalid"
+            else:
+                if file_id or crop:
+                    await self._async_release_uploads()
+                    self._uploads = (path,)
+                    self._plant["image_path"] = path
+                if not file_id:
+                    return await self._async_choose_hub()
+        url = await self.hass.async_add_executor_job(pictures.preview_url, self.hass, path)
+        if not url:  # zum Beispiel eine Adresse im Internet
+            return await self._async_choose_hub()
+        return self.async_show_form(
+            step_id="picture",
+            data_schema=vol.Schema({
+                vol.Optional("crop"): CropSelector({"url": url}),
+                vol.Optional("image_upload"): selector.FileSelector(
+                    selector.FileSelectorConfig(accept=pictures.ACCEPT)
+                ),
+            }),
+            errors=errors,
+            description_placeholders={"name": name},
+        )
+
+    async def _async_release_uploads(self) -> None:
+        paths, self._uploads = self._uploads, ()
+        if paths and (store := self.hass.data.get(DOMAIN, {}).get("pictures")):
+            await store.async_release(list(paths))
+
+    @callback
+    def async_remove(self) -> None:
+        """Dialog beendet oder abgebrochen: hochgeladene Bilder ohne Pflanze wegräumen."""
+        if self._uploads:
+            self.hass.async_create_task(self._async_release_uploads())
+
+    async def _async_choose_hub(self):
+        data, hub = self._input, None
         if data["hub"] != NEW_HUB:
             # Der gewählte Hub kann gelöscht worden sein, während der Dialog offen war
             hub = self.hass.config_entries.async_get_entry(data["hub"]) or self._default_hub()

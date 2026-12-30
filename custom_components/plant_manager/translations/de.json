@@ -30,7 +30,7 @@
           "hub": "Gruppe in der Integration, zum Beispiel ein Raum. Karten können alle Pflanzen eines Hubs zeigen.",
           "name": "Kurz und ohne Raum, zum Beispiel „Efeutute links“. Den Raum legst du danach als Bereich des Geräts fest. Aus dem Namen entstehen die Entitäts-IDs, sie bleiben bei einer späteren Umbenennung gleich.",
           "species": "Zum Suchen tippen. Fehlt eine Art, kannst du rund 5.500 weitere importieren: Zahnrad am Hub, dann „Pflanzendatenbank importieren“. Mit einem Zugang in den Einstellungen wird sie auch bei Open Plantbook gesucht.",
-          "image_upload": "JPEG, PNG, WebP oder GIF. Das Bild wird verkleinert und ohne Aufnahmeort in Home Assistant gespeichert. Es ersetzt das bisherige Bild.",
+          "image_upload": "JPEG, PNG, WebP oder GIF. Das Bild wird verkleinert und ohne Aufnahmeort in Home Assistant gespeichert. Im nächsten Schritt siehst du es und kannst es zuschneiden. Es ersetzt das bisherige Bild.",
           "image_path": "Bild aus dem Bilderordner oder eigener Pfad, zum Beispiel /local/plant-pictures/monstera.png. Leeren entfernt das Bild.",
           "location_note": "Freiwillig. Genaue Stelle im Raum, zum Beispiel „Regal links“. Die Karte zeigt sie neben dem Namen.",
           "src_moisture": "Alle fünf Sensoren sind freiwillig. Meist gehören sie zum selben Gerät. Fehlt einer, bleibt dieser Messwert der Pflanze leer."
@@ -51,6 +51,17 @@
         "description": "Der neue Hub wird mit der Pflanze „{name}“ angelegt.",
         "data": {
           "hub_name": "Name des Hubs"
+        }
+      },
+      "picture": {
+        "title": "Bild zuschneiden",
+        "description": "So erscheint das Bild von „{name}“ in der Karte, rechts in Originalgröße. Verschiebe es mit Maus oder Finger und vergrößere es mit dem Regler. Mit OK wird die Pflanze gespeichert.",
+        "data": {
+          "crop": "Ausschnitt",
+          "image_upload": "Anderes Bild hochladen"
+        },
+        "data_description": {
+          "image_upload": "Danach siehst du hier das neue Bild."
         }
       }
     },
@@ -107,7 +118,7 @@
             "hub": "Gruppe in der Integration, zum Beispiel ein Raum. Wählst du bei einer vorhandenen Pflanze einen anderen Hub, wird sie verschoben. Entitäten, Verlauf, Bereich und Bild bleiben erhalten.",
             "name": "Kurz und ohne Raum, zum Beispiel „Efeutute links“. Den Raum legst du danach als Bereich des Geräts fest. Aus dem Namen entstehen die Entitäts-IDs, sie bleiben bei einer späteren Umbenennung gleich.",
             "species": "Zum Suchen tippen. Fehlt eine Art, kannst du rund 5.500 weitere importieren: Zahnrad am Hub, dann „Pflanzendatenbank importieren“. Mit einem Zugang in den Einstellungen wird sie auch bei Open Plantbook gesucht.",
-            "image_upload": "JPEG, PNG, WebP oder GIF. Das Bild wird verkleinert und ohne Aufnahmeort in Home Assistant gespeichert. Es ersetzt das bisherige Bild.",
+            "image_upload": "JPEG, PNG, WebP oder GIF. Das Bild wird verkleinert und ohne Aufnahmeort in Home Assistant gespeichert. Im nächsten Schritt siehst du es und kannst es zuschneiden. Es ersetzt das bisherige Bild.",
             "image_path": "Bild aus dem Bilderordner oder eigener Pfad, zum Beispiel /local/plant-pictures/monstera.png. Leeren entfernt das Bild.",
             "location_note": "Freiwillig. Genaue Stelle im Raum, zum Beispiel „Regal links“. Die Karte zeigt sie neben dem Namen.",
             "src_moisture": "Alle fünf Sensoren sind freiwillig. Meist gehören sie zum selben Gerät. Fehlt einer, bleibt dieser Messwert der Pflanze leer."
@@ -128,6 +139,17 @@
           "description": "Der neue Hub wird mit der Pflanze „{name}“ angelegt.",
           "data": {
             "hub_name": "Name des Hubs"
+          }
+        },
+        "picture": {
+          "title": "Bild zuschneiden",
+          "description": "So erscheint das Bild von „{name}“ in der Karte, rechts in Originalgröße. Verschiebe es mit Maus oder Finger und vergrößere es mit dem Regler. Mit OK wird die Pflanze gespeichert.",
+          "data": {
+            "crop": "Ausschnitt",
+            "image_upload": "Anderes Bild hochladen"
+          },
+          "data_description": {
+            "image_upload": "Danach siehst du hier das neue Bild."
           }
         }
       },

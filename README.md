@@ -106,7 +106,11 @@ If a species is missing, you have three options:
 
 ![Plant dialog with picture upload](docs/images/plant-en.png)
 
-The picture is scaled down to at most 1024 pixels and saved without metadata, so also without the place where it was taken. It is stored in the image storage of Home Assistant, which also holds the pictures of persons, and is part of your backup. If you replace or delete the plant or its picture, the integration removes the uploaded picture. It never touches other pictures.
+After the form, a new picture is shown in the format of the card, a square. Under **Visible part** you move it with the mouse or a finger and enlarge it with the slider, next to it you see the result in the size of the card. **Upload another picture** replaces it. The step only appears if the picture has changed, and not for addresses on the internet. If you crop an **Existing picture**, a copy is saved and your file stays as it is. Only the visible part is kept, so upload the picture again to choose a different one later.
+
+![Crop the picture in the format of the card](docs/images/crop-en.png)
+
+The picture is scaled down to at most 1024 pixels and saved without metadata, so also without the place where it was taken. It is stored in the image storage of Home Assistant, which also holds the pictures of persons, and is part of your backup. If you replace or delete the plant or its picture, the integration removes the uploaded picture. The same applies if you cancel the dialog while cropping. It never touches other pictures.
 
 > [!NOTE]
 > Home Assistant serves uploaded pictures without a login. They are protected by a random address that cannot be guessed. Anyone who knows the address can open the picture.
