@@ -60,6 +60,7 @@ The calculation uses the long-term statistics of Home Assistant. This needs the 
 
 - **Watered:** if soil moisture rises by at least 5 percentage points above the highest value of the last 24 hours and stays there for at least two hours, the plant counts as watered. The card therefore shows it after one to two hours, accurate to about one hour. Small amounts that the sensor hardly notices are missing.
 - **No data since …:** if no sensor of a plant has reported anything for 24 hours, the card shows the time of the last value. Usually the battery is empty or the sensor is out of range.
+- **Date and time:** the card goes by your Home Assistant profile: language, date format, time format and time zone. For notifications you set the date format in the automation, see [Notifications](#notifications).
 
 ### Forecast for the next watering
 

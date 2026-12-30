@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
 
+## [2.0.0b7] - 2026-12-30
+
+### Changed
+
+- The card shows dates and times by all settings of your Home Assistant profile: language, date format, time format and time zone. Before, it only used the language.
+
 ## [2.0.0b6] - 2026-12-30
 
 ### Added

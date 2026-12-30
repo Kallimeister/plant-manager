@@ -60,6 +60,7 @@ Die Rechnung nutzt die Langzeitstatistik von Home Assistant. Der **Recorder** mu
 
 - **Gegossen:** Steigt die Bodenfeuchte um mindestens 5 Prozentpunkte über den höchsten Wert der letzten 24 Stunden und bleibt sie mindestens zwei Stunden dort, gilt die Pflanze als gegossen. Das steht deshalb erst nach ein bis zwei Stunden in der Karte und ist auf etwa eine Stunde genau. Kleine Mengen, die der Sensor kaum bemerkt, fehlen.
 - **Keine Daten seit …:** Meldet kein Sensor einer Pflanze seit 24 Stunden etwas, zeigt die Karte den Zeitpunkt des letzten Werts. Meist ist die Batterie leer oder der Sensor außer Reichweite.
+- **Datum und Uhrzeit:** Die Karte richtet sich nach deinem Home-Assistant-Profil: Sprache, Datumsformat, Uhrzeitformat und Zeitzone. In den Benachrichtigungen stellst du das Datumsformat in der Automation ein, siehe [Benachrichtigungen](#benachrichtigungen).
 
 ### Prognose für das nächste Gießen
 

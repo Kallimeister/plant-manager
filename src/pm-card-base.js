@@ -2,6 +2,7 @@
 // - show_title: Kartentitel separat ein-/ausblendbar
 // - icon_colors: pro-Icon-Farbe aus Config verwenden
 // - FIX: Header-Title sicher quoten (")
+import { dateTime, daysAgo } from "./pm-datetime.js";
 import { t } from "./pm-i18n.js";
 
 const ICONS = {
@@ -67,16 +68,6 @@ function chevronInfo(hass, eid) {
       ? (dir === "up" ? "mdi:chevron-double-up" : "mdi:chevron-double-down")
       : (dir === "up" ? "mdi:chevron-up" : "mdi:chevron-down");
   return { dir, level: abs, icon };
-}
-
-// "today", "3 days ago": whole calendar days, that is what counts for watering
-function daysAgo(hass, iso) {
-  const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
-  const days = day(new Date(iso)) - day(new Date());
-  return new Intl.RelativeTimeFormat(hass?.locale?.language || "en", { numeric: "auto" }).format(days, "day");
-}
-function shortDate(hass, iso) {
-  return new Date(iso).toLocaleString(hass?.locale?.language || "en", { day: "numeric", month: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 // Exact days only as far as the forecast is reliable
@@ -299,9 +290,9 @@ export class PMPlantCard extends HTMLElement {
       const notes = [
         reason(2, "note--critical", "mdi:alert-circle-outline", "reason_critical"),
         reason(1, "note--warning", "mdi:alert-outline", "reason_warning"),
-        noData && `<div class="note note--silent"><ha-icon icon="mdi:access-point-off"></ha-icon>${esc(t("no_data_since", { when: shortDate(this._hass, noData) }))}</div>`,
+        noData && `<div class="note note--silent"><ha-icon icon="mdi:access-point-off"></ha-icon>${esc(t("no_data_since", { when: dateTime(this._hass, noData) }))}</div>`,
         next && `<div class="note" ${nextTip ? `title="${esc(nextTip)}"` : ""}><ha-icon icon="mdi:calendar-clock"></ha-icon>${esc(next)}</div>`,
-        watered && `<div class="note" title="${esc(shortDate(this._hass, watered))}"><ha-icon icon="mdi:watering-can-outline"></ha-icon>${esc(t("watered", { when: daysAgo(this._hass, watered) }))}</div>`,
+        watered && `<div class="note" title="${esc(dateTime(this._hass, watered))}"><ha-icon icon="mdi:watering-can-outline"></ha-icon>${esc(t("watered", { when: daysAgo(this._hass, watered) }))}</div>`,
       ].filter(Boolean).join("");
 
       rows.push(`
