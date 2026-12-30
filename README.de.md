@@ -27,7 +27,7 @@ Aus Sensoren werden Pflanzen: Der Plant Manager fasst die Messwerte eines Pflanz
 - **Blueprint**: Benachrichtigung über Pflanzen außerhalb ihrer Grenzwerte, täglich oder auf Wunsch von Hand. Die Integration legt ihn selbst in deiner Sprache ab.
 - **Sensor-Vorschläge**: Pflanzensensoren, die schon in Home Assistant sind, erscheinen unter „Entdeckt“, bis sie einer Pflanze gehören.
 - **Bilder** lädst du direkt im Dialog hoch.
-- **Arten** holst du über [Open Plantbook](https://open.plantbook.io), importierst sie aus einer selbst geladenen Datenbank oder legst sie selbst an. Für einzelne Pflanzen gehen auch eigene Grenzwerte.
+- **Arten** kommen aus der Datenbank [MiFloraDB](https://github.com/khronimo/MiFloraDB) mit rund 5.500 Arten, die du einmal selbst herunterlädst und [importierst](#pflanzendatenbank-importieren), oder einzeln über [Open Plantbook](https://open.plantbook.io). Du kannst sie auch selbst anlegen. Für einzelne Pflanzen gehen auch eigene Grenzwerte.
 - **Sprachen:** Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch (Brasilien) und Spanisch. Alle außer Deutsch und Englisch sind maschinell übersetzt und nicht von Muttersprachlern geprüft. Weitere lassen sich in [einer Datei](languages.json) ergänzen.
 
 ## Installation

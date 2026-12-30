@@ -27,7 +27,7 @@ Turn your plant sensors into plants: Plant Manager combines the readings of a se
 - **Blueprint**: notification about plants outside their limits, daily or by hand. The integration puts it in place itself, in your language.
 - **Sensor suggestions**: plant sensors that are already in Home Assistant appear under "Discovered" until they belong to a plant.
 - **Pictures** are uploaded right in the dialog.
-- **Species** come from [Open Plantbook](https://open.plantbook.io), from a database you download yourself, or you add your own. Single plants can also have their own limits.
+- **Species** come from the database [MiFloraDB](https://github.com/khronimo/MiFloraDB) with about 5,500 species, which you download once and [import](#import-a-plant-database), or one by one from [Open Plantbook](https://open.plantbook.io). You can also add your own. Single plants can also have their own limits.
 - **Languages:** Dutch, English, French, German, Italian, Polish, Portuguese (Brazil) and Spanish. All except German and English are machine translated and not checked by native speakers. Further ones can be added in [one file](languages.json).
 
 <!-- ha-marketplace:exclude-start -->
