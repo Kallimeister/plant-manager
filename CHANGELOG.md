@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
 
+## [2.1.0b1] - 2026-12-30
+
+### Changed
+
+- Notifications: the daily check reports a plant without values only once per outage instead of every day. Checks by hand still list it every time.
+
 ## [2.0.0] - 2026-12-30
 
 First stable release of Plant Manager, the successor of [Plant Card](https://github.com/Kallimeister/plant-card) 1.0.0. Everything in it was generated with AI. This section combines all changes of the betas.

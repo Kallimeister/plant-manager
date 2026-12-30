@@ -6,9 +6,13 @@ from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from homeassistant.util.yaml import load_yaml_dict
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+from custom_components.plant_manager.blueprint import shipped_file
 
 DOMAIN = "plant_manager"
 SPECIES = "Epipremnum aureum"
@@ -178,3 +182,38 @@ async def test_old_import_is_reported(hass, hub, species):
     )
     await reload(hass, hub)
     assert ir.async_get(hass).async_get_issue(DOMAIN, "database_outdated")
+
+
+@pytest.fixture
+async def outage(hass, hub):
+    """Level of every value in the daily check or the check by hand, the last daily check was a day ago."""
+    await add_plant(hass, hub, src_light="sensor.lux", src_moisture="sensor.soil")
+    variables = load_yaml_dict(shipped_file("en"))["actions"][0]["variables"]
+
+    def _outage(moisture, light="50", since=None, *, manual=False):
+        for metric, state in (("moisture", moisture), ("light", light)):
+            entity = value(hass, metric)
+            attributes = {**entity.attributes, "source_entity": "sensor.x", "chevron_level": 0}
+            if since is not None:
+                attributes["no_data_since"] = (dt_util.utcnow() - timedelta(hours=since)).isoformat()
+            hass.states.async_set(entity.entity_id, state, attributes)
+        found = Template(variables["values"], hass).async_render({
+            "metrics": ["moisture", "illuminance"], "warn_at": ["moisture_low", "illuminance_low"],
+            "only_critical": False, "show_values": "all", "report_missing": True, "manual": manual,
+            "date_format": "%d.%m.", "last_check": (dt_util.now() - timedelta(days=1)).isoformat(),
+        })
+        return sorted(entry["level"] for entry in found)
+
+    return _outage
+
+
+async def test_silent_plant_is_reported_once(outage):
+    assert outage("unknown", "unknown", since=30) == [0, 9]  # silent since 6 hours ago
+    assert outage("unknown", "unknown", since=50) == [0, 8]  # the check before has named it
+    assert outage("unknown", "unknown", since=50, manual=True) == [0, 9]
+
+
+async def test_missing_value_before_the_plant_is_silent(outage):
+    assert outage("unknown", "unknown") == [8, 8]  # not yet 24 hours, for example after a restart
+    assert outage("unknown", "unknown", manual=True) == [9, 9]
+    assert outage("unknown") == [0, 9]  # a single sensor is named right away

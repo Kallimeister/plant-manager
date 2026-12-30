@@ -227,7 +227,7 @@ blueprint:
 
 # Tells the integration whether this file was changed by hand, only then it stays as it is after an update
 variables:
-  blueprint_checksum: "a0eef11f1c5f737d"
+  blueprint_checksum: "72fc81d15b6334cd"
 
 mode: parallel
 max: 10
@@ -285,7 +285,7 @@ actions:
         {%- endfor -%}
         {{ ns.found }}
       # One entry per value of a plant: area and hub with their names, plant name, metric, text and level:
-      # -2 to 2, 8 = light, already reported, 9 = no value
+      # -2 to 2, 8 = already reported, 9 = no value
       values: >-
         {%- set kinds = {'humidity': 'moisture', 'conductivity': 'conductivity', 'temperature': 'temperature',
             'illuminance': 'illuminance', 'battery': 'battery'} -%}
@@ -298,12 +298,17 @@ actions:
           {%- set lim = s.attributes.limits or {} -%}
           {%- set name = device_attr(s.entity_id, 'name_by_user') or device_attr(s.entity_id, 'name') or s.name -%}
           {%- if silent -%}
-            {#- All sensors of the plant are silent: one entry for the whole plant #}
-            {%- set level = 9 if report_missing and device_id(s.entity_id) not in ns.silent else 0 -%}
+            {#- All sensors of the plant are silent: one entry for the whole plant. That takes 24 hours, the daily
+                check only reports it the first time #}
+            {%- set known = not manual and as_datetime(s.attributes.no_data_since) + timedelta(hours=24) <= as_datetime(last_check) -%}
+            {%- set level = 0 if not report_missing or device_id(s.entity_id) in ns.silent else 8 if known else 9 -%}
             {%- set ns.silent = ns.silent + [device_id(s.entity_id)] -%}
             {%- set metric = 'silent' -%}
           {%- elif level == 0 and not is_number(s.state) -%}
-            {%- set level = 9 if report_missing and s.attributes.source_entity else 0 -%}
+            {#- The daily check waits until the whole plant is silent, or names a single sensor the first time #}
+            {%- set others = device_entities(device_id(s.entity_id)) | map('states') | select('is_number') | list | length -%}
+            {%- set known = not manual and (others == 0 or s.last_changed <= as_datetime(last_check)) -%}
+            {%- set level = 0 if not report_missing or not s.attributes.source_entity else 8 if known else 9 -%}
           {%- elif (level < 0 and metric ~ '_low' not in warn_at) or (level > 0 and metric ~ '_high' not in warn_at)
               or (only_critical and level in [-1, 1]) -%}
             {%- set level = 0 -%}

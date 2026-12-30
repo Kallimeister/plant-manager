@@ -435,7 +435,7 @@ The blueprint reports plants with values outside their limits. New plants are in
 | **Warn about** | reading and direction, each can be chosen: moisture, conductivity, temperature and light either too low or too high, the battery only too low. The default is moisture and conductivity too low. |
 | **Report critical values only** | leaves out values in the warning range |
 | **Show value and limit** | for critical values, for all reports or never, for example "Monstera: 12 < 15 %" |
-| **Report missing values** | lists plants without a value, for example because of an empty battery. If no sensor of the plant has reported anything for 24 hours, it is listed once, with the date of the last value. |
+| **Report missing values** | lists plants without a value, for example because of an empty battery. If no sensor of the plant has reported anything for 24 hours, it is listed with the date of the last value. The daily check names every outage only once, checks by hand always do. |
 | **Send a message if everything is fine** | only for checks by hand, always or never |
 | **Separate messages** | otherwise everything comes in one message |
 | **Separated by** | one message per area or per hub |
