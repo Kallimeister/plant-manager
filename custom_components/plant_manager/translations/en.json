@@ -17,7 +17,7 @@
           "hub": "Hub",
           "name": "Name",
           "species": "Species (Latin name)",
-          "image_upload": "Upload picture",
+          "image_upload": "Picture",
           "image_path": "Existing picture",
           "location_note": "Location",
           "src_moisture": "Soil moisture sensor",
@@ -30,7 +30,6 @@
           "hub": "Group inside the integration, for example a room. Cards can show all plants of a hub.",
           "name": "Short and without the room, for example \"Pothos left\". Set the room afterwards as the area of the device. The entity IDs are made from the name and stay the same when you rename the plant later.",
           "species": "Type to search. If a species is missing, you can import about 5,500 more: gear icon of the hub, then \"Import plant database\". With access set up in the settings, it is also looked up at Open Plantbook.",
-          "image_upload": "JPEG, PNG, WebP or GIF. The picture is scaled down and stored in Home Assistant without the place where it was taken. In the next step you see it and can crop it. It replaces the current picture.",
           "image_path": "Picture from the picture folder or your own path, for example /local/plant-pictures/monstera.png. Clear it to remove the picture.",
           "location_note": "Optional. Exact spot in the room, for example \"Shelf left\". The card shows it next to the name.",
           "src_moisture": "All five sensors are optional. They usually belong to the same device. If one is missing, that reading of the plant stays empty."
@@ -54,14 +53,10 @@
         }
       },
       "picture": {
-        "title": "Crop picture",
-        "description": "This is how the card shows the picture of \"{name}\", on the right in actual size. Move it with the mouse or a finger and enlarge it with the slider. Submit saves the plant.",
+        "title": "Upload picture",
+        "description": "The field for cropping did not load. You can upload a picture without a preview here or leave the field empty. Reload the page afterwards, cropping is usually back then.",
         "data": {
-          "crop": "Visible part",
-          "image_upload": "Upload another picture"
-        },
-        "data_description": {
-          "image_upload": "You will see the new picture here afterwards."
+          "image_upload": "Upload picture"
         }
       }
     },
@@ -105,7 +100,7 @@
             "hub": "Hub",
             "name": "Name",
             "species": "Species (Latin name)",
-            "image_upload": "Upload picture",
+            "image_upload": "Picture",
             "image_path": "Existing picture",
             "location_note": "Location",
             "src_moisture": "Soil moisture sensor",
@@ -118,7 +113,6 @@
             "hub": "Group inside the integration, for example a room. Choosing another hub for an existing plant moves it. Entities, history, area and picture are kept.",
             "name": "Short and without the room, for example \"Pothos left\". Set the room afterwards as the area of the device. The entity IDs are made from the name and stay the same when you rename the plant later.",
             "species": "Type to search. If a species is missing, you can import about 5,500 more: gear icon of the hub, then \"Import plant database\". With access set up in the settings, it is also looked up at Open Plantbook.",
-            "image_upload": "JPEG, PNG, WebP or GIF. The picture is scaled down and stored in Home Assistant without the place where it was taken. In the next step you see it and can crop it. It replaces the current picture.",
             "image_path": "Picture from the picture folder or your own path, for example /local/plant-pictures/monstera.png. Clear it to remove the picture.",
             "location_note": "Optional. Exact spot in the room, for example \"Shelf left\". The card shows it next to the name.",
             "src_moisture": "All five sensors are optional. They usually belong to the same device. If one is missing, that reading of the plant stays empty."
@@ -142,14 +136,10 @@
           }
         },
         "picture": {
-          "title": "Crop picture",
-          "description": "This is how the card shows the picture of \"{name}\", on the right in actual size. Move it with the mouse or a finger and enlarge it with the slider. Submit saves the plant.",
+          "title": "Upload picture",
+          "description": "The field for cropping did not load. You can upload a picture without a preview here or leave the field empty. Reload the page afterwards, cropping is usually back then.",
           "data": {
-            "crop": "Visible part",
-            "image_upload": "Upload another picture"
-          },
-          "data_description": {
-            "image_upload": "You will see the new picture here afterwards."
+            "image_upload": "Upload picture"
           }
         }
       },

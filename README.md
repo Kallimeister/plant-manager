@@ -82,7 +82,7 @@ Every plant has these fields:
 | **Sensor device** | only when adding by hand: fills in name, location and sensors |
 | **Name** | name of the device and its entities. Name only the plant, for example "Pothos left", and set the room as the area of the device. Home Assistant [combines area and name itself](https://www.home-assistant.io/docs/configuration/customizing-devices/). The entity IDs are created once from this name, for example `sensor.pothos_left_moisture`, and stay the same when you rename the plant. |
 | **Species (Latin name)** | sets the limits, see [Choose the species](#2-choose-the-species) |
-| **Upload picture** or **Existing picture** | optional, see [Upload a picture](#3-upload-a-picture-optional) |
+| **Picture** or **Existing picture** | optional, see [Upload a picture](#3-upload-a-picture-optional) |
 | **Location** | exact spot in the room, for example "Shelf left". The card shows it to the right of the name. |
 | **Soil moisture sensor**, **Conductivity sensor**, **Temperature sensor**, **Light sensor**, **Battery sensor** | the entities with the readings. All are optional, number helpers work as well. |
 
@@ -106,11 +106,13 @@ If a species is missing, you have three options:
 
 ![Plant dialog with picture upload](docs/images/plant-en.png)
 
-After the form, a new picture is shown in the format of the card, a square. Under **Visible part** you move it with the mouse or a finger and enlarge it with the slider, next to it you see the result in the size of the card. **Upload another picture** replaces it. The step only appears if the picture has changed, and not for addresses on the internet. If you crop an **Existing picture**, a copy is saved and your file stays as it is. Only the visible part is kept, so upload the picture again to choose a different one later.
+In the field **Picture**, choose **Upload picture** or drop a file. The field then shows the picture in the format of the card, a square. Move it with the mouse or a finger and enlarge it with the slider. **Upload another picture** replaces it, **Discard new picture** brings back the previous one. When you edit a plant, the field shows its current picture, which you can also crop.
 
-![Crop the picture in the format of the card](docs/images/crop-en.png)
+Only the visible part is saved. For a larger one, upload the picture again. If you crop a picture from your own folder, a copy is saved and your file stays as it is.
 
-The picture is scaled down to at most 1024 pixels and saved without metadata, so also without the place where it was taken. It is stored in the image storage of Home Assistant, which also holds the pictures of persons, and is part of your backup. If you replace or delete the plant or its picture, the integration removes the uploaded picture. The same applies if you cancel the dialog while cropping. It never touches other pictures.
+If the field does not load, for example right after an update, a step with the standard upload field of Home Assistant follows, without cropping. Reload the page in the browser or restart the app to get the field back.
+
+The picture is scaled down to at most 1024 pixels and saved without metadata, so also without the place where it was taken. It is stored in the image storage of Home Assistant, which also holds the pictures of persons, and is part of your backup. If you replace or delete the plant or its picture, the integration removes the uploaded picture. The same applies if you cancel the dialog. It never touches other pictures.
 
 > [!NOTE]
 > Home Assistant serves uploaded pictures without a login. They are protected by a random address that cannot be guessed. Anyone who knows the address can open the picture.

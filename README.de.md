@@ -80,7 +80,7 @@ Diese Felder hat jede Pflanze:
 | **Sensorgerät** | nur beim Anlegen von Hand: füllt Name, Standort und Sensoren aus |
 | **Name** | Name des Geräts und der Entitäten. Nenne nur die Pflanze, zum Beispiel „Efeutute links“, und lege den Raum als Bereich des Geräts fest. Home Assistant [setzt Bereich und Name selbst zusammen](https://www.home-assistant.io/docs/configuration/customizing-devices/). Die Entitäts-IDs entstehen einmal aus diesem Namen, zum Beispiel `sensor.efeutute_links_moisture`, und bleiben beim Umbenennen gleich. |
 | **Art (lateinischer Name)** | bestimmt die Grenzwerte, siehe [Art wählen](#2-art-wählen) |
-| **Bild hochladen** oder **Vorhandenes Bild** | freiwillig, siehe [Bild hochladen](#3-bild-hochladen-optional) |
+| **Bild** oder **Vorhandenes Bild** | freiwillig, siehe [Bild hochladen](#3-bild-hochladen-optional) |
 | **Standort** | genaue Stelle im Raum, zum Beispiel „Regal links“. Die Karte zeigt sie rechts neben dem Namen. |
 | **Sensor für Bodenfeuchtigkeit**, **Sensor für Leitfähigkeit**, **Sensor für Temperatur**, **Sensor für Licht**, **Sensor für Batterie** | die Entitäten mit den Messwerten. Alle sind freiwillig, es gehen auch Zahlen-Helfer. |
 
@@ -104,11 +104,13 @@ Fehlt eine Art, gibt es drei Möglichkeiten:
 
 ![Pflanzendialog mit Bild-Upload](docs/images/plant-de.png)
 
-Nach dem Formular siehst du ein neues Bild im Format der Karte, also quadratisch. Unter **Ausschnitt** verschiebst du es mit Maus oder Finger und vergrößerst es mit dem Regler, daneben siehst du das Ergebnis in der Größe der Karte. **Anderes Bild hochladen** ersetzt es. Der Schritt erscheint nur, wenn sich das Bild geändert hat, und nicht bei Adressen im Internet. Schneidest du ein **Vorhandenes Bild** zu, wird eine Kopie gespeichert, deine Datei bleibt unverändert. Behalten wird nur der Ausschnitt. Für einen anderen lädst du das Bild später noch einmal hoch.
+Im Feld **Bild** wählst du **Bild hochladen** oder legst eine Datei ab. Danach zeigt das Feld das Bild im Format der Karte, also quadratisch. Du verschiebst es mit Maus oder Finger und vergrößerst es mit dem Regler. **Anderes Bild hochladen** ersetzt es, **Neues Bild verwerfen** bringt das bisherige zurück. Bearbeitest du eine Pflanze, zeigt das Feld ihr aktuelles Bild, auch das kannst du zuschneiden.
 
-![Bild im Format der Karte zuschneiden](docs/images/crop-de.png)
+Gespeichert wird nur der sichtbare Ausschnitt. Für einen größeren lädst du das Bild noch einmal hoch. Schneidest du ein Bild aus deinem eigenen Ordner zu, wird eine Kopie gespeichert, deine Datei bleibt unverändert.
 
-Das Bild wird auf höchstens 1024 Pixel verkleinert und ohne Metadaten gespeichert, also auch ohne Aufnahmeort. Es liegt in der Bild-Ablage von Home Assistant, in der auch die Bilder von Personen liegen, und ist damit im Backup enthalten. Ersetzt oder löschst du die Pflanze oder ihr Bild, räumt die Integration das hochgeladene Bild weg. Das gilt auch, wenn du den Dialog beim Zuschneiden abbrichst. Andere Bilder fasst sie nicht an.
+Wird das Feld nicht geladen, zum Beispiel direkt nach einem Update, folgt ein Schritt mit dem normalen Upload-Feld von Home Assistant, dann ohne Zuschneiden. Lade die Seite im Browser neu oder starte die App neu, damit das Feld wieder erscheint.
+
+Das Bild wird auf höchstens 1024 Pixel verkleinert und ohne Metadaten gespeichert, also auch ohne Aufnahmeort. Es liegt in der Bild-Ablage von Home Assistant, in der auch die Bilder von Personen liegen, und ist damit im Backup enthalten. Ersetzt oder löschst du die Pflanze oder ihr Bild, räumt die Integration das hochgeladene Bild weg. Das gilt auch, wenn du den Dialog abbrichst. Andere Bilder fasst sie nicht an.
 
 > [!NOTE]
 > Home Assistant liefert hochgeladene Bilder ohne Anmeldung aus. Geschützt sind sie durch eine zufällige, nicht erratbare Adresse. Wer die Adresse kennt, kann das Bild öffnen.

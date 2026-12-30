@@ -64,7 +64,7 @@ async def test_suggestion_without_hub(hass, sensor):
     assert hub_default(result) == "new_hub"
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"hub": "new_hub", "name": "Fern", "species": SPECIES}
+        result["flow_id"], {"hub": "new_hub", "name": "Fern", "species": SPECIES, "image_upload": {}}
     )
     assert (result["step_id"], result["errors"]) == ("hub", {})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"hub_name": "Office"})
@@ -80,7 +80,7 @@ async def test_hub_added_after_the_suggestion(hass, sensor):
     result = await hass.config_entries.flow.async_configure(result["flow_id"])
     assert hub_default(result) == hub.entry_id
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"hub": hub.entry_id, "name": "Fern", "species": SPECIES}
+        result["flow_id"], {"hub": hub.entry_id, "name": "Fern", "species": SPECIES, "image_upload": {}}
     )
     assert result["reason"] == "plant_added"
     assert plants(hub) == ["Fern"]
@@ -92,7 +92,7 @@ async def test_hub_deleted_while_the_dialog_is_open(hass, sensor):
     await hass.config_entries.async_remove(hub.entry_id)
     await hass.async_block_till_done()
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"hub": hub.entry_id, "name": "Fern", "species": SPECIES}
+        result["flow_id"], {"hub": hub.entry_id, "name": "Fern", "species": SPECIES, "image_upload": {}}
     )
     assert (result["step_id"], result.get("errors")) == ("hub", {})
 
@@ -106,7 +106,7 @@ async def test_first_hub_then_plant(hass, sensor):
         result["flow_id"], {"source_device": sensor.id}
     )
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"hub": hub.entry_id, "name": "Fern", "species": SPECIES}
+        result["flow_id"], {"hub": hub.entry_id, "name": "Fern", "species": SPECIES, "image_upload": {}}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert plants(hub) == ["Fern"]
@@ -115,7 +115,7 @@ async def test_first_hub_then_plant(hass, sensor):
 async def test_rename_keeps_entity_ids(hass, sensor):
     hub = await add_hub(hass, "Office")
     result = await discover(hass, sensor)
-    plant = {"hub": hub.entry_id, "name": "Pothos left", "species": SPECIES}
+    plant = {"hub": hub.entry_id, "name": "Pothos left", "species": SPECIES, "image_upload": {}}
     await hass.config_entries.flow.async_configure(result["flow_id"], plant)
     await hass.config_entries.async_reload(hub.entry_id)
     await hass.async_block_till_done()

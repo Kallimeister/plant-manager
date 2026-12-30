@@ -57,7 +57,7 @@ def _source(hass: HomeAssistant, path: str) -> tuple[str, Path] | None:
 
 
 def preview_url(hass: HomeAssistant, path: str) -> str | None:
-    """Adresse für den Zuschnitt im Dialog."""
+    """Adresse für die Vorschau im Dialog."""
     source = _source(hass, path)
     return source[0] if source else None
 
@@ -71,10 +71,10 @@ def _cut(picture: Image.Image, crop: dict[str, float]) -> Image.Image:
     return picture.crop((left, top, left + side, top + side))
 
 
-def _prepare_upload(hass: HomeAssistant, file_id: str) -> tuple[bytes, str]:
+def _prepare_upload(hass: HomeAssistant, file_id: str, crop: dict[str, float] | None) -> tuple[bytes, str]:
     try:
         with process_uploaded_file(hass, file_id) as path:
-            return _prepare(path)
+            return _prepare(path, crop)
     except ValueError as err:  # Datei nicht mehr da
         raise PictureError(str(err)) from err
 
@@ -123,9 +123,9 @@ class PictureStore:
     async def _async_save(self) -> None:
         await self._store.async_save({"own": sorted(self._own)})
 
-    async def async_add(self, file_id: str, name: str) -> str:
+    async def async_add(self, file_id: str, name: str, crop: dict[str, float] | None = None) -> str:
         """Hochgeladene Datei übernehmen und die Adresse des Bildes zurückgeben."""
-        return await self._async_store(name, _prepare_upload, file_id)
+        return await self._async_store(name, _prepare_upload, file_id, crop)
 
     async def async_crop(self, path: str, crop: dict[str, float], name: str) -> str:
         """Ausschnitt als eigenes Bild ablegen, das Original bleibt unverändert."""

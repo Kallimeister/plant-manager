@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 Every section only lists what is new: a beta compared to the version before it, a stable release compared to the last stable release.
 
+## [2.0.0b4] - unreleased
+
+### Changed
+
+- Uploading and cropping now happen in one field of the plant dialog. The extra step and the small second preview are gone.
+- When you edit a plant, the field shows its current picture, which you can crop again.
+- Pictures are cropped before they are scaled down, so a small part of a large photo stays sharper.
+- If the field does not load, the standard upload field of Home Assistant follows as an extra step.
+
 ## [2.0.0b3] - 2026-12-30
 
 ### Added
@@ -76,6 +85,7 @@ First release as a complete package. Everything in it was generated with AI.
 - A faulty species profile is skipped and reported under Repairs. Before, the whole list was lost.
 - Special characters in names, locations and picture paths no longer break the card.
 
+[2.0.0b4]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b3...2.0.0b4
 [2.0.0b3]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b2...2.0.0b3
 [2.0.0b2]: https://github.com/Kallimeister/plant-manager/compare/2.0.0b1...2.0.0b2
 [2.0.0b1]: https://github.com/Kallimeister/plant-manager/releases/tag/2.0.0b1

@@ -106,18 +106,19 @@ def _entity_select(device_class: str | None = None) -> selector.EntitySelector:
     return selector.EntitySelector(config)
 
 
-class CropSelector(selector.Selector):
-    """Quadratischer Ausschnitt eines Bilds, angezeigt von src/pm-picture-crop.js."""
+class PictureSelector(selector.Selector):
+    """Bild hochladen und quadratisch zuschneiden, angezeigt von src/pm-picture-field.js."""
 
-    selector_type = "plant_manager_crop"
-    CONFIG_SCHEMA = vol.Schema({vol.Required("url"): str})
+    selector_type = "plant_manager_picture"
+    CONFIG_SCHEMA = vol.Schema({vol.Required("accept"): str, vol.Optional("url"): str})
     DATA_SCHEMA = vol.Schema({
-        vol.Required("x"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
-        vol.Required("y"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
-        vol.Required("size"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=1)),
+        vol.Optional("file_id"): str,
+        vol.Inclusive("x", "crop"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+        vol.Inclusive("y", "crop"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+        vol.Inclusive("size", "crop"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=1)),
     })
 
-    def __call__(self, data: Any) -> dict[str, float]:
+    def __call__(self, data: Any) -> dict[str, Any]:
         return self.DATA_SCHEMA(data)
 
 
@@ -216,6 +217,9 @@ class PlantFormMixin:
         )
 
         picture = plant.get("image_path")
+        field = {"accept": pictures.ACCEPT}
+        if picture and (url := await self.hass.async_add_executor_job(pictures.preview_url, self.hass, picture)):
+            field["url"] = url
         if pictures.is_uploaded(picture):
             # Die Auswahl zeigt den Wert statt der Beschriftung, daher ein lesbarer Platzhalter
             picture = self._upload_label = f"Upload: {plant['name']}"
@@ -226,9 +230,7 @@ class PlantFormMixin:
             vol.Required("name"): str,
             # Nicht als Pflichtfeld: Sonst wählt Home Assistant die erste Art der Liste vor
             vol.Optional("species"): _search_select(sorted(await self._async_species(), key=str.lower)),
-            vol.Optional("image_upload"): selector.FileSelector(
-                selector.FileSelectorConfig(accept=pictures.ACCEPT)
-            ),
+            vol.Optional("image_upload"): PictureSelector(field),
             vol.Optional("image_path"): _search_select(images),
             vol.Optional("location_note"): str,
             vol.Optional("src_moisture"): _entity_select(),
@@ -237,6 +239,8 @@ class PlantFormMixin:
             vol.Optional("src_light"): _entity_select("illuminance"),
             vol.Optional("src_battery"): _entity_select("battery"),
         }
+        if user_input and "image_upload" in errors:  # die Datei ist verbraucht
+            user_input = {key: value for key, value in user_input.items() if key != "image_upload"}
         suggested = user_input or {
             "name": plant.get("name"),
             "species": plant.get("species"),
@@ -294,15 +298,23 @@ class PlantFormMixin:
         return merged["profiles"]
 
     async def _async_take_upload(self, errors: dict[str, str]) -> bool:
-        """Hochgeladenes Bild ablegen. Es hat Vorrang vor der Auswahl."""
-        if file_id := self._input.get("image_upload"):
-            try:
-                path = await self.hass.data[DOMAIN]["pictures"].async_add(file_id, self._input["name"])
-            except pictures.PictureError:
-                errors["image_upload"] = "picture_invalid"
-                return False
-            self._input = {**self._input, "image_path": path}
-            self._uploads += (path,)
+        """Hochgeladenes oder neu zugeschnittenes Bild ablegen. Eine neue Datei hat Vorrang vor der Auswahl."""
+        value = dict(self._input.get("image_upload") or {})
+        file_id = value.pop("file_id", None)
+        current = self._defaults.get("image_path")
+        store = self.hass.data[DOMAIN]["pictures"]
+        try:
+            if file_id:
+                path = await store.async_add(file_id, self._input["name"], value or None)
+            elif value and current and self._input.get("image_path") in (current, self._upload_label):
+                path = await store.async_crop(current, value, self._input["name"])
+            else:
+                return True
+        except pictures.PictureError:
+            errors["image_upload"] = "picture_invalid"
+            return False
+        self._input = {**self._input, "image_path": path}
+        self._uploads += (path,)
         return True
 
     async def _async_finish(self, species: str):
@@ -317,44 +329,32 @@ class PlantFormMixin:
             "location_note": (data.get("location_note") or "").strip(),
             "sources": {kind: data.get(f"src_{kind}") for kind in SENSOR_KINDS},
         }
-        if picture and picture != self._defaults.get("image_path"):
+        if "image_upload" not in data:  # Das eigene Feld meldet immer einen Wert, es wurde nicht geladen
             return await self.async_step_picture()
         return await self._async_choose_hub()
 
     async def async_step_picture(self, user_input: dict[str, Any] | None = None):
-        """Neues Bild ansehen und auf das Format der Karte zuschneiden."""
+        """Rückfall: Bild mit dem normalen Feld von Home Assistant hochladen, ohne Vorschau."""
         errors: dict[str, str] = {}
-        store = self.hass.data[DOMAIN]["pictures"]
-        path, name = self._plant["image_path"], self._plant["name"]
         if user_input is not None:
-            file_id, crop = user_input.get("image_upload"), user_input.get("crop")
+            if not (file_id := user_input.get("image_upload")):
+                return await self._async_choose_hub()
             try:
-                if file_id:
-                    path = await store.async_add(file_id, name)
-                elif crop:
-                    path = await store.async_crop(path, crop, name)
+                path = await self.hass.data[DOMAIN]["pictures"].async_add(file_id, self._plant["name"])
             except pictures.PictureError:
-                errors["image_upload" if file_id else "base"] = "picture_invalid"
+                errors["image_upload"] = "picture_invalid"
             else:
-                if file_id or crop:
-                    await self._async_release_uploads()
-                    self._uploads = (path,)
-                    self._plant["image_path"] = path
-                if not file_id:
-                    return await self._async_choose_hub()
-        url = await self.hass.async_add_executor_job(pictures.preview_url, self.hass, path)
-        if not url:  # zum Beispiel eine Adresse im Internet
-            return await self._async_choose_hub()
+                self._uploads += (path,)
+                self._plant["image_path"] = path
+                return await self._async_choose_hub()
         return self.async_show_form(
             step_id="picture",
             data_schema=vol.Schema({
-                vol.Optional("crop"): CropSelector({"url": url}),
                 vol.Optional("image_upload"): selector.FileSelector(
                     selector.FileSelectorConfig(accept=pictures.ACCEPT)
                 ),
             }),
             errors=errors,
-            description_placeholders={"name": name},
         )
 
     async def _async_release_uploads(self) -> None:
